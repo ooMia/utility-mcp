@@ -1,0 +1,77 @@
+[project]
+name = "utility-mcp"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [{ name = "Hyeon-hak Kim", email = "dev@oomia.click" }]
+requires-python = '>=3.15.0, <3.16'
+dependencies = ['mcp==1.29.0', 'jsonschema>=4.23,<5']
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "pytest-xdist>=3.8,<4", "ruff>=0.11,<1"]
+
+[project.scripts]
+utility-mcp = "utility_mcp.server:main"
+
+[build-system]
+requires = ["uv_build>=0.13.8,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "unit: isolated unit tests",
+    "integration: subprocess MCP protocol tests",
+]
+
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    # Project policy: avoid boilerplate and mandatory type-only imports.
+    "CPY001",
+    "D100",
+    "D104",
+    "D107",
+    "EM101",
+    "EM102",
+    "EM103",
+    "TRY003",
+    "TC001",
+    "TC002",
+    "TC003",
+
+    # Docstring conventions: no blank line before class docstrings;
+    # start a multiline docstring summary on the opening line.
+    "D203",
+    "D213",
+
+    # Formatter owns indentation, quoting, wrapping and trailing commas.
+    "W191",
+    "E111",
+    "E114",
+    "E117",
+    "D206",
+    "D300",
+    "Q000",
+    "Q001",
+    "Q002",
+    "Q003",
+    "Q004",
+    "COM812",
+    "COM819",
+    "ISC002",
+    "E501",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "D1", "INP001"]
+# AnyIO backend fixture is requested through pytest dependency injection.
+"tests/integration/conftest.py" = ["ARG001"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false

@@ -1,0 +1,1 @@
+"""Independent MCP utility server."""
