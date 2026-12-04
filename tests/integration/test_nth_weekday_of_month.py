@@ -20,13 +20,13 @@ TID = "calendar.nth_weekday_of_month"
 EXAMPLE = {"year": 2026, "month": 12, "ordinal": 2, "weekday": "wednesday"}
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def enabled_tids() -> tuple[str, ...]:
     return (TID,)
 
 
-async def test_manifest(client: ClientSession) -> None:
-    [date] = await listing(client)
+async def test_manifest(shared_client: ClientSession) -> None:
+    [date] = await listing(shared_client)
     assert date["tid"] == TID
     assert "id" not in date
     assert date["example_args"] == EXAMPLE
@@ -39,7 +39,9 @@ async def test_manifest(client: ClientSession) -> None:
         "minimum": 1,
         "maximum": 5,
     }
-    assert await execute(client, TID, date["example_args"]) == {"date": "2026-12-09"}
+    assert await execute(shared_client, TID, date["example_args"]) == {
+        "date": "2026-12-09"
+    }
 
 
 @pytest.mark.parametrize(
@@ -54,12 +56,12 @@ async def test_manifest(client: ClientSession) -> None:
     ids=["all", "case-insensitive", "label-and-trim", "description", "no-match"],
 )
 async def test_discovery(
-    client: ClientSession,
+    shared_client: ClientSession,
     query: str,
     expected_tids: list[str],
 ) -> None:
     assert [
-        entry["tid"] for entry in await listing(client, query=query)
+        entry["tid"] for entry in await listing(shared_client, query=query)
     ] == expected_tids
 
 
@@ -73,11 +75,11 @@ async def test_discovery(
     ids=["example", "absent-occurrence", "integral-float"],
 )
 async def test_execute_calendar(
-    client: ClientSession,
+    shared_client: ClientSession,
     overrides: Object,
     expected: str | None,
 ) -> None:
-    assert await execute(client, TID, EXAMPLE | overrides) == {"date": expected}
+    assert await execute(shared_client, TID, EXAMPLE | overrides) == {"date": expected}
 
 
 @pytest.mark.parametrize(
@@ -109,16 +111,18 @@ async def test_execute_calendar(
         "unexpected-property",
     ],
 )
-async def test_invalid_args(client: ClientSession, overrides: Object) -> None:
-    assert await execute(client, TID, EXAMPLE | overrides, error=True) == {
+async def test_invalid_args(shared_client: ClientSession, overrides: Object) -> None:
+    assert await execute(shared_client, TID, EXAMPLE | overrides, error=True) == {
         "error": "invalid_args",
     }
 
 
 @pytest.mark.parametrize("missing", list(EXAMPLE))
-async def test_missing_required_arg(client: ClientSession, missing: str) -> None:
+async def test_missing_required_arg(shared_client: ClientSession, missing: str) -> None:
     args = {key: value for key, value in EXAMPLE.items() if key != missing}
-    assert await execute(client, TID, args, error=True) == {"error": "invalid_args"}
+    assert await execute(shared_client, TID, args, error=True) == {
+        "error": "invalid_args"
+    }
 
 
 @pytest.mark.parametrize(

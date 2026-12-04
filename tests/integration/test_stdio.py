@@ -1,12 +1,20 @@
 import asyncio
 import json
-import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 from mcp import ClientSession, StdioServerParameters
 
-from .support import TOOLS, call, execute, listing, set_enabled, tool_names
+from .support import (
+    TOOLS,
+    call,
+    execute,
+    fixture_stdio_params,
+    listing,
+    set_enabled,
+    tool_names,
+)
 
 pytestmark = [pytest.mark.integration, pytest.mark.anyio]
 BASE_TID = "fixture.base"
@@ -14,21 +22,18 @@ EXTRA_TID = "fixture.echo"
 EXAMPLE = {"text": "hello"}
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def enabled_tids() -> tuple[str, ...]:
     return (BASE_TID,)
 
 
-@pytest.fixture
-def stdio_params(registry: Path) -> StdioServerParameters:
-    return StdioServerParameters(
-        command=sys.executable,
-        args=[str(Path(__file__).with_name("fixture_server.py")), str(registry)],
-    )
+@pytest.fixture(scope="module")
+def stdio_params_factory() -> Callable[[Path], StdioServerParameters]:
+    return fixture_stdio_params
 
 
-async def test_tool_surface(client: ClientSession) -> None:
-    tools = (await client.list_tools()).tools
+async def test_tool_surface(shared_client: ClientSession) -> None:
+    tools = (await shared_client.list_tools()).tools
     assert sorted(tool.name for tool in tools) == TOOLS
     execute_tool = next(tool for tool in tools if tool.name == "exec_utility")
     assert set(execute_tool.inputSchema["properties"]) == {"tid", "args"}
@@ -53,18 +58,18 @@ async def test_tool_surface(client: ClientSession) -> None:
     ids=["all", "case-insensitive", "label-and-trim", "description", "no-match"],
 )
 async def test_discovery(
-    client: ClientSession,
+    shared_client: ClientSession,
     query: str,
     expected_tids: list[str],
 ) -> None:
     assert [
-        entry["tid"] for entry in await listing(client, query=query)
+        entry["tid"] for entry in await listing(shared_client, query=query)
     ] == expected_tids
 
 
 @pytest.mark.parametrize("tid", [EXTRA_TID, "fixture.unknown"])
-async def test_unavailable_utility(client: ClientSession, tid: str) -> None:
-    assert await execute(client, tid, {"text": "ok"}, error=True) == {
+async def test_unavailable_utility(shared_client: ClientSession, tid: str) -> None:
+    assert await execute(shared_client, tid, {"text": "ok"}, error=True) == {
         "error": "unknown_utility",
     }
 

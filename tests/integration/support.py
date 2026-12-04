@@ -2,6 +2,7 @@ import asyncio
 import json
 import sys
 from contextlib import asynccontextmanager
+from datetime import timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -30,14 +31,23 @@ def production_stdio_params(registry: Path | None) -> StdioServerParameters:
     )
 
 
+def fixture_stdio_params(registry: Path) -> StdioServerParameters:
+    return StdioServerParameters(
+        command=sys.executable,
+        args=[str(Path(__file__).with_name("fixture_server.py")), str(registry)],
+    )
+
+
 @asynccontextmanager
 async def connect(params: StdioServerParameters) -> AsyncGenerator[ClientSession]:
     async with (
         stdio_client(params) as (read, write),
-        ClientSession(read, write) as client,
-        asyncio.timeout(15),
+        ClientSession(
+            read, write, read_timeout_seconds=timedelta(seconds=15)
+        ) as client,
     ):
-        await client.initialize()
+        async with asyncio.timeout(15):
+            await client.initialize()
         yield client
 
 
