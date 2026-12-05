@@ -71,15 +71,31 @@ def transaction(
 
     """
     with (
-        closing(
-            sqlite3.connect(
-                database,
-                autocommit=sqlite3.LEGACY_TRANSACTION_CONTROL,
-                isolation_level=None,
-            )
+        configured_connection(
+            database, wal=wal, full_sync=full_sync, foreign_keys=foreign_keys
         ) as connection,
         connection,
     ):
+        connection.execute(BEGIN_IMMEDIATE_SQL if immediate else BEGIN_SQL)
+        yield connection
+
+
+@contextmanager
+def configured_connection(
+    database: str | Path,
+    *,
+    wal: WalMode,
+    full_sync: bool,
+    foreign_keys: bool,
+) -> Generator[sqlite3.Connection]:
+    """Open a configured connection with no transaction in progress."""
+    with closing(
+        sqlite3.connect(
+            database,
+            autocommit=sqlite3.LEGACY_TRANSACTION_CONTROL,
+            isolation_level=None,
+        )
+    ) as connection:
         if wal is not WalMode.PRESERVE:
             pragma = ENABLE_WAL_SQL if wal is WalMode.ENABLE else JOURNAL_MODE_SQL
             if connection.execute(pragma).fetchone() != (WAL_MODE,):
@@ -89,7 +105,6 @@ def transaction(
         connection.execute(
             ENABLE_FOREIGN_KEYS_SQL if foreign_keys else DISABLE_FOREIGN_KEYS_SQL,
         )
-        connection.execute(BEGIN_IMMEDIATE_SQL if immediate else BEGIN_SQL)
         yield connection
 
 
