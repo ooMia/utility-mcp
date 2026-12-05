@@ -1,10 +1,12 @@
+"""통합 테스트에서 공유하는 pytest fixture와 MCP 세션 및 registry 생명주기 관리."""
+
 from collections.abc import AsyncGenerator, Callable
 from pathlib import Path
 
 import pytest
 from mcp import ClientSession, StdioServerParameters
 
-from .support import connect, production_stdio_params, set_enabled
+from .client_helpers import connect, production_stdio_params, set_enabled
 
 
 @pytest.fixture(scope="module")

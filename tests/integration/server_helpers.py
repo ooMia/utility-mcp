@@ -1,3 +1,5 @@
+"""통합 테스트의 서버 측 지원 함수와 테스트 전용 MCP subprocess 진입점."""
+
 import sys
 from pathlib import Path
 

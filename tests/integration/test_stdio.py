@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 from mcp import ClientSession, StdioServerParameters
 
-from .support import (
-    TOOLS,
+from .client_helpers import (
+    MCP_TOOL_NAMES,
     call,
     execute,
     fixture_stdio_params,
@@ -34,7 +34,7 @@ def stdio_params_factory() -> Callable[[Path], StdioServerParameters]:
 
 async def test_tool_surface(shared_client: ClientSession) -> None:
     tools = (await shared_client.list_tools()).tools
-    assert sorted(tool.name for tool in tools) == TOOLS
+    assert sorted(tool.name for tool in tools) == MCP_TOOL_NAMES
     execute_tool = next(tool for tool in tools if tool.name == "exec_utility")
     assert set(execute_tool.inputSchema["properties"]) == {"tid", "args"}
     assert set(execute_tool.inputSchema["required"]) == {"tid", "args"}
@@ -78,7 +78,7 @@ async def test_registry_reload_preserves_tool_surface(
     client: ClientSession,
     registry: Path,
 ) -> None:
-    assert await tool_names(client) == TOOLS
+    assert await tool_names(client) == MCP_TOOL_NAMES
     assert await listing(client, query="echo") == []
     assert await execute(client, EXTRA_TID, {"text": "ok"}, error=True) == {
         "error": "unknown_utility",
@@ -90,21 +90,21 @@ async def test_registry_reload_preserves_tool_surface(
         EXTRA_TID
     ]
     assert await execute(client, EXTRA_TID, {"text": "ok"}) == {"text": "ok"}
-    assert await tool_names(client) == TOOLS
+    assert await tool_names(client) == MCP_TOOL_NAMES
 
     set_enabled(registry, BASE_TID)
     assert await listing(client, query="echo") == []
     assert await execute(client, EXTRA_TID, {"text": "ok"}, error=True) == {
         "error": "unknown_utility",
     }
-    assert await tool_names(client) == TOOLS
+    assert await tool_names(client) == MCP_TOOL_NAMES
 
     set_enabled(registry)
     assert await listing(client) == []
     assert await execute(client, BASE_TID, EXAMPLE, error=True) == {
         "error": "unknown_utility",
     }
-    assert await tool_names(client) == TOOLS
+    assert await tool_names(client) == MCP_TOOL_NAMES
 
 
 @pytest.mark.parametrize(
@@ -142,7 +142,7 @@ async def test_registry_failure_and_recovery(
     assert await execute(client, BASE_TID, EXAMPLE, error=True) == {
         "error": "registry_unavailable",
     }
-    assert await tool_names(client) == TOOLS
+    assert await tool_names(client) == MCP_TOOL_NAMES
 
     set_enabled(registry, BASE_TID)
     assert [entry["tid"] for entry in await listing(client)] == [BASE_TID]

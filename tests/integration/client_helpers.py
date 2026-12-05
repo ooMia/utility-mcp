@@ -1,3 +1,5 @@
+"""통합 테스트의 클라이언트 측 지원 함수: registry 설정, STDIO 연결 및 MCP 응답 검증."""
+
 import asyncio
 import json
 import sys
@@ -14,7 +16,7 @@ from utility_mcp.registry import Object
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
 
-TOOLS = ["exec_utility", "list_utilities"]
+MCP_TOOL_NAMES = ["exec_utility", "list_utilities"]
 
 
 def set_enabled(registry: Path, *tids: str) -> None:
@@ -34,7 +36,7 @@ def production_stdio_params(registry: Path | None) -> StdioServerParameters:
 def fixture_stdio_params(registry: Path) -> StdioServerParameters:
     return StdioServerParameters(
         command=sys.executable,
-        args=[str(Path(__file__).with_name("fixture_server.py")), str(registry)],
+        args=[str(Path(__file__).with_name("server_helpers.py")), str(registry)],
     )
 
 

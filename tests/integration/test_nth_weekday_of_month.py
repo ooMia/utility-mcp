@@ -5,8 +5,8 @@ from mcp import ClientSession
 
 from utility_mcp.registry import Object
 
-from .support import (
-    TOOLS,
+from .client_helpers import (
+    MCP_TOOL_NAMES,
     connect,
     execute,
     listing,
@@ -134,7 +134,7 @@ async def test_server_entrypoint(registry: Path, *, configured: bool) -> None:
     set_enabled(registry)
     params = production_stdio_params(registry if configured else None)
     async with connect(params) as client:
-        assert await tool_names(client) == TOOLS
+        assert await tool_names(client) == MCP_TOOL_NAMES
         assert [entry["tid"] for entry in await listing(client)] == (
             [] if configured else [TID]
         )
