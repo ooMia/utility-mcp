@@ -1,6 +1,7 @@
-"""Synchronous, durable observations of catalog-backed MCP calls."""
+"""Asynchronous observations of catalog-backed MCP calls."""
 
 import json
+import logging
 import os
 import sqlite3
 from contextlib import contextmanager
@@ -8,6 +9,8 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from queue import Full, Queue
+from threading import Lock, Thread
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
@@ -24,6 +27,9 @@ from utility_mcp.sqlite_utils import (
 if TYPE_CHECKING:
     from collections.abc import Generator, Iterable
 
+
+LOGGER = logging.getLogger(__name__)
+QUEUE_CAPACITY = 1024
 
 SCHEMA_VERSION = 1
 SCHEMA = (
@@ -166,13 +172,68 @@ def payload_size(value: Object | None) -> int | None:
         return None
 
 
-@dataclass(frozen=True)
+@dataclass
 class Measurement:
     """Persist request and response metadata in separate transactions."""
 
     path: Path
     run_id: str | None = None
     session_id: str = field(default_factory=lambda: uuid4().hex)
+
+    _queue: Queue[tuple[str, tuple[object, ...]] | None] = field(
+        default_factory=lambda: Queue(QUEUE_CAPACITY),
+        init=False,
+        repr=False,
+        compare=False,
+    )
+    _lock: Lock = field(default_factory=Lock, init=False, repr=False, compare=False)
+    _writer: Thread | None = field(default=None, init=False, repr=False, compare=False)
+    _closed: bool = field(default=False, init=False, repr=False, compare=False)
+    _dropped: int = field(default=0, init=False, repr=False, compare=False)
+    _failed: int = field(default=0, init=False, repr=False, compare=False)
+
+    def _submit(self, sql: str, values: tuple[object, ...]) -> bool:
+        with self._lock:
+            if self._closed:
+                return False
+            if self._writer is None:
+                worker = Thread(
+                    target=self._write, name="measurement-writer", daemon=True
+                )
+                worker.start()
+                self._writer = worker
+            try:
+                self._queue.put_nowait((sql, values))
+            except Full:
+                self._dropped += 1
+                return False
+            return True
+
+    def _write(self) -> None:
+        while (event := self._queue.get()) is not None:
+            sql, values = event
+            try:
+                with self._connection() as connection:
+                    connection.execute(sql, values)
+            except OSError, sqlite3.Error, MeasurementError, OverflowError, ValueError:
+                self._failed += 1
+
+    def close(self) -> None:
+        """Stop accepting records and drain accepted writes."""
+        with self._lock:
+            if self._closed:
+                return
+            self._closed = True
+            writer = self._writer
+        if writer is not None:
+            self._queue.put(None)
+            writer.join()
+        if self._dropped or self._failed:
+            LOGGER.warning(
+                "Measurement events dropped=%d write_failures=%d",
+                self._dropped,
+                self._failed,
+            )
 
     @classmethod
     def from_environment(cls) -> Measurement:
@@ -265,25 +326,24 @@ class Measurement:
         arguments: Object,
         *,
         tid: str | None = None,
-    ) -> str:
-        """Commit the request before the handler can execute."""
+    ) -> str | None:
+        """Queue the request and return its ID if accepted."""
         call_id = uuid4().hex
-        with self._connection() as connection:
-            connection.execute(
-                INSERT_CALL_SQL,
-                (
-                    call_id,
-                    self.session_id,
-                    self.run_id,
-                    tool,
-                    tid,
-                    tool,
-                    tid,
-                    datetime.now(UTC).isoformat(),
-                    payload_size(arguments),
-                ),
-            )
-        return call_id
+        accepted = self._submit(
+            INSERT_CALL_SQL,
+            (
+                call_id,
+                self.session_id,
+                self.run_id,
+                tool,
+                tid,
+                tool,
+                tid,
+                datetime.now(UTC).isoformat(),
+                payload_size(arguments),
+            ),
+        )
+        return call_id if accepted else None
 
     def record_response(
         self,
@@ -294,19 +354,18 @@ class Measurement:
         error: bool,
         error_code: str | None = None,
     ) -> None:
-        """Commit exactly one result for an existing request."""
-        with self._connection() as connection:
-            connection.execute(
-                INSERT_RESPONSE_SQL,
-                (
-                    call_id,
-                    datetime.now(UTC).isoformat(),
-                    duration_ns,
-                    payload_size(content),
-                    OUTCOME_ERROR if error else OUTCOME_SUCCESS,
-                    error_code,
-                ),
-            )
+        """Queue an outcome for an accepted request."""
+        self._submit(
+            INSERT_RESPONSE_SQL,
+            (
+                call_id,
+                datetime.now(UTC).isoformat(),
+                duration_ns,
+                payload_size(content),
+                OUTCOME_ERROR if error else OUTCOME_SUCCESS,
+                error_code,
+            ),
+        )
 
     def query_calls(
         self,

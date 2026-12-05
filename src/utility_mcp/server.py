@@ -1,9 +1,7 @@
 """Expose a fixed MCP tool surface for catalog-backed tools."""
 
 import json
-import logging
 import os
-import sqlite3
 from pathlib import Path
 from time import perf_counter_ns
 from typing import TYPE_CHECKING
@@ -11,7 +9,7 @@ from typing import TYPE_CHECKING
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 
-from utility_mcp.measurement import Measurement, MeasurementError
+from utility_mcp.measurement import Measurement
 from utility_mcp.registry import (
     Catalog,
     InvalidToolArgumentsError,
@@ -26,17 +24,10 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 
-LOGGER = logging.getLogger(__name__)
-
 TEXT_CONTENT_TYPE = "text"
-MEASUREMENT_FAILURE_LOG = "Measurement recording failed: %s"
 ERROR_KEY = "error"
-PHASE_KEY = "phase"
-MEASUREMENT_UNAVAILABLE = "measurement_unavailable"
 TOOL_EXECUTION_FAILED = "tool_execution_failed"
 TOOL_EXECUTION_INTERRUPTED = "tool_execution_interrupted"
-REQUEST_PHASE = "request"
-RESPONSE_PHASE = "response"
 LIST_TOOLS_NAME = "list_tools"
 EXEC_TOOL_NAME = "exec_tool"
 SERVER_NAME = "utility-mcp"
@@ -76,12 +67,6 @@ def result(content: Object, *, error: bool = False) -> CallToolResult:
         structured_content=content,
         is_error=error,
     )
-
-
-def _measurement_failure(phase: str) -> CallToolResult:
-    """Return an explicit error rather than silently lose an observation."""
-    LOGGER.error(MEASUREMENT_FAILURE_LOG, phase)
-    return result({ERROR_KEY: MEASUREMENT_UNAVAILABLE, PHASE_KEY: phase}, error=True)
 
 
 def _invoke(invoke: Callable[[], CallToolResult]) -> CallToolResult:
@@ -125,25 +110,15 @@ def observe_call(
     *,
     tid: str | None = None,
 ) -> CallToolResult:
-    """Commit a request before invoking the tool and its outcome before returning."""
-    try:
-        call_id = measurement.record_call(tool, arguments, tid=tid)
-    except OSError, sqlite3.Error, MeasurementError:
-        return _measurement_failure(REQUEST_PHASE)
-
+    """Submit observations around the call without waiting for persistence."""
+    call_id = measurement.record_call(tool, arguments, tid=tid)
     response = None
-    recording_failure = None
     start = perf_counter_ns()
     try:
         response = _invoke(invoke)
     finally:
-        duration_ns = perf_counter_ns() - start
-        try:
-            _record_response(measurement, call_id, response, duration_ns)
-        except OSError, sqlite3.Error, MeasurementError:
-            recording_failure = _measurement_failure(RESPONSE_PHASE)
-    if recording_failure is not None:
-        return recording_failure
+        if call_id is not None:
+            _record_response(measurement, call_id, response, perf_counter_ns() - start)
     return response
 
 
@@ -217,9 +192,13 @@ def build_server(
 def main() -> None:
     """환경 변수에서 활성화 파일 경로를 읽고 stdio MCP 서버를 실행한다."""
     configured = os.environ.get(ENABLED_FILE_ENV)
-    build_server(Path(configured).resolve() if configured else None).run(
-        transport=STDIO_TRANSPORT,
-    )
+    measurement = Measurement.from_environment()
+    try:
+        build_server(
+            Path(configured).resolve() if configured else None, measurement=measurement
+        ).run(transport=STDIO_TRANSPORT)
+    finally:
+        measurement.close()
 
 
 if __name__ == "__main__":

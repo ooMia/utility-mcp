@@ -1,9 +1,9 @@
 import sqlite3
-from contextlib import closing
+from contextlib import AbstractContextManager, closing
 from pathlib import Path
+from threading import Event
 
 import pytest
-from mcp.types import CallToolResult
 
 from utility_mcp.measurement import Measurement, MeasurementError
 from utility_mcp.server import observe_call, result
@@ -18,17 +18,13 @@ ALREADY_BOUND_MESSAGE = "already bound"
 EXEC_TOOL_NAME = "exec_tool"
 TEXT_KEY = "text"
 OK_TEXT = "ok"
-ERROR_KEY = "error"
-MEASUREMENT_UNAVAILABLE = "measurement_unavailable"
-PHASE_KEY = "phase"
-RESPONSE_PHASE = "response"
 SELECT_TOOL_NAMES_SQL = "SELECT name, tool_id FROM tool_names"
 COUNT_CALLS_SQL = "SELECT COUNT(*) FROM calls"
 COUNT_RESPONSES_SQL = "SELECT COUNT(*) FROM responses"
-COUNT_PAIRED_CALLS_SQL = "SELECT COUNT(*) FROM calls JOIN responses USING (call_id)"
 
 REJECT_RESPONSE_TRIGGER_SQL = """
     CREATE TRIGGER reject_response BEFORE INSERT ON responses
+    WHEN (SELECT COUNT(*) FROM calls) = 1
     BEGIN SELECT RAISE(ABORT, 'test failure'); END
     """
 
@@ -66,26 +62,50 @@ def test_alias_cannot_rebind_an_existing_name(tmp_path: Path) -> None:
         store.register_alias(BASE_TID, ECHO_TID)
 
 
-def test_request_is_committed_before_handler_executes(tmp_path: Path) -> None:
-    db = tmp_path / DB_FILENAME
-    store = Measurement(db)
+def test_tool_returns_while_writer_is_blocked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("utility_mcp.measurement.QUEUE_CAPACITY", 2)
+    store = Measurement(tmp_path / DB_FILENAME)
     store.register_names((EXEC_TOOL_NAME, BASE_TID))
+    entered = Event()
+    release = Event()
+    original = Measurement._connection  # noqa: SLF001
 
-    def invoke() -> CallToolResult:
-        with closing(sqlite3.connect(db)) as connection:
-            assert connection.execute(COUNT_CALLS_SQL).fetchone() == (1,)
-            assert connection.execute(COUNT_RESPONSES_SQL).fetchone() == (0,)
-        return result({TEXT_KEY: OK_TEXT})
+    def blocked(
+        self: Measurement, **kwargs: bool
+    ) -> AbstractContextManager[sqlite3.Connection]:
+        entered.set()
+        if not release.wait(3):
+            raise sqlite3.OperationalError("writer stayed blocked")
+        return original(self, **kwargs)
 
-    response = observe_call(store, EXEC_TOOL_NAME, {}, invoke, tid=BASE_TID)
-    assert response.structured_content == {TEXT_KEY: OK_TEXT}
-    with closing(sqlite3.connect(db)) as connection:
-        assert connection.execute(
-            COUNT_PAIRED_CALLS_SQL,
-        ).fetchone() == (1,)
+    monkeypatch.setattr(Measurement, "_connection", blocked)
+    try:
+        response = observe_call(
+            store, EXEC_TOOL_NAME, {}, lambda: result({TEXT_KEY: OK_TEXT}), tid=BASE_TID
+        )
+        assert entered.wait(3)
+        assert response.structured_content == {TEXT_KEY: OK_TEXT}
+        for _ in range(2):
+            saturated = observe_call(
+                store,
+                EXEC_TOOL_NAME,
+                {},
+                lambda: result({TEXT_KEY: OK_TEXT}),
+                tid=BASE_TID,
+            )
+            assert saturated.structured_content == {TEXT_KEY: OK_TEXT}
+    finally:
+        release.set()
+    store.close()
+    rows = store.query_calls()["calls"]
+    expected_calls = 2
+    assert len(rows) == expected_calls
+    assert sum(row["outcome"] == "success" for row in rows) == 1
 
 
-def test_response_recording_failure_is_explicit(tmp_path: Path) -> None:
+def test_response_recording_failure_preserves_tool_result(tmp_path: Path) -> None:
     db = tmp_path / DB_FILENAME
     store = Measurement(db)
     store.register_names((EXEC_TOOL_NAME, BASE_TID))
@@ -101,11 +121,12 @@ def test_response_recording_failure_is_explicit(tmp_path: Path) -> None:
         lambda: result({TEXT_KEY: OK_TEXT}),
         tid=BASE_TID,
     )
-    assert response.is_error
-    assert response.structured_content == {
-        ERROR_KEY: MEASUREMENT_UNAVAILABLE,
-        PHASE_KEY: RESPONSE_PHASE,
-    }
+    assert response.structured_content == {TEXT_KEY: OK_TEXT}
+    subsequent = observe_call(
+        store, EXEC_TOOL_NAME, {}, lambda: result({TEXT_KEY: OK_TEXT}), tid=BASE_TID
+    )
+    assert subsequent.structured_content == {TEXT_KEY: OK_TEXT}
+    store.close()
     with closing(sqlite3.connect(db)) as connection:
-        assert connection.execute(COUNT_CALLS_SQL).fetchone() == (1,)
-        assert connection.execute(COUNT_RESPONSES_SQL).fetchone() == (0,)
+        assert connection.execute(COUNT_CALLS_SQL).fetchone() == (2,)
+        assert connection.execute(COUNT_RESPONSES_SQL).fetchone() == (1,)

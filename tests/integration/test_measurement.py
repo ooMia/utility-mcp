@@ -2,6 +2,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
+import anyio
 import pytest
 
 from utility_mcp.measurement import Measurement
@@ -62,9 +63,6 @@ NEW_TEXT = "new"
 COUNT_ALIASES_SQL = (
     "SELECT COUNT(DISTINCT tool_id) FROM tool_names WHERE name IN (?, ?)"
 )
-MEASUREMENT_UNAVAILABLE = "measurement_unavailable"
-PHASE_KEY = "phase"
-REQUEST_PHASE = "request"
 
 INVALID_ARGS_RESPONSE_BYTES = b'{"error":"invalid_args"}'
 DATE_RESPONSE_BYTES = b'{"date":"2026-12-09"}'
@@ -76,6 +74,15 @@ COUNT_UNPAIRED_CALLS_SQL = (
     "SELECT COUNT(*) FROM calls LEFT JOIN responses USING (call_id) "
     "WHERE responses.call_id IS NULL"
 )
+
+
+async def wait_for_responses(db: Path, count: int) -> None:
+    with anyio.fail_after(5):
+        while True:
+            with closing(sqlite3.connect(db)) as connection:
+                if connection.execute(COUNT_RESPONSES_SQL).fetchone() == (count,):
+                    return
+            await anyio.sleep(0.01)
 
 
 async def test_measurement_always_on_and_paired(tmp_path: Path) -> None:
@@ -95,6 +102,7 @@ async def test_measurement_always_on_and_paired(tmp_path: Path) -> None:
         assert await execute(client, TID, ARGS | {MONTH_KEY: 13}, error=True) == {
             ERROR_KEY: INVALID_ARGS,
         }
+        await wait_for_responses(db, 3)
         history = await execute(client, QUERY_TID, {NAME_KEY: TID})
         rows = history[CALLS_KEY]
         assert [row[OUTCOME_KEY] for row in rows] == [ERROR_OUTCOME, SUCCESS_OUTCOME]
@@ -129,7 +137,8 @@ async def test_measurement_records_handler_exception(
     registry = tmp_path / REGISTRY_FILENAME
     set_enabled(registry, BASE_TID, QUERY_TID)
     params = fixture_stdio_params(registry)
-    params.env = {MEASUREMENT_FILE_ENV: str(tmp_path / DB_FILENAME)}
+    db = tmp_path / DB_FILENAME
+    params.env = {MEASUREMENT_FILE_ENV: str(db)}
     async with connect(params) as client:
         assert await execute(
             client,
@@ -137,6 +146,7 @@ async def test_measurement_records_handler_exception(
             {TEXT_KEY: raise_text},
             error=True,
         ) == {ERROR_KEY: TOOL_EXECUTION_FAILED}
+        await wait_for_responses(db, 1)
         history = await execute(client, QUERY_TID, {NAME_KEY: BASE_TID})
         assert [row[OUTCOME_KEY] for row in history[CALLS_KEY]] == [ERROR_OUTCOME]
         assert history[CALLS_KEY][0][ERROR_CODE_KEY] == TOOL_EXECUTION_FAILED
@@ -153,6 +163,8 @@ async def test_measurement_resolves_renamed_tool(tmp_path: Path) -> None:
             TEXT_KEY: OLD_TEXT
         }
 
+        await wait_for_responses(db, 1)
+
     Measurement(db).register_alias(BASE_TID, RENAMED_TID)
     set_enabled(registry, RENAMED_TID, QUERY_TID)
     params = fixture_stdio_params(registry)
@@ -164,6 +176,7 @@ async def test_measurement_resolves_renamed_tool(tmp_path: Path) -> None:
         assert await execute(client, RENAMED_TID, {TEXT_KEY: NEW_TEXT}) == {
             TEXT_KEY: NEW_TEXT,
         }
+        await wait_for_responses(db, 3)
         for name in (BASE_TID, RENAMED_TID):
             history = await execute(client, QUERY_TID, {NAME_KEY: name})
             assert [row[TID_KEY] for row in history[CALLS_KEY]] == [
@@ -178,7 +191,7 @@ async def test_measurement_resolves_renamed_tool(tmp_path: Path) -> None:
         ).fetchone() == (1,)
 
 
-async def test_measurement_failure_is_explicit(tmp_path: Path) -> None:
+async def test_measurement_failure_preserves_tool_result(tmp_path: Path) -> None:
     db = tmp_path / DB_FILENAME
     params = production_stdio_params(None)
     params.env = {MEASUREMENT_FILE_ENV: str(db)}
@@ -186,7 +199,4 @@ async def test_measurement_failure_is_explicit(tmp_path: Path) -> None:
         assert await execute(client, TID, ARGS) == {DATE_KEY: EXPECTED_DATE}
         db.unlink()
         db.mkdir()
-        assert await execute(client, TID, ARGS, error=True) == {
-            ERROR_KEY: MEASUREMENT_UNAVAILABLE,
-            PHASE_KEY: REQUEST_PHASE,
-        }
+        assert await execute(client, TID, ARGS) == {DATE_KEY: EXPECTED_DATE}
