@@ -7,7 +7,14 @@ from pathlib import Path
 from mcp.server.fastmcp import FastMCP
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 
-from utility_mcp.registry import Catalog, Object, RegistryError, Tool, ValidationError
+from utility_mcp.registry import (
+    Catalog,
+    InvalidToolArgumentsError,
+    Object,
+    RegistryError,
+    Tool,
+    ToolUnavailableError,
+)
 from utility_mcp.tools import TOOLS
 
 
@@ -79,10 +86,12 @@ def build_server(
             return result(catalog.execute(tid, args))
         except RegistryError:
             return result({"error": "registry_unavailable"}, error=True)
-        except KeyError:
+        except ToolUnavailableError:
             return result({"error": "unknown_tool"}, error=True)
-        except ValidationError:
+        except InvalidToolArgumentsError:
             return result({"error": "invalid_args"}, error=True)
+        except Exception:  # noqa: BLE001 - arbitrary trusted handlers may fail
+            return result({"error": "tool_execution_failed"}, error=True)
 
     return server
 

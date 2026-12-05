@@ -3,11 +3,19 @@
 import sys
 from pathlib import Path
 
+from jsonschema.exceptions import ValidationError
+
 from utility_mcp.registry import Tool
 from utility_mcp.server import build_server
 
 
 def echo_handler(text: str) -> dict[str, str]:
+    if text == "__raise_key_error__":
+        raise KeyError("fixture failure")
+    if text == "__raise_validation_error__":
+        raise ValidationError("fixture failure")
+    if text == "__raise__":
+        raise RuntimeError("fixture failure")
     return {"text": text}
 
 

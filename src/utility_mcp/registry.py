@@ -21,7 +21,14 @@ UTF8_ENCODING = "utf-8"
 DEFAULT_QUERY = ""
 
 
-__all__ = ["Catalog", "Object", "RegistryError", "Tool", "ValidationError"]
+__all__ = [
+    "Catalog",
+    "InvalidToolArgumentsError",
+    "Object",
+    "RegistryError",
+    "Tool",
+    "ToolUnavailableError",
+]
 
 
 @dataclass(frozen=True)
@@ -66,6 +73,14 @@ class Tool:
 
 class RegistryError(Exception):
     """The activation file could not be read or validated."""
+
+
+class ToolUnavailableError(Exception):
+    """The requested tool is not registered or active."""
+
+
+class InvalidToolArgumentsError(Exception):
+    """The supplied arguments violate the tool input schema."""
 
 
 class Catalog:
@@ -169,15 +184,18 @@ class Catalog:
 
         Raises:
             RegistryError: 활성화 파일을 읽거나 검증할 수 없는 경우.
-            KeyError: 도구가 등록되지 않았거나 비활성화된 경우.
-            ValidationError: 실행 인자가 입력 스키마를 위반할 경우.
+            ToolUnavailableError: 도구가 등록되지 않았거나 비활성화된 경우.
+            InvalidToolArgumentsError: 실행 인자가 입력 스키마를 위반할 경우.
 
         Note:
             핸들러에서 발생한 예외는 별도로 처리하지 않고 호출자에게 전파한다.
 
         """
         if tid not in self.active_tids():
-            raise KeyError(tid)
+            raise ToolUnavailableError(tid)
         validator = self.validators[tid]
-        validator.validate(args)
+        try:
+            validator.validate(args)
+        except ValidationError as error:
+            raise InvalidToolArgumentsError(tid) from error
         return self.tools[tid].run(**args)
