@@ -52,5 +52,5 @@ uv build
 
 테스트 성능 최적화마다 변경 전후의 benchmark를 동일 조건에서 실행하고,
 원시 측정값, 환경, 검증 결과 및 채택 여부를
-[통합 테스트 성능 이력](docs/benchmarks/integration.md)에 누적한다.
+[통합 테스트 성능 이력](lab/benchmark/test/README.md)에 누적한다.
 기존 기준선은 덮어쓰지 않으며, 성능 측정과 테스트 격리·회귀 검증을 완료 기준에 포함한다.
