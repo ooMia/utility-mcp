@@ -4,8 +4,8 @@ import asyncio
 import json
 import sys
 from contextlib import asynccontextmanager
-from datetime import timedelta
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
 
 from mcp import ClientSession, StdioServerParameters
@@ -16,41 +16,59 @@ from utility_mcp.registry import Object
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
 
-MCP_TOOL_NAMES = ["exec_tool", "list_tools"]
+TEMP_SUFFIX = ".tmp"
+UTF8_ENCODING = "utf-8"
+MODULE_FLAG = "-m"
+SERVER_MODULE = "utility_mcp.server"
+ENABLED_FILE_ENV = "UTILITY_MCP_ENABLED_FILE"
+EMPTY_VALUE = ""
+SERVER_HELPERS_FILENAME = "server_helpers.py"
+STATE_TEMP_PREFIX = "utility-mcp-test-"
+ENV_FIELD = "env"
+STATE_HOME_ENV = "XDG_STATE_HOME"
+TEXT_CONTENT_TYPE = "text"
+LIST_TOOLS_NAME = "list_tools"
+TOOLS_KEY = "tools"
+EXEC_TOOL_NAME = "exec_tool"
+TID_KEY = "tid"
+ARGS_KEY = "args"
+MCP_TOOL_NAMES = [EXEC_TOOL_NAME, LIST_TOOLS_NAME]
 
 
 def set_enabled(registry: Path, *tids: str) -> None:
-    draft = registry.with_suffix(".tmp")
-    draft.write_text(json.dumps(list(tids)), encoding="utf-8")
+    draft = registry.with_suffix(TEMP_SUFFIX)
+    draft.write_text(json.dumps(list(tids)), encoding=UTF8_ENCODING)
     draft.replace(registry)
 
 
 def production_stdio_params(registry: Path | None) -> StdioServerParameters:
     return StdioServerParameters(
         command=sys.executable,
-        args=["-m", "utility_mcp.server"],
-        env={"UTILITY_MCP_ENABLED_FILE": str(registry) if registry is not None else ""},
+        args=[MODULE_FLAG, SERVER_MODULE],
+        env={ENABLED_FILE_ENV: str(registry) if registry is not None else EMPTY_VALUE},
     )
 
 
 def fixture_stdio_params(registry: Path) -> StdioServerParameters:
     return StdioServerParameters(
         command=sys.executable,
-        args=[str(Path(__file__).with_name("server_helpers.py")), str(registry)],
+        args=[str(Path(__file__).with_name(SERVER_HELPERS_FILENAME)), str(registry)],
     )
 
 
 @asynccontextmanager
 async def connect(params: StdioServerParameters) -> AsyncGenerator[ClientSession]:
-    async with (
-        stdio_client(params) as (read, write),
-        ClientSession(
-            read, write, read_timeout_seconds=timedelta(seconds=15)
-        ) as client,
-    ):
-        async with asyncio.timeout(15):
-            await client.initialize()
-        yield client
+    with TemporaryDirectory(prefix=STATE_TEMP_PREFIX) as state:
+        isolated = params.model_copy(
+            update={ENV_FIELD: {STATE_HOME_ENV: state, **(params.env or {})}},
+        )
+        async with (
+            stdio_client(isolated) as (read, write),
+            ClientSession(read, write, read_timeout_seconds=15.0) as client,
+        ):
+            async with asyncio.timeout(15):
+                await client.initialize()
+            yield client
 
 
 async def call(
@@ -61,17 +79,17 @@ async def call(
     error: bool = False,
 ) -> Object:
     response = await client.call_tool(name, args)
-    assert response.isError is error, (name, args, response)
-    assert response.structuredContent is not None, (name, args, response)
+    assert response.is_error is error, (name, args, response)
+    assert response.structured_content is not None, (name, args, response)
     # Both the structured and text representations must carry the same result.
     assert len(response.content) == 1
-    assert response.content[0].type == "text"
-    assert json.loads(response.content[0].text) == response.structuredContent
-    return response.structuredContent
+    assert response.content[0].type == TEXT_CONTENT_TYPE
+    assert json.loads(response.content[0].text) == response.structured_content
+    return response.structured_content
 
 
 async def listing(client: ClientSession, **args: str) -> list[Object]:
-    return (await call(client, "list_tools", args))["tools"]
+    return (await call(client, LIST_TOOLS_NAME, args))[TOOLS_KEY]
 
 
 async def execute(
@@ -83,8 +101,8 @@ async def execute(
 ) -> Object:
     return await call(
         client,
-        "exec_tool",
-        {"tid": tid, "args": args},
+        EXEC_TOOL_NAME,
+        {TID_KEY: tid, ARGS_KEY: args},
         error=error,
     )
 

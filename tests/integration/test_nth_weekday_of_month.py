@@ -35,6 +35,7 @@ EXPECTED_DATE = "2026-12-09"
 ERROR_KEY = "error"
 INVALID_ARGS_ERROR = "invalid_args"
 MISSING_ARGNAME = "missing"
+MEASUREMENT_TID = "measurement.query_calls"
 UNKNOWN_TOOL = "unknown_tool"
 
 EXPECTED_ORDINAL_SCHEMA = {
@@ -164,7 +165,7 @@ async def test_server_entrypoint(registry: Path, *, configured: bool) -> None:
     async with connect(params) as client:
         assert await tool_names(client) == MCP_TOOL_NAMES
         assert [entry[TID_KEY] for entry in await listing(client)] == (
-            [] if configured else [TID]
+            [] if configured else [TID, MEASUREMENT_TID]
         )
         assert await execute(client, TID, EXAMPLE, error=configured) == (
             {ERROR_KEY: UNKNOWN_TOOL} if configured else {DATE_KEY: EXPECTED_DATE}

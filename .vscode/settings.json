@@ -2,7 +2,8 @@
     "python.testing.pytestArgs": [
         "tests",
         "-n",
-        "8"
+        "2",
+        "--durations=10"
     ],
     "python.testing.unittestEnabled": false,
     "python.testing.pytestEnabled": true

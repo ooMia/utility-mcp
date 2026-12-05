@@ -1,0 +1,335 @@
+"""Synchronous, durable observations of catalog-backed MCP calls."""
+
+import json
+import os
+import sqlite3
+from contextlib import contextmanager
+from copy import deepcopy
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import TYPE_CHECKING
+from uuid import uuid4
+
+from utility_mcp.registry import Object, Tool
+from utility_mcp.sqlite_utils import (
+    SQLiteConfigurationError,
+    WalMode,
+    apply_schema,
+    get_user_version,
+    table_exists,
+    transaction,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Generator, Iterable
+
+
+SCHEMA_VERSION = 1
+SCHEMA = (
+    """
+    CREATE TABLE tool_identities (
+        id TEXT PRIMARY KEY NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE tool_names (
+        name TEXT PRIMARY KEY NOT NULL,
+        tool_id TEXT NOT NULL REFERENCES tool_identities(id)
+    )
+    """,
+    """
+    CREATE TABLE calls (
+        call_id TEXT PRIMARY KEY NOT NULL,
+        session_id TEXT NOT NULL,
+        run_id TEXT,
+        tool_id TEXT NOT NULL REFERENCES tool_identities(id),
+        target_id TEXT REFERENCES tool_identities(id),
+        tool TEXT NOT NULL,
+        tid TEXT,
+        started_at TEXT NOT NULL,
+        request_bytes INTEGER
+    )
+    """,
+    """
+    CREATE TABLE responses (
+        call_id TEXT PRIMARY KEY NOT NULL REFERENCES calls(call_id),
+        finished_at TEXT NOT NULL,
+        duration_ns INTEGER NOT NULL CHECK (duration_ns >= 0),
+        response_bytes INTEGER,
+        outcome TEXT NOT NULL CHECK (outcome IN ('success', 'error')),
+        error_code TEXT
+    )
+    """,
+)
+
+
+UTF8_ENCODING = "utf-8"
+MEASUREMENT_FILE_ENV = "UTILITY_MCP_MEASUREMENT_FILE"
+STATE_HOME_ENV = "XDG_STATE_HOME"
+LOCAL_DIRECTORY = ".local"
+STATE_DIRECTORY = "state"
+APP_STATE_DIRECTORY = "utility-mcp"
+MEASUREMENT_FILENAME = "measurement.sqlite3"
+RUN_ID_ENV = "UTILITY_MCP_RUN_ID"
+LEGACY_TABLE_NAME = "calls"
+LEGACY_SCHEMA_MESSAGE = "Legacy measurement schema requires migration"
+UNSUPPORTED_SCHEMA_MESSAGE = "Unsupported measurement schema version"
+SELECT_TOOL_ID_SQL = "SELECT tool_id FROM tool_names WHERE name = ?"
+INSERT_TOOL_NAME_SQL = "INSERT INTO tool_names(name, tool_id) VALUES (?, ?)"
+UNKNOWN_NAME_MESSAGE = "Unknown previous tool name"
+NAME_ALREADY_BOUND_MESSAGE = "Tool name is already bound to another identity"
+OUTCOME_ERROR = "error"
+OUTCOME_SUCCESS = "success"
+NAME_PARAM = "name"
+RUN_ID_PARAM = "run_id"
+LIMIT_PARAM = "limit"
+CALLS_KEY = "calls"
+JSON_SEPARATORS = (",", ":")
+
+INSERT_TOOL_IDENTITY_SQL = (
+    "INSERT INTO tool_identities(id) VALUES (lower(hex(randomblob(16)))) RETURNING id"
+)
+
+INSERT_TOOL_ALIAS_SQL = (
+    "INSERT INTO tool_names(name, tool_id) VALUES (?, ?) ON CONFLICT(name) DO NOTHING"
+)
+
+INSERT_CALL_SQL = """
+    INSERT INTO calls (
+        call_id, session_id, run_id, tool_id, target_id,
+        tool, tid, started_at, request_bytes
+    ) VALUES (
+        ?, ?, ?,
+        (SELECT tool_id FROM tool_names WHERE name = ?),
+        (SELECT tool_id FROM tool_names WHERE name = ?),
+        ?, ?, ?, ?
+    )
+    """
+
+INSERT_RESPONSE_SQL = """
+    INSERT INTO responses (
+        call_id, finished_at, duration_ns, response_bytes, outcome, error_code
+    ) VALUES (?, ?, ?, ?, ?, ?)
+    """
+
+QUERY_CALLS_SQL = """
+    WITH selected AS (SELECT tool_id FROM tool_names WHERE name = :name)
+    SELECT c.call_id, c.session_id, c.run_id, c.tool, c.tid,
+           c.started_at, c.request_bytes, r.finished_at,
+           r.duration_ns, r.response_bytes, r.error_code,
+           COALESCE(r.outcome, 'incomplete') AS outcome
+    FROM calls c LEFT JOIN responses r USING (call_id)
+    WHERE (
+        :name IS NULL
+        OR c.tool_id = (SELECT tool_id FROM selected)
+        OR c.target_id = (SELECT tool_id FROM selected)
+        OR (c.target_id IS NULL AND c.tid = :name)
+    ) AND (:run_id IS NULL OR c.run_id = :run_id)
+    ORDER BY c.rowid DESC LIMIT :limit
+    """
+
+QUERY_TOOL_TID = "measurement.query_calls"
+QUERY_TOOL_DESCRIPTION = "Query recorded MCP calls by current or historical tool name."
+QUERY_TOOL_LABELS = ("measurement", "observation")
+QUERY_TOOL_INPUT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "run_id": {"type": "string", "minLength": 1},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 100},
+    },
+    "additionalProperties": False,
+}
+QUERY_TOOL_EXAMPLE_ARGS = {"name": "calendar.nth_weekday_of_month"}
+
+
+class MeasurementError(Exception):
+    """The measurement store cannot satisfy its recording contract."""
+
+
+def payload_size(value: Object | None) -> int | None:
+    """Return canonical JSON UTF-8 size, or None if it is not measurable."""
+    if value is None:
+        return None
+    try:
+        return len(
+            json.dumps(
+                value,
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=JSON_SEPARATORS,
+                allow_nan=False,
+            ).encode(UTF8_ENCODING),
+        )
+    except TypeError, ValueError, RecursionError:
+        return None
+
+
+@dataclass(frozen=True)
+class Measurement:
+    """Persist request and response metadata in separate transactions."""
+
+    path: Path
+    run_id: str | None = None
+    session_id: str = field(default_factory=lambda: uuid4().hex)
+
+    @classmethod
+    def from_environment(cls) -> Measurement:
+        """Resolve the always-on store; an explicit path overrides its location."""
+        configured = os.environ.get(MEASUREMENT_FILE_ENV)
+        if configured:
+            path = Path(configured).expanduser().resolve()
+        else:
+            state = Path(
+                os.environ.get(STATE_HOME_ENV)
+                or Path.home() / LOCAL_DIRECTORY / STATE_DIRECTORY,
+            )
+            path = state / APP_STATE_DIRECTORY / MEASUREMENT_FILENAME
+            path.parent.mkdir(parents=True, exist_ok=True)
+        return cls(path, os.environ.get(RUN_ID_ENV) or None)
+
+    @contextmanager
+    def _connection(
+        self,
+        *,
+        initialize: bool = False,
+        immediate: bool = False,
+    ) -> Generator[sqlite3.Connection]:
+        """Apply the measurement store's durability policy to a transaction."""
+        try:
+            with transaction(
+                self.path,
+                wal=WalMode.ENABLE if initialize else WalMode.REQUIRE,
+                full_sync=True,
+                foreign_keys=True,
+                immediate=immediate,
+            ) as connection:
+                yield connection
+        except SQLiteConfigurationError as error:
+            raise MeasurementError(str(error)) from error
+
+    def register_names(self, names: Iterable[str]) -> None:
+        """Register immutable identities and retain all historical name aliases."""
+        with self._connection(initialize=True, immediate=True) as connection:
+            version = get_user_version(connection)
+            if version == 0:
+                if table_exists(connection, LEGACY_TABLE_NAME):
+                    raise MeasurementError(LEGACY_SCHEMA_MESSAGE)
+                apply_schema(connection, SCHEMA, version=SCHEMA_VERSION)
+            elif version != SCHEMA_VERSION:
+                raise MeasurementError(UNSUPPORTED_SCHEMA_MESSAGE)
+
+            for name in names:
+                if (
+                    connection.execute(
+                        SELECT_TOOL_ID_SQL,
+                        (name,),
+                    ).fetchone()
+                    is not None
+                ):
+                    continue
+                identity = connection.execute(
+                    INSERT_TOOL_IDENTITY_SQL,
+                ).fetchone()[0]
+                connection.execute(
+                    INSERT_TOOL_NAME_SQL,
+                    (name, identity),
+                )
+
+    def register_alias(self, old_name: str, new_name: str) -> None:
+        """Bind a new name to an existing identity before deploying a rename."""
+        with self._connection(immediate=True) as connection:
+            old = connection.execute(
+                SELECT_TOOL_ID_SQL,
+                (old_name,),
+            ).fetchone()
+            if old is None:
+                raise MeasurementError(UNKNOWN_NAME_MESSAGE)
+            connection.execute(
+                INSERT_TOOL_ALIAS_SQL,
+                (new_name, old[0]),
+            )
+            if (
+                connection.execute(
+                    SELECT_TOOL_ID_SQL,
+                    (new_name,),
+                ).fetchone()
+                != old
+            ):
+                raise MeasurementError(NAME_ALREADY_BOUND_MESSAGE)
+
+    def record_call(
+        self,
+        tool: str,
+        arguments: Object,
+        *,
+        tid: str | None = None,
+    ) -> str:
+        """Commit the request before the handler can execute."""
+        call_id = uuid4().hex
+        with self._connection() as connection:
+            connection.execute(
+                INSERT_CALL_SQL,
+                (
+                    call_id,
+                    self.session_id,
+                    self.run_id,
+                    tool,
+                    tid,
+                    tool,
+                    tid,
+                    datetime.now(UTC).isoformat(),
+                    payload_size(arguments),
+                ),
+            )
+        return call_id
+
+    def record_response(
+        self,
+        call_id: str,
+        content: Object | None,
+        duration_ns: int,
+        *,
+        error: bool,
+        error_code: str | None = None,
+    ) -> None:
+        """Commit exactly one result for an existing request."""
+        with self._connection() as connection:
+            connection.execute(
+                INSERT_RESPONSE_SQL,
+                (
+                    call_id,
+                    datetime.now(UTC).isoformat(),
+                    duration_ns,
+                    payload_size(content),
+                    OUTCOME_ERROR if error else OUTCOME_SUCCESS,
+                    error_code,
+                ),
+            )
+
+    def query_calls(
+        self,
+        name: str | None = None,
+        run_id: str | None = None,
+        limit: int = 50,
+    ) -> Object:
+        """Query recent observations by any historical or current tool name."""
+        with self._connection() as connection:
+            connection.row_factory = sqlite3.Row
+            rows = connection.execute(
+                QUERY_CALLS_SQL,
+                {NAME_PARAM: name, RUN_ID_PARAM: run_id, LIMIT_PARAM: int(limit)},
+            ).fetchall()
+        return {CALLS_KEY: [dict(row) for row in rows]}
+
+    def query_tool(self) -> Tool:
+        """Expose read-only history lookup through the existing catalog interface."""
+        return Tool(
+            tid=QUERY_TOOL_TID,
+            description=QUERY_TOOL_DESCRIPTION,
+            labels=QUERY_TOOL_LABELS,
+            input_schema=deepcopy(QUERY_TOOL_INPUT_SCHEMA),
+            example_args=QUERY_TOOL_EXAMPLE_ARGS.copy(),
+            run=self.query_calls,
+        )

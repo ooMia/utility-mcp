@@ -5,7 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 authors = [{ name = "Hyeon-hak Kim", email = "dev@oomia.click" }]
 requires-python = '>=3.15.0, <3.16'
-dependencies = ['mcp==1.29.0', 'jsonschema>=4.23,<5']
+dependencies = ["mcp>=2.3,<3", 'jsonschema>=4.23,<5']
 
 [dependency-groups]
 dev = ["pytest>=9.2.0,<10", "pytest-xdist>=3.8.0,<4", "ruff>=0.17.6,<0.18"]
