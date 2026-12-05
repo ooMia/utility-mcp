@@ -127,23 +127,26 @@ async def test_registry_reload_preserves_tool_surface(
     ],
 )
 async def test_registry_failure_and_recovery(
-    client: ClientSession,
-    registry: Path,
+    mutable_client: ClientSession,
+    mutable_registry: Path,
     content: str | None,
 ) -> None:
+    assert [entry["tid"] for entry in await listing(mutable_client)] == [BASE_TID]
+    assert await execute(mutable_client, BASE_TID, EXAMPLE) == {"text": "hello"}
+
     if content is None:
-        await asyncio.to_thread(registry.unlink)
+        await asyncio.to_thread(mutable_registry.unlink)
     else:
-        await asyncio.to_thread(registry.write_text, content, encoding="utf-8")
+        await asyncio.to_thread(mutable_registry.write_text, content, encoding="utf-8")
 
-    assert await call(client, "list_utilities", {}, error=True) == {
+    assert await call(mutable_client, "list_utilities", {}, error=True) == {
         "error": "registry_unavailable",
     }
-    assert await execute(client, BASE_TID, EXAMPLE, error=True) == {
+    assert await execute(mutable_client, BASE_TID, EXAMPLE, error=True) == {
         "error": "registry_unavailable",
     }
-    assert await tool_names(client) == MCP_TOOL_NAMES
+    assert await tool_names(mutable_client) == MCP_TOOL_NAMES
 
-    set_enabled(registry, BASE_TID)
-    assert [entry["tid"] for entry in await listing(client)] == [BASE_TID]
-    assert await execute(client, BASE_TID, EXAMPLE) == {"text": "hello"}
+    set_enabled(mutable_registry, BASE_TID)
+    assert [entry["tid"] for entry in await listing(mutable_client)] == [BASE_TID]
+    assert await execute(mutable_client, BASE_TID, EXAMPLE) == {"text": "hello"}
