@@ -16,6 +16,24 @@ WEEKDAYS = (
 )
 
 
+DATE_KEY = "date"
+TOOL_TID = "calendar.nth_weekday_of_month"
+TOOL_DESCRIPTION = "Find the Nth occurrence of a weekday in a month."
+TOOL_LABELS = ("calendar", "date")
+TOOL_INPUT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "year": {"type": "integer", "minimum": 1, "maximum": 9999},
+        "month": {"type": "integer", "minimum": 1, "maximum": 12},
+        "ordinal": {"type": "integer", "minimum": 1, "maximum": 5},
+        "weekday": {"type": "string", "enum": list(WEEKDAYS)},
+    },
+    "required": ["year", "month", "ordinal", "weekday"],
+    "additionalProperties": False,
+}
+TOOL_EXAMPLE_ARGS = {"year": 2026, "month": 12, "ordinal": 2, "weekday": "wednesday"}
+
+
 def nth_weekday_of_month(
     year: int,
     month: int,
@@ -47,24 +65,14 @@ def nth_weekday_of_month(
     year, month, ordinal = int(year), int(month), int(ordinal)
     first_weekday, days = monthrange(year, month)
     day = 1 + (WEEKDAYS.index(weekday) - first_weekday) % 7 + 7 * (ordinal - 1)
-    return {"date": date(year, month, day).isoformat() if day <= days else None}
+    return {DATE_KEY: date(year, month, day).isoformat() if day <= days else None}
 
 
 TOOL = Tool(
-    tid="calendar.nth_weekday_of_month",
-    description="Find the Nth occurrence of a weekday in a month.",
-    labels=("calendar", "date"),
-    input_schema={
-        "type": "object",
-        "properties": {
-            "year": {"type": "integer", "minimum": 1, "maximum": 9999},
-            "month": {"type": "integer", "minimum": 1, "maximum": 12},
-            "ordinal": {"type": "integer", "minimum": 1, "maximum": 5},
-            "weekday": {"type": "string", "enum": list(WEEKDAYS)},
-        },
-        "required": ["year", "month", "ordinal", "weekday"],
-        "additionalProperties": False,
-    },
-    example_args={"year": 2026, "month": 12, "ordinal": 2, "weekday": "wednesday"},
+    tid=TOOL_TID,
+    description=TOOL_DESCRIPTION,
+    labels=TOOL_LABELS,
+    input_schema=TOOL_INPUT_SCHEMA,
+    example_args=TOOL_EXAMPLE_ARGS,
     run=nth_weekday_of_month,
 )

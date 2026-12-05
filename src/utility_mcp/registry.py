@@ -11,6 +11,18 @@ from jsonschema.validators import Draft202012Validator
 
 Object = dict[str, Any]
 
+TID_KEY = "tid"
+DESCRIPTION_KEY = "description"
+LABELS_KEY = "labels"
+INPUT_SCHEMA_KEY = "input_schema"
+EXAMPLE_ARGS_KEY = "example_args"
+DUPLICATE_TID_MESSAGE = "Duplicate tool tid"
+UTF8_ENCODING = "utf-8"
+DEFAULT_QUERY = ""
+
+
+__all__ = ["Catalog", "Object", "RegistryError", "Tool", "ValidationError"]
+
 
 @dataclass(frozen=True)
 class Tool:
@@ -20,7 +32,7 @@ class Tool:
     인스턴스 생성 후 필드의 재할당은 허용되지 않는다.
 
     Attributes:
-        tid (str): 도구 고유 식별자.
+        tid (str): 도구 외부 이름.
         description (str): 도구의 기능 설명.
         labels (tuple[str, ...]): 검색에 사용할 라벨 목록.
         input_schema (Object): 실행 인자를 검증할 JSON Schema.
@@ -44,11 +56,11 @@ class Tool:
 
         """
         return {
-            "tid": self.tid,
-            "description": self.description,
-            "labels": list(self.labels),
-            "input_schema": self.input_schema,
-            "example_args": self.example_args,
+            TID_KEY: self.tid,
+            DESCRIPTION_KEY: self.description,
+            LABELS_KEY: list(self.labels),
+            INPUT_SCHEMA_KEY: self.input_schema,
+            EXAMPLE_ARGS_KEY: self.example_args,
         }
 
 
@@ -87,7 +99,7 @@ class Catalog:
         self.path = path
         self.tools = {tool.tid: tool for tool in tools}
         if len(self.tools) != len(tools):
-            raise ValueError("Duplicate tool tid")
+            raise ValueError(DUPLICATE_TID_MESSAGE)
         self.validators = {
             tool.tid: Draft202012Validator(tool.input_schema) for tool in tools
         }
@@ -109,7 +121,7 @@ class Catalog:
         if self.path is None:
             return tuple(sorted(self.tools))
         try:
-            tids = json.loads(self.path.read_text(encoding="utf-8"))
+            tids = json.loads(self.path.read_text(encoding=UTF8_ENCODING))
         except OSError, UnicodeError, ValueError, RecursionError:
             raise RegistryError from None
         if not isinstance(tids, list) or any(
@@ -120,7 +132,7 @@ class Catalog:
             raise RegistryError
         return tuple(sorted(tids))
 
-    def search(self, query: str = "") -> list[Object]:
+    def search(self, query: str = DEFAULT_QUERY) -> list[Object]:
         """활성화된 도구를 검색한다.
 
         Args:
@@ -169,6 +181,3 @@ class Catalog:
         validator = self.validators[tid]
         validator.validate(args)
         return self.tools[tid].run(**args)
-
-
-__all__ = ["Catalog", "Object", "RegistryError", "Tool", "ValidationError"]

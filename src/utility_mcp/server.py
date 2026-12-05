@@ -8,9 +8,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 
 from utility_mcp.registry import Catalog, Object, RegistryError, Tool, ValidationError
-from utility_mcp.tools.nth_weekday_of_month import TOOL
-
-DEFAULT_TOOLS = (TOOL,)
+from utility_mcp.tools import TOOLS
 
 
 def result(content: Object, *, error: bool = False) -> CallToolResult:
@@ -39,7 +37,7 @@ def result(content: Object, *, error: bool = False) -> CallToolResult:
 
 def build_server(
     path: Path | None = None,
-    tools: tuple[Tool, ...] = DEFAULT_TOOLS,
+    tools: tuple[Tool, ...] = TOOLS,
 ) -> FastMCP:
     """도구 카탈로그를 구성하고 읽기 전용 MCP 도구를 등록한다.
 
