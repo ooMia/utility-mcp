@@ -305,6 +305,29 @@ Raw samples: [SAMPLES.csv](SAMPLES.csv) (`PERF-005 / candidate-worker-scaling`).
 
 **해석:** 전체 42.0% 감소(1.72×). Recovery 그룹의 귀속 phase 합계 3.32→0.72 s, entrypoint 1.22→1.21 s, reload 0.55→0.59 s. Call 비용은 거의 유지되고 setup/teardown 중심으로 절감되었다. 공유 fixture 비용은 최초/최종 사용 경계에 귀속되므로 그룹별 수치를 독립적인 lifecycle 비용으로 간주하지 않는다. Entry point call 1.11 s에는 직접 연결의 시작·종료 및 assertion이 포함된다. 표시값 합계와 전체 시간의 차이(0.11 s)는 반올림 및 기타 비용을 포함할 수 있다.
 
+## PERF-006 — Worker scheduling (2026-12-05 04:57:33–05:01:33 KST)
+
+**변경:** PERF-005의 recovery reuse 후보에서 fixture/제품 코드 변경 없이 worker/scheduler를 비교했다.
+
+**조건:** [TB-002](scripts/TB-002.sh), [원본 로그](logs/PERF-006/TB-002-standalone-20261204T195733Z-j10m9C.log). WSL2 Linux 6.18.58.1, i7-12650H, logical CPUs 10; Python 3.15.2 free-threading, uv 0.13.8, pytest 9.2.0, xdist 3.8.0, anyio 4.16.0, mcp 1.29.0. HEAD와 src/tests, pyproject.toml, uv.lock 및 TB-002 해시의 측정 전후 일치 확인(dirty recovery candidate). 조건별 warm-up 1회, 순환 교차 본 측정 7회, 별도 trace 6회; 전체 62/62 성공(본 측정 49/49).
+
+![PERF-006: 조건별 평균 실행 시간과 관측 범위, 중앙값 및 표본 표준편차](assets/PERF-006.svg)
+
+**판정:** 2/loadscope는 동일 worker load 대비 24.7%, 순차 대비 21.8% 감소했다. 3/loadscope는 한 worker가 유휴 상태였으며 평균이 3.2% 높았다. 두 loadscope 조건의 범위는 겹치므로 보편적 최적성을 주장하지 않는다.
+
+### Worker assignment trace
+
+Trace별 cases / shared fixture workers(calendar, stdio, recovery) / code-estimated connections:
+
+- 2/load: 26/15; 2/2/1; 8 connections.
+- 2/loadscope: 26/15; 1/1/1; 6 connections.
+- 2/worksteal: 27/14; 2/2/2; 9 connections.
+- 3/load: 17/12/12; 3/3/3; 12 connections.
+- 3/loadscope: 26/15/0; 1/1/1; 6 connections.
+- 3/worksteal: 17/14/10; 2/2/2; 9 connections.
+
+조건별 별도 1회 trace 및 fixture 코드 기준 추정치(PID/실제 lifecycle 계측 아님). loadscope는 모듈별 배정으로 연결 중복을 줄이는 가설을 지지한다. loadfile은 동일 그룹 단위여서 제외, loadgroup은 보류. dirty `tests/integration/test_stdio.py` SHA-256: `564431531b84de3a09d8afad1b937f28c57fb9c611f4777b9d12f9c3c4262fbf`.
+
 ## PERF-007 — Server Import Cost (2026-12-05 KST)
 
 **목적:** 서버 초기화의 주요 비용을 식별하고 import 경로 변경의 기대 효과를 검증한다. 사용자 제공 단일 import profile 및 독립 프로세스 25회 측정. 측정 시각, 당시 정확한 commit/dirty source와 환경 snapshot은 미기록이다.
@@ -327,3 +350,80 @@ sort -t '|' -k2,2nr /tmp/utility-mcp-importtime.log | head -30
 Raw samples: [SAMPLES.csv](SAMPLES.csv) (`PERF-007 / import-path`).
 
 **판정:** SDK import가 주요 startup 비용 후보이다. Low-level 경로 전환이나 하위 모듈 직접 import의 개선은 관측되지 않았다. 측정은 표 순서대로 수행되었으며 첫 mcp 측정값도 제외하지 않았다. 서버 전체 startup에서 import가 차지하는 정확한 비율은 미계측이다. 경로 탐색은 종료하고 subprocess 재사용 및 scheduling을 우선한다. In-process integration과 SDK 초기화 개선은 별도 후보이며 제품 코드는 변경하지 않는다.
+
+## PERF-008 — Mutable fixture promotion (2026-12-05 05:18–05:20 KST)
+
+**변경:** recovery 전용 fixture를 공통 `mutable_registry_path`, `mutable_client`(module), `mutable_registry`(function reset/restore)로 승격. 초기 allowlist는 `enabled_tids`에 위임하고 기존 정상 조회·실행 assertion은 테스트 본문으로 이동해 보존했다. 나머지 session/reload/entrypoint는 유지했다.
+
+**조건:** [원본 로그](logs/PERF-008/perf-008-mutable-fixtures-pilot.log). 변경 전 17개 파일을 index에 보존, 이후 fixture 수정만 unstaged. 동일 MCP integration recipe, 조건별 warm-up 1회 및 본 측정 5회. Startup snapshot(2026-12-04 10:17 UTC)의 실제 argv/worker/scheduler 미확인, 환경 재확인 및 교차 A/B 미실시.
+
+| Variant | Mean (s) | Median (s) | Min–Max (s) | Success |
+| --- | ---: | ---: | ---: | ---: |
+| Baseline | 3.436 | 3.44 | 3.35–3.53 | 5/5 |
+| Candidate | 3.434 | 3.44 | 3.38–3.48 | 5/5 |
+
+**판정:** 관측 가능한 성능 저하 없음(동등성 입증 아님). Warm-up 포함 12/12회 41 passed, 전체 45 passed in 3.37 s, historical_lint/format check exit 0. 2/loadscope 적용 시 성능은 미검증.
+
+## PERF-009 — Full-suite scheduling / compatibility failure (2026-12-05 KST)
+
+**변경:** 81개 전체 테스트로 worker/scheduler를 다시 탐색했다. 기존 module-scoped client와 function-scoped 상태 격리를 유지했다. 초기 sweep 이후 `tests/integration/conftest.py`에 `shared_client` 또는 `mutable_client`를 사용하는 테스트의 module path를 `xdist_group`으로 부여하는 collection hook을 추가했다.
+
+**조건:** 사용자 제공 터미널 로그. WSL/Linux, Python 3.15.2, pytest 9.2.0, pluggy 1.7.0, xdist 3.8.0, anyio 4.16.0. 기록 중 관측한 기반 HEAD `559d89cc989660c951053cb4eb06e71616a45116`; module-group hook 반영 후 conftest SHA-256 `94df76ae3c96a0fab4110c5db93b138922180d103497f0c2e14476bd68b8210a`. 측정 시각 및 전체 source/environment snapshot의 전후 동일성은 미확인. Target `tests` (81 cases, integration 51 + unit 30). 별도 warm-up 기록 없음.
+
+### Initial worker/scheduler sweep
+
+| Workers | Mean loadscope (s) | Mean loadfile (s) | n per condition |
+| ---: | ---: | ---: | ---: |
+| 2 | 9.50 | 9.51 | 1 |
+| 3 | 7.00 | 7.06 | 1 |
+| 4 | 7.07 | 7.06 | 1 |
+
+6/6 성공. 탐색 측정이므로 분산/최적 설정은 확정하지 않는다. 3/loadscope의 별도 verbose trace에서 Measurement가 하나의 worker(gw2)에 집중되어 마지막에 종료되었다(81 passed, 7.32 s; 본 측정 제외).
+
+### Compatibility failure — module-group hook
+
+| Scheduler | n | Mean (s) | Median (s) | Sample SD (s) | Min–Max (s) | Success |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| loadscope | 7 | 7.137 | 7.11 | 0.092 | 7.03–7.27 | 7/7 |
+| loadgroup | 7 | 8.111 | 8.11 | 0.087 | 7.98–8.21 | 7/7 |
+
+3 workers, 각 반복 loadscope → loadgroup 고정 순서. 모두 81 passed. 별도 loadgroup verbose trace 두 건(7.99/8.33 s; 본 측정 제외)에서 세 공유 client 모듈이 각각 3 workers로 분산되고 group suffix가 나타나지 않았다. 따라서 +13.65%는 **그룹화 실패 조건의 관측값**이며 정상 loadgroup의 성능 비교에 사용하지 않는다. 공유 fixture 중복 초기화는 유력한 설명이나 PID/connection 횟수는 미계측이다.
+
+**판정:** pytest 9.2.0/xdist 3.8.0 조합에서 group affinity 실패 관측. 동일 hook에 pytest 9.1.1 임시 적용 시 정상화(PERF-010). 버전 호환성 가설을 지지하나 upstream 수정 적용 여부는 검증하지 않았다. 기존 결과는 실패 실험으로 보존한다.
+
+Raw samples: [SAMPLES.csv](SAMPLES.csv) (`PERF-009 / initial-sweep`, `compatibility-failure`). 출처는 사용자 제공 터미널 로그이며 repo 원본 로그 파일은 미확인.
+
+## PERF-010 — Module-level group scheduling (2026-12-05 KST)
+
+**변경:** PERF-009의 자동 group hook을 유지하고 pytest 9.1.1로 임시 실행하여 3 workers에서 loadscope와 loadgroup을 비교했다. 공유 MCP client 의존 테스트만 module별로 묶고 독립 Measurement, entrypoint, reload 및 unit tests는 개별 분배한다. Fixture scope, 테스트 본문과 제품 코드는 변경하지 않았다.
+
+**조건:** 사용자 제공 터미널 출력. WSL/Linux, Python 3.15.2, pytest 9.1.1, xdist 3.8.0, anyio 4.16.0, pluggy 1.7.0. Target `tests` (81 cases), 각 조건 7회, 매 반복 loadscope → loadgroup 고정 순서, 명시적 warm-up 없음. 별도 verbose trace 1회(6.46 s; 본 측정 제외)에서 Calendar, Stdio(두 client 포함), Exception 그룹별 단일 worker 배정 확인. 기록 중 관측된 기반 HEAD는 `559d89cc989660c951053cb4eb06e71616a45116`; module-group conftest SHA-256 `94df76ae3c96a0fab4110c5db93b138922180d103497f0c2e14476bd68b8210a`. 측정 전후 전체 source/environment snapshot, 정확한 시각, CPU/uv/mcp 상세 버전은 미확인.
+
+| Scheduler | n | Mean (s) | Median (s) | Sample SD (s) | CV | Min–Max (s) | Success |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| loadscope | 7 | 7.067 | 7.05 | 0.080 | 1.13% | 6.99–7.24 | 7/7 |
+| loadgroup | 7 | 6.301 | 6.29 | 0.039 | 0.62% | 6.26–6.36 | 7/7 |
+
+**판정:** 동일 pytest 버전의 batch 내에서 loadgroup의 평균은 10.83% 감소(1.122× speedup), 7/7 쌍에서 더 빠르며 관측 범위가 겹치지 않는다. 고정 실행 순서의 편향 가능성은 남는다. PERF-009의 group failure와 구분한다. 정상화된 module-group을 다음 비교 기준으로 선정.
+
+Raw samples: [SAMPLES.csv](SAMPLES.csv) (`PERF-010 / scheduler-comparison`).
+
+## Asset review — 2026-12-05 KST
+
+기존 assets의 SVG 4개와 PNG 1개를 모두 직접 읽고 렌더링하여 검사했다. `PERF-006.svg`와 `performance-history.svg`는 SAMPLES.csv의 41-case historical batch를 요약하며 현재 81-case 성능으로 재해석하지 않는다. `PERF-011.svg`는 기존 사용자 보고 override batch와 일치하므로 유지한다.
+
+기존 [fixture-scoping SVG](assets/historical/fixture-scoping-perf008.svg)는 Calendar/Stdio 41 cases와 연결 6회를 설명하므로 historical로 이동하고 시제를 정정했다. 현재 구조도는 Exception 4 / Measurement 6 / unit 30 cases 및 fixture별 네 group을 포함하도록 직접 SVG로 다시 작성했다.
+
+[기존 conceptual PNG](assets/historical/fixture-scoping-structure.png)는 변경 없이 보존했다. 행 1–2/3/5–8은 과거 scope 전환의 개념도이며 Test 1–5는 실제 테스트 개수/배치를 나타내지 않는다. 마지막 행의 공유 start/stop과 reset/restore는 mutable subset의 개념이며 모든 테스트가 한 세션을 공유한다는 뜻이 아니다. 현재 README의 구조 설명에서는 중복·오해를 피하기 위해 참조를 제거했다.
+
+## PERF-009 — Separate integration-only TB-001 baseline
+
+기존 [원본 로그](logs/PERF-009/TB-001-baseline-20261205T125209Z-87hFU4.log)를 직접 확인했다. 2026-12-05 21:52:09–21:55:10 KST, HEAD `559d89cc989660c951053cb4eb06e71616a45116`, pytest 9.2.0 / xdist 3.8.0 / AnyIO 4.16.0 / mcp 2.3.0. `tests/integration -m integration`, 51 passed, scheduler load, workers 0→2→3; 각 warm-up 1회 및 본 측정 5회. 15/15 측정 성공. 이 로그는 위 81-case scheduler sweep/compatibility failure의 원본이 아니며 CSV의 해당 60행과 혼합하지 않는다. 개별 값은 `integration-baseline-log` batch로 추가 보존했다. 원본에 source hash 전후 비교는 없어 byte-level 동일성은 미입증이다.
+
+PERF-009/010/011의 전체 테스트 sweep/repeat 및 보고된 3-worker verbose trace 원본은 현재 저장소에서 찾지 못했다. CSV 정규화 기록은 native WSL 접근으로 복원했으며 출처·누락·원본과의 차이를 각 파일에 표시했다. 기존 PERF-009 integration 로그는 덮어쓰지 않았다.
+
+| Workers / load | n | Mean (s) | Median (s) | Sample SD (s) | Min–Max (s) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0 | 5 | 11.364 | 11.40 | 0.113 | 11.24–11.49 |
+| 2 | 5 | 8.560 | 8.53 | 0.048 | 8.52–8.63 |
+| 3 | 5 | 7.136 | 7.14 | 0.053 | 7.06–7.19 |

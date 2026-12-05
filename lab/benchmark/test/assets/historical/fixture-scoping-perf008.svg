@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="382" viewBox="0 0 920 382" role="img" aria-labelledby="title desc">
+<title id="title">Fixture scoping — historical PERF-008</title>
+<desc id="desc">Historical PERF-008 integration test source: Calendar module has 24 shared and 2 direct entrypoint cases; stdio module has 8 shared, 6 mutable recovery and 1 isolated reload case. The six modeled serial MCP connections are inferred from code, not new measurements. Module scope is per worker.</desc>
+<rect width="920" height="382" rx="12" fill="#fff"/>
+<g font-family="system-ui, sans-serif" fill="#202b3b">
+<text x="24" y="31" font-size="20" font-weight="700">Fixture scoping — historical PERF-008</text>
+<text x="24" y="54" font-size="13" fill="#475569">41 integration cases · module-scoped session reuse with function-scoped state isolation</text>
+<rect x="24" y="73" width="426" height="239" rx="9" fill="#fff" stroke="#b8c6d5"/>
+<rect x="470" y="73" width="426" height="239" rx="9" fill="#fff" stroke="#b8c6d5"/>
+<text x="40" y="96" font-weight="700" font-size="15">Calendar module · 26 cases</text>
+<text x="486" y="96" font-weight="700" font-size="15">Stdio module · 15 cases</text>
+<rect x="40" y="110" width="394" height="76" rx="7" fill="#f6f8fb" stroke="#cbd5e1"/><rect x="40" y="110" width="5" height="76" rx="2" fill="#1764a4"/><text x="56" y="132" font-weight="700" font-size="14">Shared · 24 cases</text><text x="56" y="154" font-size="12" fill="#475569">shared_client + shared_registry · module scope</text><text x="56" y="171" font-size="12" fill="#475569">1 session per module/worker</text>
+<rect x="40" y="197" width="394" height="76" rx="7" fill="#f6f8fb" stroke="#cbd5e1"/><rect x="40" y="197" width="5" height="76" rx="2" fill="#64748b"/><text x="56" y="219" font-weight="700" font-size="14">Direct entrypoint · 2 cases</text><text x="56" y="241" font-size="12" fill="#475569">registry · function scope; connect() in test body</text><text x="56" y="258" font-size="12" fill="#475569">2 independent connections</text>
+<rect x="486" y="110" width="394" height="55" rx="7" fill="#f6f8fb" stroke="#cbd5e1"/><rect x="486" y="110" width="5" height="55" rx="2" fill="#1764a4"/><text x="502" y="132" font-weight="700" font-size="14">Shared · 8 cases</text><text x="502" y="154" font-size="12" fill="#475569">shared_client + shared_registry · module scope</text>
+<rect x="486" y="172" width="394" height="67" rx="7" fill="#f6f8fb" stroke="#cbd5e1"/><rect x="486" y="172" width="5" height="67" rx="2" fill="#0f766e"/><text x="502" y="194" font-weight="700" font-size="14">Mutable recovery · 6 cases</text><text x="502" y="216" font-size="12" fill="#475569">mutable_client / mutable_registry_path · module</text><text x="502" y="233" font-size="12" fill="#475569">mutable_registry · function reset and finally restore</text>
+<rect x="486" y="246" width="394" height="55" rx="7" fill="#f6f8fb" stroke="#cbd5e1"/><rect x="486" y="246" width="5" height="55" rx="2" fill="#64748b"/><text x="502" y="268" font-weight="700" font-size="14">Isolated reload · 1 case</text><text x="502" y="290" font-size="12" fill="#475569">client + registry · function scope</text>
+<rect x="24" y="324" width="872" height="43" rx="6" fill="#e9f3fc"/>
+<text x="40" y="342" font-size="13" font-weight="700">Serial connection model: 2 shared + 1 mutable + 1 isolated + 2 direct = 6</text>
+<text x="40" y="358" font-size="11" fill="#475569">Inferred from historical PERF-008 source. Parallel workers may duplicate module fixtures; no new lifecycle measurement.</text>
+</g>
+</svg>
