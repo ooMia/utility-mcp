@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="461" viewBox="0 0 920 461" role="img" aria-labelledby="title desc">
+<title id="title">Integration benchmark history</title>
+<desc id="desc">Selected worker sweeps, with serial and best observed parallel mean from the same batch. PERF-001 A: 21.980 seconds serial, 5.430 seconds at 8 workers, 5 measured runs per condition; PERF-002: 22.622 seconds serial, 5.696 seconds at 8 workers, 5 measured runs per condition; PERF-003 B: 6.140 seconds serial, 3.736 seconds at 6 workers, 5 measured runs per condition; PERF-005: 3.382 seconds serial, 3.348 seconds at 2 / load, 5 measured runs per condition; PERF-006: 3.317 seconds serial, 2.594 seconds at 2 / loadscope, 7 measured runs per condition. These are historical observations, not a controlled cross-experiment comparison.</desc>
+<rect width="920" height="461" rx="12" fill="#fff"/>
+<g font-family="system-ui, sans-serif" font-size="13" fill="#202b3b">
+<text x="24" y="32" font-size="20" font-weight="700">Integration benchmark history</text>
+<text x="24" y="55" fill="#475569">Selected same-batch means · 41 tests · lower is better</text>
+<rect x="24" y="70" width="14" height="10" rx="2" fill="#94a3b8"/><text x="45" y="80">Serial</text>
+<rect x="106" y="70" width="14" height="10" rx="2" fill="#1764a4"/><text x="127" y="80">Best observed parallel setting</text>
+<line x1="300" x2="300" y1="98" y2="389" stroke="#e2e8f0"/><text x="300" y="409" text-anchor="middle" font-size="12" fill="#475569">0</text>
+<line x1="402" x2="402" y1="98" y2="389" stroke="#e2e8f0"/><text x="402" y="409" text-anchor="middle" font-size="12" fill="#475569">5</text>
+<line x1="504" x2="504" y1="98" y2="389" stroke="#e2e8f0"/><text x="504" y="409" text-anchor="middle" font-size="12" fill="#475569">10</text>
+<line x1="606" x2="606" y1="98" y2="389" stroke="#e2e8f0"/><text x="606" y="409" text-anchor="middle" font-size="12" fill="#475569">15</text>
+<line x1="708" x2="708" y1="98" y2="389" stroke="#e2e8f0"/><text x="708" y="409" text-anchor="middle" font-size="12" fill="#475569">20</text>
+<line x1="810" x2="810" y1="98" y2="389" stroke="#e2e8f0"/><text x="810" y="409" text-anchor="middle" font-size="12" fill="#475569">25</text>
+<text x="24" y="121" font-weight="700">PERF-001 A · n=5</text><text x="24" y="138" font-size="12" fill="#475569">Initial worker scaling</text><rect x="300" y="108" width="448.39" height="15" rx="2" fill="#94a3b8"/><text x="755.39" y="120">21.980</text><rect x="300" y="128" width="110.77" height="15" rx="2" fill="#1764a4"/><text x="417.77" y="140" font-weight="600">5.430 · 8 workers</text>
+<text x="24" y="177" font-weight="700">PERF-002 · n=5</text><text x="24" y="194" font-size="12" fill="#475569">Function-scope repeat</text><rect x="300" y="164" width="461.49" height="15" rx="2" fill="#94a3b8"/><text x="768.49" y="176">22.622</text><rect x="300" y="184" width="116.20" height="15" rx="2" fill="#1764a4"/><text x="423.20" y="196" font-weight="600">5.696 · 8 workers</text>
+<text x="24" y="233" font-weight="700">PERF-003 B · n=5</text><text x="24" y="250" font-size="12" fill="#475569">Hybrid fixture scope</text><rect x="300" y="220" width="125.26" height="15" rx="2" fill="#94a3b8"/><text x="432.26" y="232">6.140</text><rect x="300" y="240" width="76.21" height="15" rx="2" fill="#1764a4"/><text x="383.21" y="252" font-weight="600">3.736 · 6 workers</text>
+<text x="24" y="289" font-weight="700">PERF-005 · n=5</text><text x="24" y="306" font-size="12" fill="#475569">Recovery reuse · candidate sweep</text><rect x="300" y="276" width="68.99" height="15" rx="2" fill="#94a3b8"/><text x="375.99" y="288">3.382</text><rect x="300" y="296" width="68.30" height="15" rx="2" fill="#1764a4"/><text x="375.30" y="308" font-weight="600">3.348 · 2 / load</text>
+<text x="24" y="345" font-weight="700">PERF-006 · n=7</text><text x="24" y="362" font-size="12" fill="#475569">Worker scheduling</text><rect x="300" y="332" width="67.67" height="15" rx="2" fill="#94a3b8"/><text x="374.67" y="344">3.317</text><rect x="300" y="352" width="52.92" height="15" rx="2" fill="#1764a4"/><text x="359.92" y="364" font-weight="600">2.594 · 2 / loadscope</text>
+<text x="555" y="429" text-anchor="middle" font-size="12" fill="#475569">Mean elapsed time (s)</text>
+<text x="24" y="449" font-size="11" fill="#475569">Source: SAMPLES.csv · Selected batches; different source states/protocols, not a controlled cross-experiment comparison.</text>
+</g>
+</svg>
