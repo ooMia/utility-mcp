@@ -8,34 +8,40 @@ from mcp import ClientSession, StdioServerParameters
 
 from .client_helpers import connect, production_stdio_params, set_enabled
 
+MODULE_SCOPE = "module"
+ANYIO_BACKEND = "asyncio"
+SHARED_REGISTRY_PREFIX = "shared_registry"
+REGISTRY_FILENAME = "enabled.json"
+MUTABLE_REGISTRY_PREFIX = "mutable_registry"
 
-@pytest.fixture(scope="module")
+
+@pytest.fixture(scope=MODULE_SCOPE)
 def anyio_backend() -> str:
     # AnyIO is supplied by the MCP SDK; run only on the supported asyncio backend.
-    return "asyncio"
+    return ANYIO_BACKEND
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope=MODULE_SCOPE)
 def enabled_tids() -> tuple[str, ...]:
     return ()
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope=MODULE_SCOPE)
 def stdio_params_factory() -> Callable[[Path], StdioServerParameters]:
     return production_stdio_params
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope=MODULE_SCOPE)
 def shared_registry(
     tmp_path_factory: pytest.TempPathFactory,
     enabled_tids: tuple[str, ...],
 ) -> Path:
-    path = tmp_path_factory.mktemp("shared_registry") / "enabled.json"
+    path = tmp_path_factory.mktemp(SHARED_REGISTRY_PREFIX) / REGISTRY_FILENAME
     set_enabled(path, *enabled_tids)
     return path
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope=MODULE_SCOPE)
 async def shared_client(
     shared_registry: Path,
     stdio_params_factory: Callable[[Path], StdioServerParameters],
@@ -45,17 +51,17 @@ async def shared_client(
         yield session
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope=MODULE_SCOPE)
 def mutable_registry_path(
     tmp_path_factory: pytest.TempPathFactory,
     enabled_tids: tuple[str, ...],
 ) -> Path:
-    path = tmp_path_factory.mktemp("mutable_registry") / "enabled.json"
+    path = tmp_path_factory.mktemp(MUTABLE_REGISTRY_PREFIX) / REGISTRY_FILENAME
     set_enabled(path, *enabled_tids)
     return path
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope=MODULE_SCOPE)
 async def mutable_client(
     mutable_registry_path: Path,
     stdio_params_factory: Callable[[Path], StdioServerParameters],
@@ -80,7 +86,7 @@ def mutable_registry(
 
 @pytest.fixture
 def registry(tmp_path: Path, enabled_tids: tuple[str, ...]) -> Path:
-    path = tmp_path / "enabled.json"
+    path = tmp_path / REGISTRY_FILENAME
     set_enabled(path, *enabled_tids)
     return path
 
