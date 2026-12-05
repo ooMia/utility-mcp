@@ -15,6 +15,22 @@ REGISTRY_FILENAME = "enabled.json"
 MUTABLE_REGISTRY_PREFIX = "mutable_registry"
 
 
+@pytest.hookimpl(tryfirst=True)
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    # Keep each module-scoped MCP session local when using --dist=loadgroup.
+    # Tests with independent sessions and databases remain individually schedulable.
+    for item in items:
+        if not isinstance(item, pytest.Function):
+            continue
+        for fixture_name in ("shared_client", "mutable_client"):
+            if fixture_name in item.fixturenames:
+                item.add_marker(
+                    pytest.mark.xdist_group(
+                        name=f"{item.nodeid.partition('::')[0]}:{fixture_name}"
+                    )
+                )
+
+
 @pytest.fixture(scope=MODULE_SCOPE)
 def anyio_backend() -> str:
     # AnyIO is supplied by the MCP SDK; run only on the supported asyncio backend.

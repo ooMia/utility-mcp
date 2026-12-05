@@ -8,7 +8,11 @@ requires-python = '>=3.15.0, <3.16'
 dependencies = ["mcp>=2.3,<3", 'jsonschema>=4.23,<5']
 
 [dependency-groups]
-dev = ["pytest>=9.2.0,<10", "pytest-xdist>=3.8.0,<4", "ruff>=0.17.6,<0.18"]
+dev = [
+    "pytest>=9.1.1,<9.2",     # https://github.com/pytest-dev/pytest/issues/15303
+    "pytest-xdist>=3.8.0,<4",
+    "ruff>=0.17.6,<0.18",
+]
 
 [project.scripts]
 utility-mcp = "utility_mcp.server:main"
