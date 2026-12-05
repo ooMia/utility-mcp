@@ -4,21 +4,23 @@ import json
 import logging
 import os
 import sqlite3
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, ExitStack, contextmanager
 from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from queue import Full, Queue
+from queue import Empty, Full, Queue
 from threading import Lock, Thread
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from utility_mcp.registry import Object, Tool
 from utility_mcp.sqlite_utils import (
+    BEGIN_SQL,
     SQLiteConfigurationError,
     WalMode,
     apply_schema,
+    configured_connection,
     get_user_version,
     table_exists,
     transaction,
@@ -30,6 +32,7 @@ if TYPE_CHECKING:
 
 LOGGER = logging.getLogger(__name__)
 QUEUE_CAPACITY = 1024
+WRITER_CONNECTION_LIMIT = 64
 
 SCHEMA_VERSION = 1
 SCHEMA = (
@@ -210,13 +213,48 @@ class Measurement:
             return True
 
     def _write(self) -> None:
-        while (event := self._queue.get()) is not None:
-            sql, values = event
-            try:
-                with self._connection() as connection:
-                    connection.execute(sql, values)
-            except OSError, sqlite3.Error, MeasurementError, OverflowError, ValueError:
-                self._failed += 1
+        with ExitStack() as connections:
+            connection = None
+            identity = None
+            remaining = 0
+            while True:
+                try:
+                    event = self._queue.get_nowait()
+                except Empty:
+                    connections.close()
+                    connection = None
+                    event = self._queue.get()
+                if event is None:
+                    return
+
+                try:
+                    file = self.path.stat()
+                    current_identity = (file.st_dev, file.st_ino)
+                    if (
+                        connection is None
+                        or remaining == 0
+                        or current_identity != identity
+                    ):
+                        connections.close()
+                        connection = connections.enter_context(
+                            self._open_writer_connection(),
+                        )
+                        identity = current_identity
+                        remaining = WRITER_CONNECTION_LIMIT
+
+                    with connection:
+                        connection.execute(BEGIN_SQL)
+                        connection.execute(*event)
+                    remaining -= 1
+                except OSError, sqlite3.Error, OverflowError, ValueError:
+                    self._failed += 1
+                    connections.close()
+                    connection = None
+
+    def _open_writer_connection(self) -> AbstractContextManager[sqlite3.Connection]:
+        return configured_connection(
+            self.path, wal=WalMode.REQUIRE, full_sync=True, foreign_keys=True
+        )
 
     def close(self) -> None:
         """Stop accepting records and drain accepted writes."""

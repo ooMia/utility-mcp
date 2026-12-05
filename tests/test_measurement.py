@@ -1,4 +1,5 @@
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import AbstractContextManager, closing
 from pathlib import Path
 from threading import Event
@@ -70,17 +71,18 @@ def test_tool_returns_while_writer_is_blocked(
     store.register_names((EXEC_TOOL_NAME, BASE_TID))
     entered = Event()
     release = Event()
-    original = Measurement._connection  # noqa: SLF001
+    opened = 0
+    original = Measurement._open_writer_connection  # noqa: SLF001
 
-    def blocked(
-        self: Measurement, **kwargs: bool
-    ) -> AbstractContextManager[sqlite3.Connection]:
+    def blocked(self: Measurement) -> AbstractContextManager[sqlite3.Connection]:
+        nonlocal opened
+        opened += 1
         entered.set()
         if not release.wait(3):
             raise sqlite3.OperationalError("writer stayed blocked")
-        return original(self, **kwargs)
+        return original(self)
 
-    monkeypatch.setattr(Measurement, "_connection", blocked)
+    monkeypatch.setattr(Measurement, "_open_writer_connection", blocked)
     try:
         response = observe_call(
             store, EXEC_TOOL_NAME, {}, lambda: result({TEXT_KEY: OK_TEXT}), tid=BASE_TID
@@ -99,6 +101,7 @@ def test_tool_returns_while_writer_is_blocked(
     finally:
         release.set()
     store.close()
+    assert opened == 1
     rows = store.query_calls()["calls"]
     expected_calls = 2
     assert len(rows) == expected_calls
@@ -130,3 +133,39 @@ def test_response_recording_failure_preserves_tool_result(tmp_path: Path) -> Non
     with closing(sqlite3.connect(db)) as connection:
         assert connection.execute(COUNT_CALLS_SQL).fetchone() == (2,)
         assert connection.execute(COUNT_RESPONSES_SQL).fetchone() == (1,)
+
+
+def test_writer_drains_concurrent_calls_and_preserves_first_response(
+    tmp_path: Path,
+) -> None:
+    store = Measurement(tmp_path / DB_FILENAME)
+    store.register_names((EXEC_TOOL_NAME, BASE_TID))
+    calls_per_worker = 10
+    workers = 4
+    first_duration = 2
+
+    def submit() -> None:
+        for _ in range(calls_per_worker):
+            call_id = store.record_call(EXEC_TOOL_NAME, {}, tid=BASE_TID)
+            assert call_id is not None
+            store.record_response(call_id, {TEXT_KEY: OK_TEXT}, 1, error=False)
+
+    incomplete = store.record_call(EXEC_TOOL_NAME, {}, tid=BASE_TID)
+    retried = store.record_call(EXEC_TOOL_NAME, {}, tid=BASE_TID)
+    assert incomplete is not None
+    assert retried is not None
+    store.record_response(retried, {TEXT_KEY: OK_TEXT}, first_duration, error=False)
+    store.record_response(retried, None, 3, error=True)
+
+    with ThreadPoolExecutor(max_workers=workers) as executor:
+        for job in [executor.submit(submit) for _ in range(workers)]:
+            job.result()
+    store.close()
+
+    rows = {row["call_id"]: row for row in store.query_calls()["calls"]}
+    assert len(rows) == workers * calls_per_worker + 2
+    assert rows[incomplete]["outcome"] == "incomplete"
+    assert rows[retried]["duration_ns"] == first_duration
+    assert sum(row["outcome"] == "success" for row in rows.values()) == (
+        workers * calls_per_worker + 1
+    )

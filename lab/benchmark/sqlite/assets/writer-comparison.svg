@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="380" viewBox="0 0 1024 380" role="img" aria-labelledby="title desc">
+  <title id="title">SQLite writer 연결 재사용 전후 비교</title>
+  <desc id="desc">조건별 6회 반복의 중앙값과 최솟값–최댓값. 버스트에서 처리량은 120.95에서 141.92건/초, 응답 커밋 가시 p95는 3117에서 2608ms로 변했다. 2ms 간격에서는 126.40에서 144.01건/초, 2138에서 1755ms로 변했다.</desc>
+  <rect width="1024" height="380" rx="14" fill="#f8fafc"/>
+  <g font-family="system-ui, sans-serif" fill="#17263a">
+    <text x="26" y="36" font-size="23" font-weight="700">SQLite writer 연결 재사용 전후</text>
+    <text x="26" y="62" font-size="14" fill="#475569">WSL2 · WAL/FULL · 이벤트별 커밋 · 조건별 6회 × 400호출</text>
+    <path d="M26 207H998" stroke="#dbe4ee"/>
+    <text x="26" y="127" font-size="14" font-weight="700">버스트</text>
+    <text x="26" y="150" font-size="14" fill="#475569">이벤트별 연결</text>
+    <text x="26" y="182" font-size="14" fill="#075985">연결 재사용</text>
+    <text x="26" y="224" font-size="14" font-weight="700">2 ms 간격</text>
+    <text x="26" y="247" font-size="14" fill="#475569">이벤트별 연결</text>
+    <text x="26" y="279" font-size="14" fill="#075985">연결 재사용</text>
+    <text x="194" y="96" font-size="17" font-weight="700">커밋 처리량 · 건/초</text>
+    <path d="M194.0 110V303" stroke="#dbe4ee"/>
+    <text x="194.0" y="324" text-anchor="middle" font-size="13" fill="#475569">100</text>
+    <path d="M271.1 110V303" stroke="#dbe4ee"/>
+    <text x="271.1" y="324" text-anchor="middle" font-size="13" fill="#475569">120</text>
+    <path d="M348.3 110V303" stroke="#dbe4ee"/>
+    <text x="348.3" y="324" text-anchor="middle" font-size="13" fill="#475569">140</text>
+    <path d="M425.4 110V303" stroke="#dbe4ee"/>
+    <text x="425.4" y="324" text-anchor="middle" font-size="13" fill="#475569">160</text>
+    <path d="M234.3 145H285.5" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="274.8" cy="145" r="5" fill="#64748b"/>
+    <text x="559" y="150" text-anchor="end" font-size="15" font-weight="700" fill="#64748b">120.95</text>
+    <path d="M329.9 177H426.5" stroke="#036b91" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="355.7" cy="177" r="5" fill="#036b91"/>
+    <text x="559" y="182" text-anchor="end" font-size="15" font-weight="700" fill="#036b91">141.92</text>
+    <path d="M230.2 242H318.7" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="295.8" cy="242" r="5" fill="#64748b"/>
+    <text x="559" y="247" text-anchor="end" font-size="15" font-weight="700" fill="#64748b">126.40</text>
+    <path d="M288.0 274H404.9" stroke="#036b91" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="363.8" cy="274" r="5" fill="#036b91"/>
+    <text x="559" y="279" text-anchor="end" font-size="15" font-weight="700" fill="#036b91">144.01</text>
+    <text x="615" y="96" font-size="17" font-weight="700">응답 커밋 가시 p95 · ms</text>
+    <path d="M627.3 110V303" stroke="#dbe4ee"/>
+    <text x="627.3" y="324" text-anchor="middle" font-size="13" fill="#475569">1,500</text>
+    <path d="M688.6 110V303" stroke="#dbe4ee"/>
+    <text x="688.6" y="324" text-anchor="middle" font-size="13" fill="#475569">2,000</text>
+    <path d="M750.0 110V303" stroke="#dbe4ee"/>
+    <text x="750.0" y="324" text-anchor="middle" font-size="13" fill="#475569">2,500</text>
+    <path d="M811.4 110V303" stroke="#dbe4ee"/>
+    <text x="811.4" y="324" text-anchor="middle" font-size="13" fill="#475569">3,000</text>
+    <path d="M872.7 110V303" stroke="#dbe4ee"/>
+    <text x="872.7" y="324" text-anchor="middle" font-size="13" fill="#475569">3,500</text>
+    <path d="M812.5 145H863.3" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="825.8" cy="145" r="5" fill="#64748b"/>
+    <text x="980" y="150" text-anchor="end" font-size="15" font-weight="700" fill="#64748b">3,117</text>
+    <path d="M727.8 177H786.6" stroke="#036b91" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="763.3" cy="177" r="5" fill="#036b91"/>
+    <text x="980" y="182" text-anchor="end" font-size="15" font-weight="700" fill="#036b91">2,608</text>
+    <path d="M687.0 242H757.2" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="705.6" cy="242" r="5" fill="#64748b"/>
+    <text x="980" y="247" text-anchor="end" font-size="15" font-weight="700" fill="#64748b">2,138</text>
+    <path d="M635.7 274H705.2" stroke="#036b91" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="658.6" cy="274" r="5" fill="#036b91"/>
+    <text x="980" y="279" text-anchor="end" font-size="15" font-weight="700" fill="#036b91">1,755</text>
+    <text x="26" y="356" font-size="14" fill="#475569">점은 반복 중앙값, 선은 반복 최솟값–최댓값 · 커밋 가시 지연에 폴링 지연 포함</text>
+  </g>
+</svg>
