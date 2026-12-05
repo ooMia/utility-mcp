@@ -1,6 +1,6 @@
 # utility-mcp
 
-전용 유틸리티를 제공하는 MCP 서버입니다.
+등록된 도구 카탈로그를 검색하고 실행하는 MCP 서버입니다.
 
 ## 1. 준비
 
@@ -32,6 +32,15 @@ uv run utility-mcp
 tunnel-client run --profile utility-mcp
 ```
 
+### 3. 도구 계약
+
+MCP 프로토콜의 `tools/list`는 고정된 두 MCP 도구(`list_tools`, `exec_tool`)를 노출한다. 이 MCP 도구들은 개별 카탈로그 도구(`Tool`)를 검색하고 실행한다.
+
+- `list_tools(query)`: 활성화된 카탈로그 도구의 메타데이터를 `{"tools": [...]}` 형태로 반환한다.
+- `exec_tool(tid, args)`: 지정된 카탈로그 도구를 실행한다. 등록되지 않았거나 비활성화된 tid는 `{"error": "unknown_tool"}`을 반환한다.
+
+도구 명칭을 `tool` / `tools`로 통일한다. 기존 공개 도구명 `list_utilities`, `exec_utility`, 응답 키 `utilities` 및 오류 코드 `unknown_utility`를 사용하는 클라이언트는 새 계약으로 전환해야 한다. 프로젝트명 `utility-mcp`, Python 패키지 `utility_mcp`, 설정 환경 변수 `UTILITY_MCP_ENABLED_FILE` 및 등록된 tid는 유지한다.
+
 ## 3. 관리
 
 ```sh
@@ -50,7 +59,4 @@ uv build
 
 ## 4. 테스트 성능 관리
 
-테스트 성능 최적화마다 변경 전후의 benchmark를 동일 조건에서 실행하고,
-원시 측정값, 환경, 검증 결과 및 채택 여부를
-[통합 테스트 성능 이력](lab/benchmark/test/README.md)에 누적한다.
-기존 기준선은 덮어쓰지 않으며, 성능 측정과 테스트 격리·회귀 검증을 완료 기준에 포함한다.
+테스트 성능 최적화마다 변경 전후의 benchmark를 동일 조건에서 실행하고, 원시 측정값, 환경, 검증 결과 및 채택 여부를 [통합 테스트 성능 이력](lab/benchmark/test/README.md)에 누적한다. 기존 기준선은 덮어쓰지 않으며, 성능 측정과 테스트 격리·회귀 검증을 완료 기준에 포함한다.

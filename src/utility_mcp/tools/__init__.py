@@ -1,1 +1,1 @@
-"""Bundled utilities."""
+"""Bundled tools."""

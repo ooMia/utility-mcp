@@ -13,15 +13,15 @@ Object = dict[str, Any]
 
 
 @dataclass(frozen=True)
-class Utility:
-    """신뢰된 유틸리티의 메타데이터와 실행 핸들러를 정의한다.
+class Tool:
+    """신뢰된 도구의 메타데이터와 실행 핸들러를 정의한다.
 
     입력 스키마와 예제 인자를 보관하고 검색에 필요한 메타데이터를 제공한다.
     인스턴스 생성 후 필드의 재할당은 허용되지 않는다.
 
     Attributes:
-        tid (str): 유틸리티 고유 식별자.
-        description (str): 유틸리티의 기능 설명.
+        tid (str): 도구 고유 식별자.
+        description (str): 도구의 기능 설명.
         labels (tuple[str, ...]): 검색에 사용할 라벨 목록.
         input_schema (Object): 실행 인자를 검증할 JSON Schema.
         example_args (Object): 입력 스키마에 대응하는 예제 인자.
@@ -37,7 +37,7 @@ class Utility:
     run: Callable[..., Object]
 
     def manifest(self) -> Object:
-        """유틸리티 검색 결과에 포함할 메타데이터를 반환한다.
+        """도구 검색 결과에 포함할 메타데이터를 반환한다.
 
         Returns:
             Object: tid, 설명, 라벨, 입력 스키마 및 예제 인자를 담은 사전.
@@ -57,47 +57,46 @@ class RegistryError(Exception):
 
 
 class Catalog:
-    """등록된 유틸리티의 활성화, 검색 및 실행을 관리한다.
+    """등록된 도구의 활성화, 검색 및 실행을 관리한다.
 
     등록 시 입력 스키마와 예제 인자의 유효성을 검증하고, 검색 또는 실행 시
     활성화 목록을 조회한다. 실행 전 입력 인자를 해당 스키마로 검증한다.
 
     Attributes:
         path (Path | None): 활성화할 tid 목록을 담은 JSON 파일 경로.
-            None이면 모든 등록 유틸리티를 활성화한다.
-        utilities (dict[str, Utility]): tid별로 등록된 유틸리티.
+            None이면 모든 등록 도구를 활성화한다.
+        tools (dict[str, Tool]): tid별로 등록된 도구.
         validators (dict[str, Draft202012Validator]): tid별 입력 스키마 검증기.
 
     """
 
-    def __init__(self, path: Path | None, utilities: tuple[Utility, ...]) -> None:
-        """등록된 유틸리티와 입력 스키마 검증기를 초기화한다.
+    def __init__(self, path: Path | None, tools: tuple[Tool, ...]) -> None:
+        """등록된 도구와 입력 스키마 검증기를 초기화한다.
 
         Args:
-            path (Path | None): 활성화할 유틸리티 tid 목록을 담은 JSON 파일 경로.
-                None이면 모든 등록 유틸리티를 활성화한다.
-            utilities (tuple[Utility, ...]): 등록할 신뢰된 유틸리티 목록.
+            path (Path | None): 활성화할 도구 tid 목록을 담은 JSON 파일 경로.
+                None이면 모든 등록 도구를 활성화한다.
+            tools (tuple[Tool, ...]): 등록할 신뢰된 도구 목록.
 
         Raises:
-            ValueError: 중복된 유틸리티 tid가 존재할 경우.
+            ValueError: 중복된 도구 tid가 존재할 경우.
             SchemaError: 등록된 입력 스키마가 유효하지 않을 경우.
             ValidationError: 예제 인자가 해당 입력 스키마를 위반할 경우.
 
         """
         self.path = path
-        self.utilities = {utility.tid: utility for utility in utilities}
-        if len(self.utilities) != len(utilities):
-            raise ValueError("Duplicate utility tid")
+        self.tools = {tool.tid: tool for tool in tools}
+        if len(self.tools) != len(tools):
+            raise ValueError("Duplicate tool tid")
         self.validators = {
-            utility.tid: Draft202012Validator(utility.input_schema)
-            for utility in utilities
+            tool.tid: Draft202012Validator(tool.input_schema) for tool in tools
         }
-        for utility in utilities:
-            Draft202012Validator.check_schema(utility.input_schema)
-            self.validators[utility.tid].validate(utility.example_args)
+        for tool in tools:
+            Draft202012Validator.check_schema(tool.input_schema)
+            self.validators[tool.tid].validate(tool.example_args)
 
     def active_tids(self) -> tuple[str, ...]:
-        """현재 활성화된 유틸리티의 tid를 조회한다.
+        """현재 활성화된 도구의 tid를 조회한다.
 
         Returns:
             tuple[str, ...]: tid를 오름차순으로 정렬한 튜플.
@@ -108,13 +107,13 @@ class Catalog:
 
         """
         if self.path is None:
-            return tuple(sorted(self.utilities))
+            return tuple(sorted(self.tools))
         try:
             tids = json.loads(self.path.read_text(encoding="utf-8"))
         except OSError, UnicodeError, ValueError, RecursionError:
             raise RegistryError from None
         if not isinstance(tids, list) or any(
-            not isinstance(tid, str) or tid not in self.utilities for tid in tids
+            not isinstance(tid, str) or tid not in self.tools for tid in tids
         ):
             raise RegistryError
         if len(tids) != len(set(tids)):
@@ -122,15 +121,15 @@ class Catalog:
         return tuple(sorted(tids))
 
     def search(self, query: str = "") -> list[Object]:
-        """활성화된 유틸리티를 검색한다.
+        """활성화된 도구를 검색한다.
 
         Args:
             query (str): tid, 설명 또는 라벨에 포함된 문자열을 검색할 질의.
                 앞뒤 공백과 대소문자는 무시하며, 빈 질의는 전체를 조회한다.
 
         Returns:
-            list[Object]: 검색 조건에 맞는 유틸리티 메타데이터 목록.
-                유틸리티 tid의 오름차순으로 정렬된다.
+            list[Object]: 검색 조건에 맞는 도구 메타데이터 목록.
+                도구 tid의 오름차순으로 정렬된다.
 
         Raises:
             RegistryError: 활성화 파일을 읽거나 검증할 수 없는 경우.
@@ -139,27 +138,26 @@ class Catalog:
         q = query.strip().casefold()
         matches = []
         for tid in self.active_tids():
-            utility = self.utilities[tid]
+            tool = self.tools[tid]
             if not q or any(
-                q in field.casefold()
-                for field in (tid, utility.description, *utility.labels)
+                q in field.casefold() for field in (tid, tool.description, *tool.labels)
             ):
-                matches.append(utility.manifest())
+                matches.append(tool.manifest())
         return matches
 
     def execute(self, tid: str, args: Object) -> Object:
-        """활성화된 유틸리티의 입력을 검증하고 실행한다.
+        """활성화된 도구의 입력을 검증하고 실행한다.
 
         Args:
-            tid (str): 실행할 유틸리티의 tid.
+            tid (str): 실행할 도구의 tid.
             args (Object): 입력 스키마에 따라 검증할 실행 인자.
 
         Returns:
-            Object: 유틸리티 핸들러가 반환한 실행 결과.
+            Object: 도구 핸들러가 반환한 실행 결과.
 
         Raises:
             RegistryError: 활성화 파일을 읽거나 검증할 수 없는 경우.
-            KeyError: 유틸리티가 등록되지 않았거나 비활성화된 경우.
+            KeyError: 도구가 등록되지 않았거나 비활성화된 경우.
             ValidationError: 실행 인자가 입력 스키마를 위반할 경우.
 
         Note:
@@ -170,7 +168,7 @@ class Catalog:
             raise KeyError(tid)
         validator = self.validators[tid]
         validator.validate(args)
-        return self.utilities[tid].run(**args)
+        return self.tools[tid].run(**args)
 
 
-__all__ = ["Catalog", "Object", "RegistryError", "Utility", "ValidationError"]
+__all__ = ["Catalog", "Object", "RegistryError", "Tool", "ValidationError"]

@@ -1,1 +1,1 @@
-"""Independent MCP utility server."""
+"""MCP server for catalog-backed tools."""

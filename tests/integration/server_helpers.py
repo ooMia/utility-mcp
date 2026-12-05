@@ -3,7 +3,7 @@
 import sys
 from pathlib import Path
 
-from utility_mcp.registry import Utility
+from utility_mcp.registry import Tool
 from utility_mcp.server import build_server
 
 
@@ -11,8 +11,8 @@ def echo_handler(text: str) -> dict[str, str]:
     return {"text": text}
 
 
-def make_utility(tid: str, description: str, labels: tuple[str, ...]) -> Utility:
-    return Utility(
+def make_tool(tid: str, description: str, labels: tuple[str, ...]) -> Tool:
+    return Tool(
         tid=tid,
         description=description,
         labels=labels,
@@ -31,7 +31,7 @@ if __name__ == "__main__":
     build_server(
         Path(sys.argv[1]),
         (
-            make_utility("fixture.base", "Return the supplied text", ("sample",)),
-            make_utility("fixture.echo", "Echo fixture", ("echo",)),
+            make_tool("fixture.base", "Return the supplied text", ("sample",)),
+            make_tool("fixture.echo", "Echo fixture", ("echo",)),
         ),
     ).run()

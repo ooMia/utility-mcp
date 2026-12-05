@@ -35,7 +35,7 @@ def stdio_params_factory() -> Callable[[Path], StdioServerParameters]:
 async def test_tool_surface(shared_client: ClientSession) -> None:
     tools = (await shared_client.list_tools()).tools
     assert sorted(tool.name for tool in tools) == MCP_TOOL_NAMES
-    execute_tool = next(tool for tool in tools if tool.name == "exec_utility")
+    execute_tool = next(tool for tool in tools if tool.name == "exec_tool")
     assert set(execute_tool.inputSchema["properties"]) == {"tid", "args"}
     assert set(execute_tool.inputSchema["required"]) == {"tid", "args"}
     for tool in tools:
@@ -68,9 +68,9 @@ async def test_discovery(
 
 
 @pytest.mark.parametrize("tid", [EXTRA_TID, "fixture.unknown"])
-async def test_unavailable_utility(shared_client: ClientSession, tid: str) -> None:
+async def test_unavailable_tool(shared_client: ClientSession, tid: str) -> None:
     assert await execute(shared_client, tid, {"text": "ok"}, error=True) == {
-        "error": "unknown_utility",
+        "error": "unknown_tool",
     }
 
 
@@ -81,7 +81,7 @@ async def test_registry_reload_preserves_tool_surface(
     assert await tool_names(client) == MCP_TOOL_NAMES
     assert await listing(client, query="echo") == []
     assert await execute(client, EXTRA_TID, {"text": "ok"}, error=True) == {
-        "error": "unknown_utility",
+        "error": "unknown_tool",
     }
 
     set_enabled(registry, BASE_TID, EXTRA_TID)
@@ -95,14 +95,14 @@ async def test_registry_reload_preserves_tool_surface(
     set_enabled(registry, BASE_TID)
     assert await listing(client, query="echo") == []
     assert await execute(client, EXTRA_TID, {"text": "ok"}, error=True) == {
-        "error": "unknown_utility",
+        "error": "unknown_tool",
     }
     assert await tool_names(client) == MCP_TOOL_NAMES
 
     set_enabled(registry)
     assert await listing(client) == []
     assert await execute(client, BASE_TID, EXAMPLE, error=True) == {
-        "error": "unknown_utility",
+        "error": "unknown_tool",
     }
     assert await tool_names(client) == MCP_TOOL_NAMES
 
@@ -139,7 +139,7 @@ async def test_registry_failure_and_recovery(
     else:
         await asyncio.to_thread(mutable_registry.write_text, content, encoding="utf-8")
 
-    assert await call(mutable_client, "list_utilities", {}, error=True) == {
+    assert await call(mutable_client, "list_tools", {}, error=True) == {
         "error": "registry_unavailable",
     }
     assert await execute(mutable_client, BASE_TID, EXAMPLE, error=True) == {

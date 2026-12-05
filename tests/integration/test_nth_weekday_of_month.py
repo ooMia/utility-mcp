@@ -139,5 +139,5 @@ async def test_server_entrypoint(registry: Path, *, configured: bool) -> None:
             [] if configured else [TID]
         )
         assert await execute(client, TID, EXAMPLE, error=configured) == (
-            {"error": "unknown_utility"} if configured else {"date": "2026-12-09"}
+            {"error": "unknown_tool"} if configured else {"date": "2026-12-09"}
         )

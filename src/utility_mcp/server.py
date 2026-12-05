@@ -1,4 +1,4 @@
-"""Stable MCP tool surface; individual utilities are catalog entries."""
+"""Expose a fixed MCP tool surface for catalog-backed tools."""
 
 import json
 import os
@@ -7,20 +7,14 @@ from pathlib import Path
 from mcp.server.fastmcp import FastMCP
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 
-from utility_mcp.registry import (
-    Catalog,
-    Object,
-    RegistryError,
-    Utility,
-    ValidationError,
-)
-from utility_mcp.tools.nth_weekday_of_month import UTILITY
+from utility_mcp.registry import Catalog, Object, RegistryError, Tool, ValidationError
+from utility_mcp.tools.nth_weekday_of_month import TOOL
 
-DEFAULT_UTILITIES = (UTILITY,)
+DEFAULT_TOOLS = (TOOL,)
 
 
 def result(content: Object, *, error: bool = False) -> CallToolResult:
-    """유틸리티 실행 결과를 MCP 도구 응답으로 변환한다.
+    """도구 실행 결과를 MCP 도구 응답으로 변환한다.
 
     Args:
         content (Object): JSON으로 직렬화할 응답 데이터.
@@ -45,25 +39,25 @@ def result(content: Object, *, error: bool = False) -> CallToolResult:
 
 def build_server(
     path: Path | None = None,
-    utilities: tuple[Utility, ...] = DEFAULT_UTILITIES,
+    tools: tuple[Tool, ...] = DEFAULT_TOOLS,
 ) -> FastMCP:
-    """유틸리티 카탈로그를 구성하고 읽기 전용 MCP 도구를 등록한다.
+    """도구 카탈로그를 구성하고 읽기 전용 MCP 도구를 등록한다.
 
     Args:
-        path (Path | None): 활성화할 유틸리티 tid 목록의 JSON 파일 경로.
-            None이면 모든 등록 유틸리티를 활성화한다.
-        utilities (tuple[Utility, ...]): 서버에 등록할 유틸리티 목록.
+        path (Path | None): 활성화할 도구 tid 목록의 JSON 파일 경로.
+            None이면 모든 등록 도구를 활성화한다.
+        tools (tuple[Tool, ...]): 서버에 등록할 도구 목록.
 
     Returns:
-        FastMCP: list_utilities와 exec_utility가 등록된 MCP 서버 인스턴스.
+        FastMCP: list_tools와 exec_tool가 등록된 MCP 서버 인스턴스.
 
     Raises:
-        ValueError: 중복된 유틸리티 tid가 존재할 경우.
-        SchemaError: 유틸리티의 입력 스키마가 유효하지 않을 경우.
-        ValidationError: 유틸리티의 예제 인자가 입력 스키마를 위반할 경우.
+        ValueError: 중복된 도구 tid가 존재할 경우.
+        SchemaError: 도구의 입력 스키마가 유효하지 않을 경우.
+        ValidationError: 도구의 예제 인자가 입력 스키마를 위반할 경우.
 
     """
-    catalog = Catalog(path, utilities)
+    catalog = Catalog(path, tools)
     server = FastMCP("utility-mcp")
     read_only = ToolAnnotations(
         readOnlyHint=True,
@@ -73,22 +67,22 @@ def build_server(
     )
 
     @server.tool(annotations=read_only)
-    def list_utilities(query: str = "") -> CallToolResult:
-        """Discover active utilities by tid, description, or label. Omit query to list all."""
+    def list_tools(query: str = "") -> CallToolResult:
+        """Discover active catalog tools by tid, description, or label. Omit query to list all."""
         try:
-            return result({"utilities": catalog.search(query)})
+            return result({"tools": catalog.search(query)})
         except RegistryError:
             return result({"error": "registry_unavailable"}, error=True)
 
     @server.tool(annotations=read_only)
-    def exec_utility(tid: str, args: Object) -> CallToolResult:
-        """Run a registered read-only utility by tid. Get its argument schema from list_utilities."""
+    def exec_tool(tid: str, args: Object) -> CallToolResult:
+        """Run a registered read-only catalog tool by tid. Get its schema from list_tools."""
         try:
             return result(catalog.execute(tid, args))
         except RegistryError:
             return result({"error": "registry_unavailable"}, error=True)
         except KeyError:
-            return result({"error": "unknown_utility"}, error=True)
+            return result({"error": "unknown_tool"}, error=True)
         except ValidationError:
             return result({"error": "invalid_args"}, error=True)
 

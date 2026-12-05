@@ -3,7 +3,7 @@
 from calendar import monthrange
 from datetime import date
 
-from utility_mcp.registry import Utility
+from utility_mcp.registry import Tool
 
 WEEKDAYS = (
     "monday",
@@ -50,7 +50,7 @@ def nth_weekday_of_month(
     return {"date": date(year, month, day).isoformat() if day <= days else None}
 
 
-UTILITY = Utility(
+TOOL = Tool(
     tid="calendar.nth_weekday_of_month",
     description="Find the Nth occurrence of a weekday in a month.",
     labels=("calendar", "date"),

@@ -16,7 +16,7 @@ from utility_mcp.registry import Object
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
 
-MCP_TOOL_NAMES = ["exec_utility", "list_utilities"]
+MCP_TOOL_NAMES = ["exec_tool", "list_tools"]
 
 
 def set_enabled(registry: Path, *tids: str) -> None:
@@ -71,7 +71,7 @@ async def call(
 
 
 async def listing(client: ClientSession, **args: str) -> list[Object]:
-    return (await call(client, "list_utilities", args))["utilities"]
+    return (await call(client, "list_tools", args))["tools"]
 
 
 async def execute(
@@ -83,7 +83,7 @@ async def execute(
 ) -> Object:
     return await call(
         client,
-        "exec_utility",
+        "exec_tool",
         {"tid": tid, "args": args},
         error=error,
     )
