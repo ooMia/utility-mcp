@@ -6,6 +6,7 @@
 
 - Python 3.15t (no-gil; freethreaded)
 - [uv](https://docs.astral.sh/uv/)
+- Python 3.15t용 `watchfiles` 휠이 없는 환경에서는 최초 동기화 시 소스 빌드에 Rust와 C 컴파일러가 필요합니다.
 
 ```sh
 uv sync --locked

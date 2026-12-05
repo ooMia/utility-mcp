@@ -6,7 +6,9 @@ from pathlib import Path
 from time import perf_counter_ns
 from typing import TYPE_CHECKING
 
-from mcp.server.mcpserver import MCPServer
+from fastmcp import FastMCP
+from fastmcp.tools import ToolResult
+from fastmcp.tools.function_tool import FunctionTool
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 
 from utility_mcp.measurement import Measurement
@@ -122,12 +124,37 @@ def observe_call(
     return response
 
 
+class CatalogFunctionTool(FunctionTool):
+    """Preserve the SDK's handling of extra top-level arguments."""
+
+    async def run(self, arguments: Object) -> ToolResult:
+        """Pass declared arguments to the validator and ignore surplus keys."""
+        properties = self.parameters["properties"]
+        return await super().run(
+            {name: value for name, value in arguments.items() if name in properties}
+        )
+
+
+def _catalog_tool(
+    handler: Callable[..., CallToolResult], annotations: ToolAnnotations
+) -> CatalogFunctionTool:
+    """Register the original SDK input schema and keep execution inline."""
+    tool = CatalogFunctionTool.from_function(
+        handler, annotations=annotations, run_in_thread=False
+    )
+    tool.parameters.pop("additionalProperties", None)
+    tool.parameters["title"] = f"{tool.name}Arguments"
+    for name, schema in tool.parameters["properties"].items():
+        schema["title"] = name.title()
+    return tool
+
+
 def build_server(
     path: Path | None = None,
     tools: tuple[Tool, ...] = TOOLS,
     *,
     measurement: Measurement | None = None,
-) -> MCPServer:
+) -> FastMCP:
     """도구 카탈로그를 구성하고 읽기 전용 MCP 도구를 등록한다.
 
     Args:
@@ -137,7 +164,7 @@ def build_server(
         measurement (Measurement | None): 기본 저장소를 대체할 호출 계측기.
 
     Returns:
-        MCPServer: list_tools와 exec_tool가 등록된 MCP 서버 인스턴스.
+        FastMCP: list_tools와 exec_tool가 등록된 MCP 서버 인스턴스.
 
     Raises:
         ValueError: 중복된 도구 tid가 존재할 경우.
@@ -148,7 +175,7 @@ def build_server(
     measurement = measurement or Measurement.from_environment()
     catalog = Catalog(path, (*tools, measurement.query_tool()))
     measurement.register_names((LIST_TOOLS_NAME, EXEC_TOOL_NAME, *catalog.tools))
-    server = MCPServer(SERVER_NAME)
+    server = FastMCP(SERVER_NAME)
     read_only = ToolAnnotations(
         read_only_hint=True,
         destructive_hint=False,
@@ -156,7 +183,6 @@ def build_server(
         open_world_hint=False,
     )
 
-    @server.tool(annotations=read_only)
     def list_tools(query: str = DEFAULT_QUERY) -> CallToolResult:
         """Discover active catalog tools by tid, description, or label. Omit query to list all."""
 
@@ -168,7 +194,6 @@ def build_server(
 
         return observe_call(measurement, LIST_TOOLS_NAME, {QUERY_KEY: query}, invoke)
 
-    @server.tool(annotations=read_only)
     def exec_tool(tid: str, args: Object) -> CallToolResult:
         """Run a registered read-only catalog tool by tid. Get its schema from list_tools."""
 
@@ -186,6 +211,8 @@ def build_server(
             measurement, EXEC_TOOL_NAME, {TID_KEY: tid, ARGS_KEY: args}, invoke, tid=tid
         )
 
+    server.add_tool(_catalog_tool(list_tools, read_only))
+    server.add_tool(_catalog_tool(exec_tool, read_only))
     return server
 
 
@@ -196,7 +223,7 @@ def main() -> None:
     try:
         build_server(
             Path(configured).resolve() if configured else None, measurement=measurement
-        ).run(transport=STDIO_TRANSPORT)
+        ).run(transport=STDIO_TRANSPORT, show_banner=False)
     finally:
         measurement.close()
 

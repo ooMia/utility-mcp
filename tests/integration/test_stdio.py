@@ -92,6 +92,22 @@ async def test_tool_surface(shared_client: ClientSession) -> None:
         assert tool.annotations.open_world_hint is False
 
 
+async def test_tool_calls_ignore_extra_top_level_arguments(
+    shared_client: ClientSession,
+) -> None:
+    assert await call(shared_client, LIST_TOOLS_NAME, {"extra": True}) == {
+        "tools": await listing(shared_client),
+    }
+    assert (
+        await call(
+            shared_client,
+            EXEC_TOOL_NAME,
+            {TID_KEY: BASE_TID, ARGS_KEY: EXAMPLE, "extra": True},
+        )
+        == EXAMPLE
+    )
+
+
 @pytest.mark.parametrize(DISCOVERY_ARGNAMES, DISCOVERY_CASES, ids=DISCOVERY_IDS)
 async def test_discovery(
     shared_client: ClientSession,
