@@ -1,4 +1,6 @@
+import json
 import os
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -205,3 +207,70 @@ def test_empty_file_observation_and_insert(tmp_path: Path) -> None:
     receipt = native.replace_lines(observed["read_ref"], "new")
     assert receipt["verified"]
     assert target.read_bytes() == b"new"
+
+
+@pytest.mark.parametrize("candidate", [b"return", b"# coding: invalid_codec\npass\n"])
+def test_rejects_uncompilable_python_before_write(
+    tmp_path: Path, candidate: bytes
+) -> None:
+    target = tmp_path / "sample.py"
+    target.write_bytes(b"pass")
+    store = Workspace(tmp_path)
+    _, version = store.read(target.name)
+    with pytest.raises(SyntaxError):
+        store.apply(target.name, version, [(0, 4, candidate)])
+    assert target.read_bytes() == b"pass"
+
+
+def test_trail_rebuild_expires_reference(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / "sample.py"
+    target.write_bytes(b"pass")
+    graph = TrailGraph(Workspace(tmp_path), "/unused")
+
+    def fake_build(
+        args: list[str], *, cwd: str, **_kwargs: object
+    ) -> subprocess.CompletedProcess[bytes]:
+        wiring = Path(cwd) / "graft/.graph/wiring.json"
+        wiring.parent.mkdir(parents=True)
+        wiring.write_text(
+            json.dumps(
+                {
+                    "nodes": [{"id": "n", "span": "L1-L1", "path": target.name}],
+                    "edges": [],
+                }
+            )
+        )
+        return subprocess.CompletedProcess(args, 0)
+
+    monkeypatch.setattr(subprocess, "run", fake_build)
+    graph.build([target.name])
+    ref = graph.inspect("n")["span_ref"]
+    graph.build([target.name])
+    with pytest.raises(RWError):
+        graph.replace_span(ref, "raise Exception")
+    assert target.read_bytes() == b"pass"
+
+
+def test_committed_write_survives_readback_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / "sample.py"
+    target.write_bytes(b"pass")
+    store = Workspace(tmp_path)
+    original_read = store.read
+    _, version = store.read(target.name)
+
+    def fail_after_replace(path: str) -> tuple[bytes, str]:
+        if target.read_bytes() == b"pass#":
+            raise OSError
+        return original_read(path)
+
+    monkeypatch.setattr(store, "read", fail_after_replace)
+    receipt = store.apply(target.name, version, [(4, 4, b"#")])
+    assert receipt["receipt_id"]
+    assert receipt["outcome"] == "applied_unverified"
+    assert receipt["verified"] is False
+    assert receipt["source"] is None
+    assert target.read_bytes() == b"pass#"

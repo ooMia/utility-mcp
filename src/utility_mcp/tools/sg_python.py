@@ -4,7 +4,8 @@ from importlib import import_module
 from uuid import uuid4
 
 from utility_mcp.registry import Object, Tool
-from utility_mcp.tools.independent_rw import RWError, Workspace, entry
+from utility_mcp.tools.registration import entry
+from utility_mcp.tools.workspace import RWError, Workspace
 
 
 class SgPython:
