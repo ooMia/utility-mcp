@@ -6,7 +6,7 @@
 sequenceDiagram
     participant C as 호출자
     participant S as MCP 서버
-    participant Q as FIFO 큐
+    participant Q as FIFO 큐 (1,024개)
     participant W as 단일 writer
     participant D as SQLite
 
@@ -21,10 +21,31 @@ sequenceDiagram
     and 저장 경로
         loop 수락된 이벤트
             Q->>W: 제출 순서로 전달
-            W->>D: 이벤트별 INSERT와 커밋 시도
+            W->>D: 이벤트별 INSERT 및 커밋 (WAL/FULL)
         end
     end
 ```
+
+## writer 연결 수명
+
+```mermaid
+flowchart TD
+    take{"큐에서 꺼낸 항목"}
+    take -->|종료 표식| stop["연결 닫기 · writer 종료"]
+    take -->|큐가 비어 있음| idle["연결 닫기 · 항목 대기"]
+    idle -->|항목 도착| take
+    take -->|이벤트| check{"DB 파일과 연결 상태 확인"}
+    check -->|같은 파일 · 연결 사용 가능| write["이벤트 1개 INSERT 및 커밋"]
+    check -->|연결 없음 · 64개 커밋 · 파일 교체| open["필요 시 기존 연결 닫기 · 새 연결 열기"]
+    open --> write
+    check -->|파일 확인 실패| failed["실패 집계 · 연결 닫기"]
+    open -->|연결 실패| failed
+    write -->|쓰기 실패| failed
+    write -->|커밋 성공| take
+    failed --> take
+```
+
+writer는 대기 없는 큐 조회에서 이벤트를 꺼낼 수 있는 동안 연결을 재사용한다. 64개는 연결당 성공한 커밋의 상한이다. 새 연결에도 WAL, `synchronous=FULL`, 외래 키 검사를 적용한다. 정상 종료의 표식은 이미 수락된 이벤트가 처리된 뒤 읽힌다.
 
 ## 누락과 조회
 
@@ -42,4 +63,4 @@ sequenceDiagram
 - **정상 stdio 종료**에서는 서버 실행이 끝나면 `main()`의 `finally`가 `Measurement.close()`를 호출한다. `close()`는 새 제출을 닫고 큐 끝에 종료 표식을 넣은 뒤 writer가 끝날 때까지 기다린다. 보장 범위는 정상적으로 동작하는 writer가 수락된 이벤트의 **쓰기를 시도**하는 데까지다. 쓰기 실패를 재시도하지 않으므로 모든 이벤트의 커밋을 보장하지 않는다. 큐 포화 건수와 쓰기 실패 건수는 종료 시 집계해 로그에 남긴다. 종료 대기에는 별도 제한 시간이 없다.
 - **강제 종료**로 정리 코드가 끝까지 실행되지 않으면 큐를 비울 기회가 보장되지 않는다. 메모리 큐에 대기 중인 이벤트와 커밋되지 않은 이벤트는 유실될 수 있다. 요청만 커밋된 상태에서 종료되면 요청 행만 남는다.
 
-현재 구현은 1,024개 이벤트를 수용하는 메모리 큐, 가득 찼을 때 새 이벤트를 버리는 정책, 이벤트별 커밋을 사용한다. 큐 용량, 포화 처리 방식, 쓰기 단위와 종료 정책은 운영 요구와 측정 결과에 따라 변경할 수 있다.
+반복 요청은 새 `call_id`를 받는다. 같은 `call_id`의 응답 이벤트를 다시 제출하면 기존 PK 제약에 따라 첫 커밋을 보존하고 중복 INSERT를 쓰기 실패로 집계한다. [SQLite writer 비교](../lab/performance/archive/README.md)
