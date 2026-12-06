@@ -21,6 +21,8 @@ from utility_mcp.registry import (
     ToolUnavailableError,
 )
 from utility_mcp.tools import TOOLS
+from utility_mcp.tools.independent_rw import RWError, independent_tools
+from utility_mcp.tools.python_symbols import PythonSymbols, SymbolOperationError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -42,6 +44,7 @@ INVALID_ARGS = "invalid_args"
 TID_KEY = "tid"
 ARGS_KEY = "args"
 ENABLED_FILE_ENV = "UTILITY_MCP_ENABLED_FILE"
+SYMBOL_ROOT_ENV = "UTILITY_MCP_SYMBOL_ROOT"
 STDIO_TRANSPORT = "stdio"
 
 
@@ -149,19 +152,27 @@ def _catalog_tool(
     return tool
 
 
-def build_server(
+def build_server(  # noqa: PLR0913 - explicit opt-in operator configuration
     path: Path | None = None,
     tools: tuple[Tool, ...] = TOOLS,
     *,
     measurement: Measurement | None = None,
+    symbol_root: Path | None = None,
+    rw_root: Path | None = None,
+    ast_grep: str | None = None,
+    trail: str | None = None,
 ) -> FastMCP:
-    """도구 카탈로그를 구성하고 읽기 전용 MCP 도구를 등록한다.
+    """도구 카탈로그를 구성하고 MCP 도구를 등록한다.
 
     Args:
         path (Path | None): 활성화할 도구 tid 목록의 JSON 파일 경로.
             None이면 모든 등록 도구를 활성화한다.
         tools (tuple[Tool, ...]): 서버에 등록할 도구 목록.
         measurement (Measurement | None): 기본 저장소를 대체할 호출 계측기.
+        symbol_root (Path | None): Python 심볼 도구를 활성화할 작업 루트.
+        rw_root (Path | None): Independent read/write workspace.
+        ast_grep (str | None): Operator-selected ast-grep CLI.
+        trail (str | None): Operator-selected Trail CLI.
 
     Returns:
         FastMCP: list_tools와 exec_tool가 등록된 MCP 서버 인스턴스.
@@ -173,7 +184,11 @@ def build_server(
 
     """
     measurement = measurement or Measurement.from_environment()
-    catalog = Catalog(path, (*tools, measurement.query_tool()))
+    symbol_tools = PythonSymbols(symbol_root).tools() if symbol_root else ()
+    rw_tools = independent_tools(rw_root, ast_grep, trail) if rw_root else ()
+    catalog = Catalog(
+        path, (*tools, *symbol_tools, *rw_tools, measurement.query_tool())
+    )
     measurement.register_names((LIST_TOOLS_NAME, EXEC_TOOL_NAME, *catalog.tools))
     server = FastMCP(SERVER_NAME)
     read_only = ToolAnnotations(
@@ -195,11 +210,13 @@ def build_server(
         return observe_call(measurement, LIST_TOOLS_NAME, {QUERY_KEY: query}, invoke)
 
     def exec_tool(tid: str, args: Object) -> CallToolResult:
-        """Run a registered read-only catalog tool by tid. Get its schema from list_tools."""
+        """Run a registered catalog tool by tid. Get its schema from list_tools."""
 
         def invoke() -> CallToolResult:
             try:
                 return result(catalog.execute(tid, args))
+            except (SymbolOperationError, RWError) as error:
+                return result({ERROR_KEY: str(error)}, error=True)
             except RegistryError:
                 return result({ERROR_KEY: REGISTRY_UNAVAILABLE}, error=True)
             except ToolUnavailableError:
@@ -212,17 +229,35 @@ def build_server(
         )
 
     server.add_tool(_catalog_tool(list_tools, read_only))
-    server.add_tool(_catalog_tool(exec_tool, read_only))
+    execution_annotations = (
+        read_only
+        if symbol_root is None and rw_root is None
+        else ToolAnnotations(
+            read_only_hint=False,
+            destructive_hint=True,
+            idempotent_hint=False,
+            open_world_hint=False,
+        )
+    )
+    server.add_tool(_catalog_tool(exec_tool, execution_annotations))
     return server
 
 
 def main() -> None:
     """환경 변수에서 활성화 파일 경로를 읽고 stdio MCP 서버를 실행한다."""
     configured = os.environ.get(ENABLED_FILE_ENV)
+    symbol_root = os.environ.get(SYMBOL_ROOT_ENV)
     measurement = Measurement.from_environment()
     try:
         build_server(
-            Path(configured).resolve() if configured else None, measurement=measurement
+            Path(configured).resolve() if configured else None,
+            measurement=measurement,
+            symbol_root=Path(symbol_root) if symbol_root else None,
+            rw_root=Path(os.environ["UTILITY_MCP_RW_ROOT"])
+            if os.environ.get("UTILITY_MCP_RW_ROOT")
+            else None,
+            ast_grep=os.environ.get("UTILITY_MCP_AST_GREP"),
+            trail=os.environ.get("UTILITY_MCP_TRAIL"),
         ).run(transport=STDIO_TRANSPORT, show_banner=False)
     finally:
         measurement.close()

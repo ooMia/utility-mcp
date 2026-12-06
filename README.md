@@ -40,6 +40,14 @@ MCP 프로토콜의 `tools/list`는 고정된 두 MCP 도구(`list_tools`, `exec
 - `list_tools(query)`: 활성화된 카탈로그 도구의 메타데이터를 `{"tools": [...]}` 형태로 반환한다.
 - `exec_tool(tid, args)`: 지정된 카탈로그 도구를 실행한다. 등록되지 않았거나 비활성화된 tid는 `{"error": "unknown_tool"}`을 반환한다.
 
+Python 심볼 도구를 사용하려면 WSL에서 작업 디렉터리를 명시해 서버를 실행합니다.
+
+```sh
+UTILITY_MCP_SYMBOL_ROOT="$PWD" uv run --locked utility-mcp
+```
+
+`list_tools("symbols")`로 `search`, `inspect`, `edit`, `inspect_change`의 인자 스키마를 조회하고 `exec_tool`로 호출합니다. 활성화 목록을 사용하는 경우 해당 tid도 목록에 추가합니다. 루트 안의 기존 UTF-8 Python 파일을 대상으로 하며, 수정 참조와 영수증은 서버 재시작 시 만료됩니다. 기존 호출 계측이 활성화돼 있으면 소스와 diff도 호출 기록에 포함될 수 있습니다.
+
 도구 명칭을 `tool` / `tools`로 통일한다. 기존 공개 도구명 `list_utilities`, `exec_utility`, 응답 키 `utilities` 및 오류 코드 `unknown_utility`를 사용하는 클라이언트는 새 계약으로 전환해야 한다. 프로젝트명 `utility-mcp`, Python 패키지 `utility_mcp`, 설정 환경 변수 `UTILITY_MCP_ENABLED_FILE` 및 등록된 tid는 유지한다.
 
 ## 3. 관리
