@@ -35,10 +35,16 @@ tunnel-client run --profile utility-mcp
 
 ### 3. 도구 계약
 
-MCP 프로토콜의 `tools/list`는 고정된 두 MCP 도구(`list_tools`, `exec_tool`)를 노출한다. 이 MCP 도구들은 개별 카탈로그 도구(`Tool`)를 검색하고 실행한다.
+MCP의 `tools/list`는 아래 네 도구를 노출합니다. 카탈로그에 등록된 개별 작업과 인자 스키마는 `list_tools`로 조회합니다.
 
-- `list_tools(query)`: 활성화된 카탈로그 도구의 메타데이터를 `{"tools": [...]}` 형태로 반환한다.
-- `exec_tool(tid, args)`: 지정된 카탈로그 도구를 실행한다. 등록되지 않았거나 비활성화된 tid는 `{"error": "unknown_tool"}`을 반환한다.
+| MCP 도구 | 호출 계약 |
+|---|---|
+| `list_tools(query)` | 활성 항목의 정식 `tid`, 구형 이름(`aliases`), 접근 모드(`access`)와 인자 스키마를 반환합니다. |
+| `exec_read_tool(tid, args)` | 읽기 권한으로 등록된 닫힌 범위의 작업을 실행합니다. |
+| `exec_write_tool(tid, args)` | 쓰기 권한으로 등록된 닫힌 범위의 작업을 실행합니다. Trail 범위 재구축도 여기에 포함됩니다. |
+| `exec_tool(tid, args)` | 기존 클라이언트용 혼합 실행 인터페이스입니다. 읽기와 쓰기를 모두 허용하며 변경 가능한 도구로 표시됩니다. |
+
+예를 들어 파일 관찰은 `exec_read_tool`에 `fs.read.native.lines`를 전달하고, 관찰한 줄을 교체할 때는 `exec_write_tool`에 `fs.write.native.replace_lines`와 `read_ref`를 전달합니다. 서버는 등록된 권한과 운영자의 활성 목록을 확인합니다. 접근 모드가 다르면 `access_denied`, 등록되지 않았거나 비활성인 이름이면 `unknown_tool`을 반환합니다.
 
 Python 심볼 도구를 사용하려면 WSL에서 작업 디렉터리를 명시해 서버를 실행합니다.
 
@@ -46,9 +52,13 @@ Python 심볼 도구를 사용하려면 WSL에서 작업 디렉터리를 명시�
 UTILITY_MCP_SYMBOL_ROOT="$PWD" uv run --locked utility-mcp
 ```
 
-`list_tools("symbols")`로 `search`, `inspect`, `edit`, `inspect_change`의 인자 스키마를 조회하고 `exec_tool`로 호출합니다. 활성화 목록을 사용하는 경우 해당 tid도 목록에 추가합니다. 루트 안의 기존 UTF-8 Python 파일을 대상으로 하며, 수정 참조와 영수증은 서버 재시작 시 만료됩니다. 기존 호출 계측이 활성화돼 있으면 소스와 diff도 호출 기록에 포함될 수 있습니다.
+`list_tools("symbols")`로 심볼 검색·조회·수정의 정식 이름과 인자를 확인합니다. 활성 목록에는 항목마다 정식 이름 또는 구형 이름 하나를 지정합니다. 같은 항목의 두 이름을 함께 쓰면 중복으로 처리됩니다. 루트 안의 기존 UTF-8 Python 파일을 대상으로 하며, 수정 참조와 영수증은 서버 재시작 시 만료됩니다. 기존 호출 계측이 활성화돼 있으면 소스와 diff도 호출 기록에 포함될 수 있습니다.
 
-도구 명칭을 `tool` / `tools`로 통일한다. 기존 공개 도구명 `list_utilities`, `exec_utility`, 응답 키 `utilities` 및 오류 코드 `unknown_utility`를 사용하는 클라이언트는 새 계약으로 전환해야 한다. 프로젝트명 `utility-mcp`, Python 패키지 `utility_mcp`, 설정 환경 변수 `UTILITY_MCP_ENABLED_FILE` 및 등록된 tid는 유지한다.
+도구 명칭을 `tool` / `tools`로 통일한다. 기존 공개 도구명 `list_utilities`, `exec_utility`, 응답 키 `utilities` 및 오류 코드 `unknown_utility`를 사용하는 클라이언트는 새 계약으로 전환해야 한다. 프로젝트명 `utility-mcp`, Python 패키지 `utility_mcp`, 설정 환경 변수 `UTILITY_MCP_ENABLED_FILE` 를 유지한다. 기존 카탈로그 tid는 별칭으로 계속 호출할 수 있다.
+
+#### 기존 클라이언트 이전
+
+`exec_tool` 제거는 보류했습니다. 기존 커넥터가 이 이름을 제공하고 외부 클라이언트의 이전 여부를 확인할 수 없기 때문입니다. 클라이언트는 발견 결과의 `access`로 실행 엔드포인트를 선택할 수 있습니다. 구형 tid와 정식 tid는 같은 계측 ID를 사용하며, 각 MCP 엔드포인트의 호출명은 별도로 기록됩니다. 제거를 다시 검토하려면 호출자 목록과 실제 이전 기록이 필요합니다. [stdio 계약과 측정 결과](docs/implementation-evidence/R06.md)
 
 ## 3. 관리
 
