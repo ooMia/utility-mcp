@@ -4,6 +4,7 @@ ASV's existing environment is deliberate: the uncommitted MVP must not be
 misrepresented as a clean commit build. See the unique run provenance snapshot.
 """
 
+import importlib.util
 import json
 import os
 import sys
@@ -12,13 +13,15 @@ from tempfile import TemporaryDirectory
 from time import perf_counter_ns
 from typing import ClassVar
 
-from utility_mcp.tools.independent_rw import (
-    AstGrepCLI,
-    NativeFiles,
-    TrailGraph,
-    Workspace,
-)
-from utility_mcp.tools.sg_python import SgPython
+HAS_RW = importlib.util.find_spec("utility_mcp.tools.independent_rw") is not None
+if HAS_RW:
+    from utility_mcp.tools.independent_rw import (
+        AstGrepCLI,
+        NativeFiles,
+        TrailGraph,
+        Workspace,
+    )
+    from utility_mcp.tools.sg_python import SgPython
 
 SOURCE = "# 한글😀\r\n@decorator\r\ndef target(x):\r\n    value = x + 1\r\n    return value\r\n\r\nclass A:\r\n    def target(self): return 1\r\n\r\ndef caller(): return target(2)"
 EXPECTED = {
@@ -36,6 +39,21 @@ def prepare_binding() -> None:
     target = os.environ.get("UTILITY_MCP_AST_GREP_PY_PATH")
     if target and target not in sys.path:
         sys.path.insert(0, target)
+
+
+def require_provider(provider: str) -> None:
+    """Use ASV's skip convention for an unavailable optional provider."""
+    if not HAS_RW:
+        raise NotImplementedError("Provider absent from benchmarked revision")
+    variables = {"trail": "UTILITY_MCP_TRAIL", "ast-grep-cli": "UTILITY_MCP_AST_GREP"}
+    if provider in variables:
+        path = os.environ.get(variables[provider])
+        if not path or not Path(path).is_file() or not os.access(path, os.X_OK):
+            raise NotImplementedError(f"{provider}: executable unavailable")
+    if provider == "ast-grep-py":
+        prepare_binding()
+        if importlib.util.find_spec("ast_grep_py") is None:
+            raise NotImplementedError("ast-grep-py: binding unavailable")
 
 
 class Scenario:
@@ -238,6 +256,7 @@ class IndependentReadWrite:
     def setup(self, provider: str, _task: str) -> None:
         """Create isolated fixtures; build Trail once outside the task timer."""
         self.temporary = TemporaryDirectory(prefix="utility-asv-")
+        require_provider(provider)
         self.scenario = Scenario(provider, Path(self.temporary.name))
 
     def time_task(self, _provider: str, task: str) -> None:
@@ -259,6 +278,7 @@ class TrailBuild:
     def setup(self) -> None:
         """Create one original file outside measured build."""
         self.temporary = TemporaryDirectory(prefix="utility-asv-build-")
+        require_provider("trail")
         self.root = Path(self.temporary.name)
         (self.root / "sample.py").write_bytes(SOURCE.encode())
 
@@ -285,6 +305,7 @@ class MarkdownTask:
     def setup(self, provider: str, _task: str) -> None:
         """Prepare a CRLF document with Unicode and an EOF without newline."""
         self.temporary = TemporaryDirectory(prefix="utility-asv-md-")
+        require_provider(provider)
         self.root = Path(self.temporary.name)
         self.target = self.root / "doc.md"
         self.original = "# Intro\r\n한글😀\r\n\r\n# Next\r\nkeep"
@@ -341,6 +362,7 @@ class NativeTomlTask:
     def setup(self, _task: str) -> None:
         """Prepare existing config text."""
         self.temporary = TemporaryDirectory(prefix="utility-asv-toml-")
+        require_provider("native")
         self.root = Path(self.temporary.name)
         self.target = self.root / "config.toml"
         self.original = '[tool]\r\nkey = "한글😀"\r\nother = 2'
@@ -373,6 +395,7 @@ class CrossFileCalls:
     def setup(self) -> None:
         """Build two-file graph outside the query timer."""
         self.temporary = TemporaryDirectory(prefix="utility-asv-calls-")
+        require_provider("trail")
         root = Path(self.temporary.name)
         (root / "callee.py").write_bytes(b"def target(x): return x + 1\n")
         (root / "caller.py").write_bytes(
@@ -407,6 +430,7 @@ class MultiplePatterns:
     def setup(self, provider: str) -> None:
         """Prepare two call expressions on the same line."""
         self.temporary = TemporaryDirectory(prefix="utility-asv-multiple-")
+        require_provider(provider)
         self.root = Path(self.temporary.name)
         self.target = self.root / "sample.py"
         self.original = "# 한글😀\r\na = f(1); b = f(2)"
@@ -447,6 +471,7 @@ class TrailRefresh:
     def setup(self) -> None:
         """Observe an index before an external file change."""
         self.temporary = TemporaryDirectory(prefix="utility-asv-refresh-")
+        require_provider("trail")
         self.root = Path(self.temporary.name)
         self.target = self.root / "sample.py"
         self.target.write_bytes(b"def target(x): return x + 1\n")

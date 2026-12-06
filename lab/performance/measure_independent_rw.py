@@ -23,8 +23,28 @@ def command(*args: str) -> str:
     return subprocess.check_output(args, cwd=ROOT, text=True).strip()  # noqa: S603
 
 
-def main() -> None:
-    """Measure real calls five times and preserve source/config snapshots."""
+def provider_versions(providers: list[str]) -> dict:
+    """Describe only available provider binaries and bindings."""
+    executables = {"trail": "UTILITY_MCP_TRAIL", "ast-grep-cli": "UTILITY_MCP_AST_GREP"}
+    versions = {
+        provider: {
+            "version": command(os.environ[key], "--version"),
+            "binary_sha256": hashlib.sha256(
+                Path(os.environ[key]).read_bytes()
+            ).hexdigest(),
+        }
+        for provider, key in executables.items()
+        if provider in providers
+    }
+    if "ast-grep-py" in providers:
+        from importlib.metadata import version  # noqa: PLC0415 - optional provider
+
+        versions["ast-grep-py"] = {"version": version("ast-grep-py")}
+    return versions
+
+
+def main() -> None:  # noqa: C901 - standalone experiment and evidence collection
+    """Measure real calls five times and preserve explicit source snapshots."""
     run_id = "des02-" + datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     destination = ROOT / "lab/performance/runs" / run_id
     destination.mkdir(parents=True, exist_ok=False)
@@ -38,12 +58,7 @@ def main() -> None:
         "docs/independent-read-write.md",
         "pyproject.toml",
         "uv.lock",
-        "config.toml",
-        "src/utility_mcp/server.py",
-        "src/utility_mcp/registry.py",
-        "src/utility_mcp/tools/python_symbols.py",
-        "src/utility_mcp/tools/independent_rw.py",
-        "src/utility_mcp/tools/sg_python.py",
+        *command("git", "ls-files", "src/**/*.py").splitlines(),
         "tests/test_sg_python.py",
         "tests/test_independent_rw.py",
         "tests/integration/test_python_symbols.py",
@@ -63,7 +78,14 @@ def main() -> None:
         "run_id": run_id,
         "time_utc": datetime.now(UTC).isoformat(),
         "git_sha": command("git", "rev-parse", "HEAD"),
-        "dirty_status": command("git", "status", "--short"),
+        "dirty_status": command(
+            "git",
+            "--no-optional-locks",
+            "-c",
+            "core.filemode=false",
+            "status",
+            "--short",
+        ),
         "source_digests": digests,
         "source_snapshot_digest": hashlib.sha256(
             json.dumps(digests, sort_keys=True).encode()
@@ -74,15 +96,8 @@ def main() -> None:
         "cpu": platform.processor(),
         "cpu_count": os.cpu_count(),
         "filesystem": command("stat", "-f", "-c", "%T", str(ROOT)),
-        "trail_version": command(os.environ["UTILITY_MCP_TRAIL"], "--version"),
-        "ast_grep_version": command(os.environ["UTILITY_MCP_AST_GREP"], "--version"),
         "asv_version": command(sys.executable, "-m", "asv", "--version"),
         "fixture_sha256": hashlib.sha256(suite.SOURCE.encode()).hexdigest(),
-        "binding_version": command(
-            sys.executable,
-            "-c",
-            'import importlib.metadata; print(importlib.metadata.version("ast-grep-py"))',
-        ),
         "repetitions": 5,
         "token_count": None,
         "token_estimate_method": "UTF-8 JSON payload bytes / 4; coarse estimate, no tokenizer",
@@ -90,8 +105,19 @@ def main() -> None:
         "cold_definition": "new adapter/index instance, OS caches uncontrolled; not cold disk",
         "warm_definition": "same adapter, reset original fixture bytes; Trail build excluded",
     }
-    raw = []
+    providers = []
+    unavailable = {}
     for provider in ("native", "trail", "ast-grep-cli", "ast-grep-py"):
+        try:
+            suite.require_provider(provider)
+        except NotImplementedError as error:
+            unavailable[provider] = str(error)
+        else:
+            providers.append(provider)
+    metadata["provider_versions"] = provider_versions(providers)
+    metadata["unavailable"] = unavailable
+    raw = []
+    for provider in providers:
         for task in ("function", "body", "expression"):
             with TemporaryDirectory(prefix="utility-measure-") as temporary:
                 start = perf_counter_ns()
@@ -122,6 +148,11 @@ def main() -> None:
                             **result,
                         }
                     )
+    if command("git", "rev-parse", "HEAD") != metadata["git_sha"] or any(
+        hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != digest
+        for name, digest in digests.items()
+    ):
+        raise RuntimeError("Source changed during measurement")
     config = json.loads((ROOT / "lab/performance/asv.conf.jsonc").read_text())
     config.update(
         {
@@ -138,12 +169,12 @@ def main() -> None:
     lines = [
         "# Independent Read/Write raw task measurements",
         "",
-        "Dirty working tree; not clean HEAD performance. Five observations per cell, one cold instance + four warm. OS cache not controlled.",
+        "Source hashes, HEAD and working-tree status are in metadata.json. Five observations per cell include one cold instance and four warm instances. OS cache is uncontrolled.",
         "",
         "| Provider | Task | Cold ms | Warm median ms | Calls | JSON request/response bytes (warm median) |",
         "|---|---|---:|---:|---:|---:|",
     ]
-    for provider in ("native", "trail", "ast-grep-cli", "ast-grep-py"):
+    for provider in providers:
         for task in ("function", "body", "expression"):
             rows = [
                 row
@@ -165,7 +196,7 @@ def main() -> None:
         "",
         f"Trail independent cold builds (ms): {builds}",
         "",
-        "60/60 byte-oracle successes. Outside-range preservation follows exact full-file comparison, not a separate parser oracle. No performance winner inferred from this small fixture.",
+        f"{len(raw)} byte-oracle successes. Outside-range preservation follows exact full-file comparison, using an independent expected-byte fixture.",
     ]
     (destination / "RESULTS.md").write_text("\n".join(lines) + "\n")
     print(destination)  # noqa: T201 - emit artifact location

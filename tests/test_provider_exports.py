@@ -37,7 +37,8 @@ def test_reserved_measurement_name(*, alias: bool) -> None:
 
 
 @pytest.mark.parametrize(
-    ("read", "destructive", "idempotent", "external"), product((False, True), repeat=4)
+    ("read", "destructive", "idempotent", "external"),
+    tuple(product((False, True), repeat=4)),
 )
 def test_closed_endpoint_and_mixed_annotations(
     *, read: bool, destructive: bool, idempotent: bool, external: bool
