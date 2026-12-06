@@ -26,7 +26,12 @@ async def test_symbol_edit_over_production_stdio(tmp_path: Path) -> None:
     params.env = {**(params.env or {}), "UTILITY_MCP_SYMBOL_ROOT": str(root)}
 
     async with connect(params) as client:
-        assert await tool_names(client) == ["exec_tool", "list_tools"]
+        assert await tool_names(client) == [
+            "exec_read_tool",
+            "exec_tool",
+            "exec_write_tool",
+            "list_tools",
+        ]
         names = {entry["tid"] for entry in await listing(client, query="symbols")}
         assert names == {
             "fs.read.symbols.search",

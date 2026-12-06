@@ -93,3 +93,7 @@ Results and reproduction commands are recorded per run. No small-fixture timing 
 ## Dispatch authority and reference lifetime
 
 The catalog validates the registered effect and world before serving requests. A constrained dispatch checks both before validating arguments or invoking the handler. A Trail rebuild replaces queryable graph state and requires write access. Filesystem observations may retain process-local references. Telemetry records calls asynchronously. Both are internal side effects of read operations. References belong to a provider instance and Trail span references expire on rebuild. Reference stores currently lack a general size bound. Production handlers run inline; threaded experiments must isolate or synchronize compound reference and graph operations. Workspace replacement serializes writes through one workspace instance. Independent processes and external writers do not share that lock.
+
+## MCP migration contract
+
+Discover canonical tids, legacy aliases, input schemas and access through `list_tools`. Submit `{tid, args}` to `exec_read_tool` for closed-world reads or `exec_write_tool` for closed-world writes. A mismatched access mode returns `access_denied` before invoking the provider. The operator allowlist still applies to every endpoint. Existing clients may continue calling `exec_tool` with either name. It exposes a mutable interface and records its original measurement name. The split endpoints record their own invocation names. Historical and canonical provider names resolve to the same measurement identity.

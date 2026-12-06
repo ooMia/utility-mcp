@@ -13,12 +13,16 @@ from mcp.types import CallToolResult, TextContent, ToolAnnotations
 
 from utility_mcp.measurement import Measurement
 from utility_mcp.registry import (
+    AccessDeniedError,
+    AccessMode,
     Catalog,
+    Effect,
     InvalidToolArgumentsError,
     Object,
     RegistryError,
     Tool,
     ToolUnavailableError,
+    World,
 )
 from utility_mcp.tools import TOOLS, RWError, SymbolOperationError, provider_tools
 
@@ -32,6 +36,8 @@ TOOL_EXECUTION_FAILED = "tool_execution_failed"
 TOOL_EXECUTION_INTERRUPTED = "tool_execution_interrupted"
 LIST_TOOLS_NAME = "list_tools"
 EXEC_TOOL_NAME = "exec_tool"
+READ_TOOL_NAME = "exec_read_tool"
+WRITE_TOOL_NAME = "exec_write_tool"
 SERVER_NAME = "utility-mcp"
 DEFAULT_QUERY = ""
 TOOLS_KEY = "tools"
@@ -151,10 +157,12 @@ def _catalog_tool(
 
 
 def _register_measurement_names(measurement: Measurement, catalog: Catalog) -> None:
+    endpoints = (LIST_TOOLS_NAME, EXEC_TOOL_NAME, READ_TOOL_NAME, WRITE_TOOL_NAME)
+    if set(endpoints).intersection(catalog.names):
+        raise ValueError("Catalog name conflicts with MCP endpoint")
     measurement.register_names(
         (
-            LIST_TOOLS_NAME,
-            EXEC_TOOL_NAME,
+            *endpoints,
             *(
                 tool.aliases[0] if tool.aliases else tool.tid
                 for tool in catalog.tools.values()
@@ -165,6 +173,61 @@ def _register_measurement_names(measurement: Measurement, catalog: Catalog) -> N
         if tool.aliases:
             for name in (*tool.aliases[1:], tool.tid):
                 measurement.register_alias(tool.aliases[0], name)
+
+
+def _mutable_annotations(catalog: Catalog, *, closed: bool) -> ToolAnnotations:
+    behaviors = [
+        tool.behavior
+        for tool in catalog.tools.values()
+        if not closed or tool.behavior.world is World.CLOSED
+    ]
+    return ToolAnnotations(
+        read_only_hint=False,
+        destructive_hint=any(
+            b.effect in (Effect.MUTATE, Effect.RECONCILE) for b in behaviors
+        ),
+        idempotent_hint=all(
+            b.effect in (Effect.READ, Effect.ENSURE, Effect.RECONCILE)
+            for b in behaviors
+        ),
+        open_world_hint=any(b.world is World.OPEN for b in behaviors),
+    )
+
+
+def _dispatch(  # noqa: PLR0913, PLR0917 - shared endpoint execution context
+    catalog: Catalog,
+    measurement: Measurement,
+    endpoint: str,
+    tid: str,
+    args: Object,
+    access: AccessMode | None,
+) -> CallToolResult:
+    """Run a registered catalog tool by tid. Get its schema from list_tools."""
+
+    def invoke() -> CallToolResult:
+        try:
+            return result(
+                catalog.execute(
+                    tid,
+                    args,
+                    access=access,
+                    world=World.CLOSED if access is not None else None,
+                )
+            )
+        except AccessDeniedError:
+            return result({ERROR_KEY: "access_denied"}, error=True)
+        except (SymbolOperationError, RWError) as error:
+            return result({ERROR_KEY: str(error)}, error=True)
+        except RegistryError:
+            return result({ERROR_KEY: REGISTRY_UNAVAILABLE}, error=True)
+        except ToolUnavailableError:
+            return result({ERROR_KEY: UNKNOWN_TOOL}, error=True)
+        except InvalidToolArgumentsError:
+            return result({ERROR_KEY: INVALID_ARGS}, error=True)
+
+    return observe_call(
+        measurement, endpoint, {TID_KEY: tid, ARGS_KEY: args}, invoke, tid=tid
+    )
 
 
 def build_server(  # noqa: PLR0913 - explicit opt-in operator configuration
@@ -224,36 +287,29 @@ def build_server(  # noqa: PLR0913 - explicit opt-in operator configuration
         return observe_call(measurement, LIST_TOOLS_NAME, {QUERY_KEY: query}, invoke)
 
     def exec_tool(tid: str, args: Object) -> CallToolResult:
-        """Run a registered catalog tool by tid. Get its schema from list_tools."""
+        """Execute a catalog entry using the legacy mixed-access interface."""
+        return _dispatch(catalog, measurement, EXEC_TOOL_NAME, tid, args, None)
 
-        def invoke() -> CallToolResult:
-            try:
-                return result(catalog.execute(tid, args))
-            except (SymbolOperationError, RWError) as error:
-                return result({ERROR_KEY: str(error)}, error=True)
-            except RegistryError:
-                return result({ERROR_KEY: REGISTRY_UNAVAILABLE}, error=True)
-            except ToolUnavailableError:
-                return result({ERROR_KEY: UNKNOWN_TOOL}, error=True)
-            except InvalidToolArgumentsError:
-                return result({ERROR_KEY: INVALID_ARGS}, error=True)
+    def exec_read_tool(tid: str, args: Object) -> CallToolResult:
+        """Execute a closed-world read operation."""
+        return _dispatch(
+            catalog, measurement, READ_TOOL_NAME, tid, args, AccessMode.READ
+        )
 
-        return observe_call(
-            measurement, EXEC_TOOL_NAME, {TID_KEY: tid, ARGS_KEY: args}, invoke, tid=tid
+    def exec_write_tool(tid: str, args: Object) -> CallToolResult:
+        """Execute a closed-world write operation."""
+        return _dispatch(
+            catalog, measurement, WRITE_TOOL_NAME, tid, args, AccessMode.WRITE
         )
 
     server.add_tool(_catalog_tool(list_tools, read_only))
-    execution_annotations = (
-        read_only
-        if symbol_root is None and rw_root is None
-        else ToolAnnotations(
-            read_only_hint=False,
-            destructive_hint=True,
-            idempotent_hint=False,
-            open_world_hint=False,
-        )
+    server.add_tool(_catalog_tool(exec_read_tool, read_only))
+    server.add_tool(
+        _catalog_tool(exec_write_tool, _mutable_annotations(catalog, closed=True))
     )
-    server.add_tool(_catalog_tool(exec_tool, execution_annotations))
+    server.add_tool(
+        _catalog_tool(exec_tool, _mutable_annotations(catalog, closed=False))
+    )
     return server
 
 

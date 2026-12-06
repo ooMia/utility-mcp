@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from .client_helpers import (
+    call,
     connect,
     execute,
     listing,
@@ -34,16 +35,43 @@ async def test_independent_contracts_over_stdio(tmp_path: Path) -> None:
         },
     }
     async with connect(params) as client:
-        assert await tool_names(client) == ["exec_tool", "list_tools"]
+        assert await tool_names(client) == [
+            "exec_read_tool",
+            "exec_tool",
+            "exec_write_tool",
+            "list_tools",
+        ]
         names = {entry["tid"] for entry in await listing(client, query="read-write")}
         assert "fs.read.native.lines" in names
-        observed = await execute(
-            client, "native_read_lines", {"path": "sample.py", "start": 2, "end": 2}
-        )
-        receipt = await execute(
+        observed = await call(
             client,
-            "native_replace_lines",
-            {"read_ref": observed["read_ref"], "replacement": "    return x + 2"},
+            "exec_read_tool",
+            {
+                "tid": "fs.read.native.lines",
+                "args": {"path": "sample.py", "start": 2, "end": 2},
+            },
+        )
+        denied = await call(
+            client,
+            "exec_read_tool",
+            {
+                "tid": "native_replace_lines",
+                "args": {"read_ref": observed["read_ref"], "replacement": "pass"},
+            },
+            error=True,
+        )
+        assert denied == {"error": "access_denied"}
+        assert target.read_bytes() == original
+        receipt = await call(
+            client,
+            "exec_write_tool",
+            {
+                "tid": "native_replace_lines",
+                "args": {
+                    "read_ref": observed["read_ref"],
+                    "replacement": "    return x + 2",
+                },
+            },
         )
         assert receipt["verified"]
         assert target.read_bytes() == original.replace(b"+ 1", b"+ 2")

@@ -32,7 +32,7 @@ TOOLS_KEY = "tools"
 EXEC_TOOL_NAME = "exec_tool"
 TID_KEY = "tid"
 ARGS_KEY = "args"
-MCP_TOOL_NAMES = [EXEC_TOOL_NAME, LIST_TOOLS_NAME]
+MCP_TOOL_NAMES = ["exec_read_tool", EXEC_TOOL_NAME, "exec_write_tool", LIST_TOOLS_NAME]
 
 
 def set_enabled(registry: Path, *tids: str) -> None:

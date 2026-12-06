@@ -86,9 +86,10 @@ async def test_tool_surface(shared_client: ClientSession) -> None:
     assert set(execute_tool.input_schema[REQUIRED_KEY]) == {TID_KEY, ARGS_KEY}
     for tool in tools:
         assert tool.annotations is not None
-        assert tool.annotations.read_only_hint is True
-        assert tool.annotations.destructive_hint is False
-        assert tool.annotations.idempotent_hint is True
+        read_only = tool.name in {LIST_TOOLS_NAME, "exec_read_tool"}
+        assert tool.annotations.read_only_hint is read_only
+        assert tool.annotations.destructive_hint is (not read_only)
+        assert tool.annotations.idempotent_hint is read_only
         assert tool.annotations.open_world_hint is False
 
 
@@ -188,3 +189,22 @@ async def test_registry_failure_and_recovery(
     set_enabled(mutable_registry, BASE_TID)
     assert [entry[TID_KEY] for entry in await listing(mutable_client)] == [BASE_TID]
     assert await execute(mutable_client, BASE_TID, EXAMPLE) == {TEXT_KEY: HELLO_TEXT}
+
+
+async def test_disabled_write_and_read_only_mismatch(
+    shared_client: ClientSession,
+) -> None:
+    disabled = await call(
+        shared_client,
+        "exec_write_tool",
+        {TID_KEY: EXTRA_TID, ARGS_KEY: EXAMPLE},
+        error=True,
+    )
+    assert disabled == {"error": "unknown_tool"}
+    denied = await call(
+        shared_client,
+        "exec_read_tool",
+        {TID_KEY: BASE_TID, ARGS_KEY: EXAMPLE},
+        error=True,
+    )
+    assert denied == {"error": "access_denied"}
