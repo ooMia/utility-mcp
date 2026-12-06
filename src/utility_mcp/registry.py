@@ -3,6 +3,7 @@
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +32,43 @@ __all__ = [
 ]
 
 
+class AccessDeniedError(Exception):
+    """The endpoint does not permit this operation."""
+
+
+class AccessMode(StrEnum):
+    READ = "read"
+    WRITE = "write"
+
+
+class Effect(StrEnum):
+    READ = "read"
+    APPEND = "append"
+    ENSURE = "ensure"
+    MUTATE = "mutate"
+    RECONCILE = "reconcile"
+
+
+class World(StrEnum):
+    CLOSED = "closed"
+    OPEN = "open"
+
+
+@dataclass(frozen=True)
+class ToolBehavior:
+    effect: Effect
+    world: World = World.CLOSED
+
+    @property
+    def access(self) -> AccessMode:
+        """Derive authority from the registered effect."""
+        return AccessMode.READ if self.effect is Effect.READ else AccessMode.WRITE
+
+
+READ = ToolBehavior(Effect.READ)
+MUTATE = ToolBehavior(Effect.MUTATE)
+
+
 @dataclass(frozen=True)
 class Tool:
     """신뢰된 도구의 메타데이터와 실행 핸들러를 정의한다.
@@ -55,6 +93,8 @@ class Tool:
     example_args: Object
     run: Callable[..., Object]
 
+    behavior: ToolBehavior = MUTATE
+
     def manifest(self) -> Object:
         """도구 검색 결과에 포함할 메타데이터를 반환한다.
 
@@ -64,6 +104,9 @@ class Tool:
         """
         return {
             TID_KEY: self.tid,
+            "access": self.behavior.access.value,
+            "effect": self.behavior.effect.value,
+            "world": self.behavior.world.value,
             DESCRIPTION_KEY: self.description,
             LABELS_KEY: list(self.labels),
             INPUT_SCHEMA_KEY: self.input_schema,
@@ -119,6 +162,13 @@ class Catalog:
             tool.tid: Draft202012Validator(tool.input_schema) for tool in tools
         }
         for tool in tools:
+            behavior = tool.behavior
+            if not (
+                isinstance(behavior, ToolBehavior)
+                and isinstance(behavior.effect, Effect)
+                and isinstance(behavior.world, World)
+            ):
+                raise TypeError("Invalid tool behavior")
             Draft202012Validator.check_schema(tool.input_schema)
             self.validators[tool.tid].validate(tool.example_args)
 
@@ -172,11 +222,20 @@ class Catalog:
                 matches.append(tool.manifest())
         return matches
 
-    def execute(self, tid: str, args: Object) -> Object:
+    def execute(
+        self,
+        tid: str,
+        args: Object,
+        *,
+        access: AccessMode | None = None,
+        world: World | None = None,
+    ) -> Object:
         """활성화된 도구의 입력을 검증하고 실행한다.
 
         Args:
             tid (str): 실행할 도구의 tid.
+            access: Required endpoint access mode, when constrained.
+            world: Required endpoint world, when constrained.
             args (Object): 입력 스키마에 따라 검증할 실행 인자.
 
         Returns:
@@ -193,6 +252,11 @@ class Catalog:
         """
         if tid not in self.active_tids():
             raise ToolUnavailableError(tid)
+        behavior = self.tools[tid].behavior
+        if (access is not None and behavior.access is not access) or (
+            world is not None and behavior.world is not world
+        ):
+            raise AccessDeniedError(tid)
         validator = self.validators[tid]
         try:
             validator.validate(args)

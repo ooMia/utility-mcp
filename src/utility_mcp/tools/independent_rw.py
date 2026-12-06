@@ -15,7 +15,7 @@ from tempfile import TemporaryDirectory
 from time import perf_counter_ns
 from uuid import uuid4
 
-from utility_mcp.registry import Object, Tool
+from utility_mcp.registry import MUTATE, READ, Object, Tool
 from utility_mcp.tools.registration import entry
 from utility_mcp.tools.sg_python import binding_tools
 from utility_mcp.tools.workspace import RWError, Workspace, line_offsets
@@ -372,9 +372,10 @@ def independent_tools(
     string = {"type": "string"}
     integer = {"type": "integer", "minimum": 0}
     tools = [
-        entry("native_discover", native.discover, {}, [], {}),
+        entry("native_discover", READ, native.discover, {}, [], {}),
         entry(
             "native_read_lines",
+            READ,
             native.read_lines,
             {"path": string, "start": integer, "end": integer},
             ["path"],
@@ -382,6 +383,7 @@ def independent_tools(
         ),
         entry(
             "native_literal_search",
+            READ,
             native.literal_search,
             {"path": string, "text": string},
             ["path", "text"],
@@ -389,6 +391,7 @@ def independent_tools(
         ),
         entry(
             "native_replace_lines",
+            MUTATE,
             native.replace_lines,
             {"read_ref": string, "replacement": string},
             ["read_ref", "replacement"],
@@ -400,6 +403,7 @@ def independent_tools(
         tools += [
             entry(
                 "sg_outline",
+                READ,
                 cli.outline,
                 {"path": string, "language": string},
                 ["path"],
@@ -407,6 +411,7 @@ def independent_tools(
             ),
             entry(
                 "sg_query",
+                READ,
                 cli.query,
                 {
                     "path": string,
@@ -420,6 +425,7 @@ def independent_tools(
             ),
             entry(
                 "sg_scan",
+                READ,
                 cli.scan,
                 {
                     "path": string,
@@ -432,6 +438,7 @@ def independent_tools(
             ),
             entry(
                 "sg_replace_node",
+                MUTATE,
                 cli.replace_node,
                 {"node_ref": string, "replacement": string},
                 ["node_ref", "replacement"],
@@ -439,6 +446,7 @@ def independent_tools(
             ),
             entry(
                 "sg_apply_candidate",
+                MUTATE,
                 cli.apply_candidate,
                 {"candidate_ref": string},
                 ["candidate_ref"],
@@ -450,6 +458,7 @@ def independent_tools(
         tools += [
             entry(
                 "trail_build_scope",
+                MUTATE,
                 graph.build,
                 {
                     "paths": {
@@ -464,6 +473,7 @@ def independent_tools(
             ),
             entry(
                 "trail_related",
+                READ,
                 graph.related,
                 {"symbol_id": string, "direction": {"enum": ["in", "out"]}},
                 ["symbol_id"],
@@ -471,6 +481,7 @@ def independent_tools(
             ),
             entry(
                 "trail_inspect_span",
+                READ,
                 graph.inspect,
                 {"symbol_id": string, "start": integer, "end": integer},
                 ["symbol_id"],
@@ -478,6 +489,7 @@ def independent_tools(
             ),
             entry(
                 "trail_replace_span",
+                MUTATE,
                 graph.replace_span,
                 {"span_ref": string, "replacement": string},
                 ["span_ref", "replacement"],

@@ -3,7 +3,7 @@
 from importlib import import_module
 from uuid import uuid4
 
-from utility_mcp.registry import Object, Tool
+from utility_mcp.registry import MUTATE, READ, Object, Tool
 from utility_mcp.tools.registration import entry
 from utility_mcp.tools.workspace import RWError, Workspace
 
@@ -150,6 +150,7 @@ def binding_tools(workspace: Workspace) -> tuple[Tool, ...]:
     return (
         entry(
             "sgpy_query",
+            READ,
             binding.query,
             {
                 "path": string,
@@ -162,6 +163,7 @@ def binding_tools(workspace: Workspace) -> tuple[Tool, ...]:
         ),
         entry(
             "sgpy_inspect_node",
+            READ,
             binding.inspect_node,
             {
                 "node_ref": string,
@@ -174,6 +176,7 @@ def binding_tools(workspace: Workspace) -> tuple[Tool, ...]:
         ),
         entry(
             "sgpy_replace_nodes",
+            MUTATE,
             binding.replace_nodes,
             {"node_refs": strings, "replacements": strings},
             ["node_refs", "replacements"],

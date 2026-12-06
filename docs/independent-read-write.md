@@ -89,3 +89,7 @@ Results and reproduction commands are recorded per run. No small-fixture timing 
 - https://ast-grep.github.io/reference/cli/outline
 - https://ast-grep.github.io/advanced/custom-language.html
 - Installed CLI help and execution are the version-specific authority. Actual node/edge JSON, Unicode offsets, root/subtree commit behavior and overlap skip were executed locally.
+
+## Dispatch authority and reference lifetime
+
+The catalog validates the registered effect and world before serving requests. A constrained dispatch checks both before validating arguments or invoking the handler. A Trail rebuild replaces queryable graph state and requires write access. Filesystem observations may retain process-local references. Telemetry records calls asynchronously. Both are internal side effects of read operations. References belong to a provider instance and Trail span references expire on rebuild. Reference stores currently lack a general size bound. Production handlers run inline; threaded experiments must isolate or synchronize compound reference and graph operations. Workspace replacement serializes writes through one workspace instance. Independent processes and external writers do not share that lock.

@@ -12,7 +12,7 @@ from tempfile import NamedTemporaryFile
 from threading import Lock
 from uuid import uuid4
 
-from utility_mcp.registry import Object, Tool
+from utility_mcp.registry import MUTATE, READ, Object, Tool, ToolBehavior
 
 
 class SymbolOperationError(Exception):
@@ -205,26 +205,32 @@ class PythonSymbols:
     def tools(self) -> tuple[Tool, ...]:
         """Build the catalog entries bound to this workspace."""
         return (
-            _tool(self.search, {"path": "example.py", "name": "example"}),
+            _tool(self.search, READ, {"path": "example.py", "name": "example"}),
             _tool(
                 self.inspect,
+                READ,
                 {"path": "example.py", "symbol_id": "example"},
                 exclusive=True,
             ),
             _tool(
                 self.edit,
+                MUTATE,
                 {
                     "edit_ref": "example",
                     "replacement": "def example(): pass",
                     "request_id": "example",
                 },
             ),
-            _tool(self.inspect_change, {"receipt_id": "example"}),
+            _tool(self.inspect_change, READ, {"receipt_id": "example"}),
         )
 
 
 def _tool(
-    handler: Callable[..., Object], examples: dict[str, str], *, exclusive: bool = False
+    handler: Callable[..., Object],
+    behavior: ToolBehavior,
+    examples: dict[str, str],
+    *,
+    exclusive: bool = False,
 ) -> Tool:
     schema: Object = {
         "type": "object",
@@ -243,4 +249,5 @@ def _tool(
         input_schema=schema,
         example_args=examples,
         run=handler,
+        behavior=behavior,
     )

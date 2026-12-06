@@ -1,10 +1,15 @@
 """Construct explicitly registered provider tools."""
 
-from utility_mcp.registry import Object, Tool
+from utility_mcp.registry import Object, Tool, ToolBehavior
 
 
-def entry(
-    tid: str, handler: object, properties: Object, required: list[str], example: Object
+def entry(  # noqa: PLR0913, PLR0917 - explicit registration contract
+    tid: str,
+    behavior: ToolBehavior,
+    handler: object,
+    properties: Object,
+    required: list[str],
+    example: Object,
 ) -> Tool:
     """Build one independent catalog contract with an explicit input schema."""
     return Tool(
@@ -19,4 +24,5 @@ def entry(
         },
         example,
         handler,
+        behavior,
     )

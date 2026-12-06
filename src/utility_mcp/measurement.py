@@ -14,7 +14,7 @@ from threading import Lock, Thread
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
-from utility_mcp.registry import Object, Tool
+from utility_mcp.registry import READ, Object, Tool
 from utility_mcp.sqlite_utils import (
     BEGIN_SQL,
     SQLiteConfigurationError,
@@ -429,4 +429,5 @@ class Measurement:
             input_schema=deepcopy(QUERY_TOOL_INPUT_SCHEMA),
             example_args=QUERY_TOOL_EXAMPLE_ARGS.copy(),
             run=self.query_calls,
+            behavior=READ,
         )

@@ -1,9 +1,13 @@
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from jsonschema.exceptions import ValidationError
 
 from utility_mcp.registry import (
+    READ,
+    AccessDeniedError,
+    AccessMode,
     Catalog,
     InvalidToolArgumentsError,
     Object,
@@ -67,3 +71,22 @@ def test_handler_exception_is_preserved(
 
 def test_valid_arguments(tool: Tool) -> None:
     assert Catalog(None, (tool,)).execute(TID, ARGS) == ARGS
+
+
+def test_read_dispatch_rejects_unclassified_legacy_handler(tool: Tool) -> None:
+    with pytest.raises(AccessDeniedError):
+        Catalog(None, (tool,)).execute(tool.tid, ARGS, access=AccessMode.READ)
+
+
+def test_explicit_read_behavior(tool: Tool) -> None:
+    reader = replace(tool, behavior=READ)
+    catalog = Catalog(None, (reader,))
+    assert catalog.execute(tool.tid, ARGS, access=AccessMode.READ) == ARGS
+    with pytest.raises(AccessDeniedError):
+        catalog.execute(tool.tid, ARGS, access=AccessMode.WRITE)
+    assert reader.manifest()["access"] == "read"
+
+
+def test_invalid_behavior_rejected_at_registration(tool: Tool) -> None:
+    with pytest.raises(TypeError, match="Invalid tool behavior"):
+        Catalog(None, (replace(tool, behavior="read"),))

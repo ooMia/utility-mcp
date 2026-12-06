@@ -3,7 +3,7 @@
 from calendar import monthrange
 from datetime import date
 
-from utility_mcp.registry import Tool
+from utility_mcp.registry import READ, Tool
 
 WEEKDAYS = (
     "monday",
@@ -75,4 +75,5 @@ TOOL = Tool(
     input_schema=TOOL_INPUT_SCHEMA,
     example_args=TOOL_EXAMPLE_ARGS,
     run=nth_weekday_of_month,
+    behavior=READ,
 )
