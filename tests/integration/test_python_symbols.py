@@ -28,7 +28,12 @@ async def test_symbol_edit_over_production_stdio(tmp_path: Path) -> None:
     async with connect(params) as client:
         assert await tool_names(client) == ["exec_tool", "list_tools"]
         names = {entry["tid"] for entry in await listing(client, query="symbols")}
-        assert names == {"search", "inspect", "edit", "inspect_change"}
+        assert names == {
+            "fs.read.symbols.search",
+            "fs.read.symbols.inspect",
+            "fs.write.symbols.edit",
+            "fs.read.symbols.inspect_change",
+        }
 
         for path in ("../outside.py", "link.py"):
             assert await execute(

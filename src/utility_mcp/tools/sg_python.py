@@ -149,6 +149,7 @@ def binding_tools(workspace: Workspace) -> tuple[Tool, ...]:
     strings = {"type": "array", "items": string, "minItems": 1}
     return (
         entry(
+            "fs.read.sgpy.query",
             "sgpy_query",
             READ,
             binding.query,
@@ -162,6 +163,7 @@ def binding_tools(workspace: Workspace) -> tuple[Tool, ...]:
             {"path": "sample.py", "rule": {"kind": "function_definition"}},
         ),
         entry(
+            "fs.read.sgpy.inspect_node",
             "sgpy_inspect_node",
             READ,
             binding.inspect_node,
@@ -175,6 +177,7 @@ def binding_tools(workspace: Workspace) -> tuple[Tool, ...]:
             {"node_ref": "observed", "field": "body"},
         ),
         entry(
+            "fs.write.sgpy.replace_nodes",
             "sgpy_replace_nodes",
             MUTATE,
             binding.replace_nodes,

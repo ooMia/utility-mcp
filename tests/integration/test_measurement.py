@@ -17,8 +17,8 @@ from .client_helpers import (
 )
 
 pytestmark = [pytest.mark.integration, pytest.mark.anyio]
-TID = "calendar.nth_weekday_of_month"
-QUERY_TID = "measurement.query_calls"
+TID = "calendar.compute.nth_weekday_of_month"
+QUERY_TID = "measurement.read.calls"
 ARGS = {"year": 2026, "month": 12, "ordinal": 2, "weekday": "wednesday"}
 
 STATE_DIRECTORY = "utility-mcp"
@@ -68,7 +68,7 @@ INVALID_ARGS_RESPONSE_BYTES = b'{"error":"invalid_args"}'
 DATE_RESPONSE_BYTES = b'{"date":"2026-12-09"}'
 CALENDAR_REQUEST_BYTES = (
     b'{"args":{"month":12,"ordinal":2,"weekday":"wednesday","year":2026},'
-    b'"tid":"calendar.nth_weekday_of_month"}'
+    b'"tid":"calendar.compute.nth_weekday_of_month"}'
 )
 COUNT_UNPAIRED_CALLS_SQL = (
     "SELECT COUNT(*) FROM calls LEFT JOIN responses USING (call_id) "
@@ -104,6 +104,12 @@ async def test_measurement_always_on_and_paired(tmp_path: Path) -> None:
         }
         await wait_for_responses(db, 3)
         history = await execute(client, QUERY_TID, {NAME_KEY: TID})
+        legacy_history = await execute(
+            client,
+            "measurement.query_calls",
+            {NAME_KEY: "calendar.nth_weekday_of_month"},
+        )
+        assert legacy_history[CALLS_KEY] == history[CALLS_KEY]
         rows = history[CALLS_KEY]
         assert [row[OUTCOME_KEY] for row in rows] == [ERROR_OUTCOME, SUCCESS_OUTCOME]
         assert all(row[TID_KEY] == TID for row in rows)
@@ -122,8 +128,8 @@ async def test_measurement_always_on_and_paired(tmp_path: Path) -> None:
         assert connection.execute(
             COUNT_UNPAIRED_CALLS_SQL,
         ).fetchone() == (0,)
-        assert connection.execute(COUNT_CALLS_SQL).fetchone() == (4,)
-        assert connection.execute(COUNT_RESPONSES_SQL).fetchone() == (4,)
+        assert connection.execute(COUNT_CALLS_SQL).fetchone() == (5,)
+        assert connection.execute(COUNT_RESPONSES_SQL).fetchone() == (5,)
 
 
 @pytest.mark.parametrize(

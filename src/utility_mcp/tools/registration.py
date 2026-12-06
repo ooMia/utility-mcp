@@ -5,6 +5,7 @@ from utility_mcp.registry import Object, Tool, ToolBehavior
 
 def entry(  # noqa: PLR0913, PLR0917 - explicit registration contract
     tid: str,
+    alias: str,
     behavior: ToolBehavior,
     handler: object,
     properties: Object,
@@ -25,4 +26,5 @@ def entry(  # noqa: PLR0913, PLR0917 - explicit registration contract
         example,
         handler,
         behavior,
+        (alias,),
     )

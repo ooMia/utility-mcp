@@ -11,6 +11,7 @@ from utility_mcp.registry import (
     Catalog,
     InvalidToolArgumentsError,
     Object,
+    RegistryError,
     Tool,
     ToolUnavailableError,
 )
@@ -90,3 +91,16 @@ def test_explicit_read_behavior(tool: Tool) -> None:
 def test_invalid_behavior_rejected_at_registration(tool: Tool) -> None:
     with pytest.raises(TypeError, match="Invalid tool behavior"):
         Catalog(None, (replace(tool, behavior="read"),))
+
+
+def test_aliases_normalize_before_allowlist_duplicate_check(
+    tmp_path: Path, tool: Tool
+) -> None:
+    canonical = replace(tool, tid="canonical", aliases=("old",))
+    path = tmp_path / "enabled.json"
+    path.write_text('["old"]')
+    catalog = Catalog(path, (canonical,))
+    assert catalog.execute("canonical", ARGS) == catalog.execute("old", ARGS)
+    path.write_text('["old","canonical"]')
+    with pytest.raises(RegistryError):
+        catalog.active_tids()

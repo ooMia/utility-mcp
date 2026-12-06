@@ -36,7 +36,7 @@ async def test_independent_contracts_over_stdio(tmp_path: Path) -> None:
     async with connect(params) as client:
         assert await tool_names(client) == ["exec_tool", "list_tools"]
         names = {entry["tid"] for entry in await listing(client, query="read-write")}
-        assert "native_read_lines" in names
+        assert "fs.read.native.lines" in names
         observed = await execute(
             client, "native_read_lines", {"path": "sample.py", "start": 2, "end": 2}
         )
@@ -54,7 +54,7 @@ async def test_independent_contracts_over_stdio(tmp_path: Path) -> None:
             error=True,
         )
         assert rejected["error"] == "stale_observation"
-        if "sg_query" in names:
+        if "fs.read.ast_grep.query" in names:
             query = await execute(
                 client,
                 "sg_query",
@@ -65,7 +65,7 @@ async def test_independent_contracts_over_stdio(tmp_path: Path) -> None:
             )
             assert applied["verified"]
             assert target.read_bytes() == original.replace(b"+ 1", b"+ 3")
-        if "trail_build_scope" in names:
+        if "fs.index.trail.build_scope" in names:
             graph = await execute(client, "trail_build_scope", {"paths": ["sample.py"]})
             node = next(node for node in graph["nodes"] if node["name"] == "target")
             span = await execute(
@@ -82,7 +82,7 @@ async def test_independent_contracts_over_stdio(tmp_path: Path) -> None:
             assert applied["verified"]
             assert target.read_bytes() == original.replace(b"+ 1", b"+ 4")
 
-        if "sgpy_query" in names:
+        if "fs.read.sgpy.query" in names:
             found = await execute(
                 client,
                 "sgpy_query",

@@ -138,7 +138,7 @@ QUERY_CALLS_SQL = """
     ORDER BY c.rowid DESC LIMIT :limit
     """
 
-QUERY_TOOL_TID = "measurement.query_calls"
+QUERY_TOOL_TID = "measurement.read.calls"
 QUERY_TOOL_DESCRIPTION = "Query recorded MCP calls by current or historical tool name."
 QUERY_TOOL_LABELS = ("measurement", "observation")
 QUERY_TOOL_INPUT_SCHEMA = {
@@ -430,4 +430,5 @@ class Measurement:
             example_args=QUERY_TOOL_EXAMPLE_ARGS.copy(),
             run=self.query_calls,
             behavior=READ,
+            aliases=("measurement.query_calls",),
         )

@@ -243,7 +243,8 @@ def _tool(
     else:
         schema["required"] = list(examples)
     return Tool(
-        tid=handler.__name__,
+        tid=f"fs.{behavior.access.value}.symbols.{handler.__name__}",
+        aliases=(handler.__name__,),
         description=handler.__doc__ or "",
         labels=("python", "symbols"),
         input_schema=schema,

@@ -16,7 +16,7 @@ from .client_helpers import (
 )
 
 pytestmark = [pytest.mark.integration, pytest.mark.anyio]
-TID = "calendar.nth_weekday_of_month"
+TID = "calendar.compute.nth_weekday_of_month"
 EXAMPLE = {"year": 2026, "month": 12, "ordinal": 2, "weekday": "wednesday"}
 
 MODULE_SCOPE = "module"
@@ -35,7 +35,7 @@ EXPECTED_DATE = "2026-12-09"
 ERROR_KEY = "error"
 INVALID_ARGS_ERROR = "invalid_args"
 MISSING_ARGNAME = "missing"
-MEASUREMENT_TID = "measurement.query_calls"
+MEASUREMENT_TID = "measurement.read.calls"
 UNKNOWN_TOOL = "unknown_tool"
 
 EXPECTED_ORDINAL_SCHEMA = {

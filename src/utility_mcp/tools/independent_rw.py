@@ -372,8 +372,17 @@ def independent_tools(
     string = {"type": "string"}
     integer = {"type": "integer", "minimum": 0}
     tools = [
-        entry("native_discover", READ, native.discover, {}, [], {}),
         entry(
+            "fs.read.native.discover",
+            "native_discover",
+            READ,
+            native.discover,
+            {},
+            [],
+            {},
+        ),
+        entry(
+            "fs.read.native.lines",
             "native_read_lines",
             READ,
             native.read_lines,
@@ -382,6 +391,7 @@ def independent_tools(
             {"path": "sample.py"},
         ),
         entry(
+            "fs.read.native.literal_search",
             "native_literal_search",
             READ,
             native.literal_search,
@@ -390,6 +400,7 @@ def independent_tools(
             {"path": "sample.py", "text": "target"},
         ),
         entry(
+            "fs.write.native.replace_lines",
             "native_replace_lines",
             MUTATE,
             native.replace_lines,
@@ -402,6 +413,7 @@ def independent_tools(
         cli = AstGrepCLI(workspace, ast_grep)
         tools += [
             entry(
+                "fs.read.ast_grep.outline",
                 "sg_outline",
                 READ,
                 cli.outline,
@@ -410,6 +422,7 @@ def independent_tools(
                 {"path": "sample.py"},
             ),
             entry(
+                "fs.read.ast_grep.query",
                 "sg_query",
                 READ,
                 cli.query,
@@ -424,6 +437,7 @@ def independent_tools(
                 {"path": "sample.py", "pattern": "$A + $B"},
             ),
             entry(
+                "fs.read.ast_grep.scan",
                 "sg_scan",
                 READ,
                 cli.scan,
@@ -437,6 +451,7 @@ def independent_tools(
                 {"path": "sample.py", "rule": {"kind": "return_statement"}},
             ),
             entry(
+                "fs.write.ast_grep.replace_node",
                 "sg_replace_node",
                 MUTATE,
                 cli.replace_node,
@@ -445,6 +460,7 @@ def independent_tools(
                 {"node_ref": "observed", "replacement": "2"},
             ),
             entry(
+                "fs.write.ast_grep.apply_candidate",
                 "sg_apply_candidate",
                 MUTATE,
                 cli.apply_candidate,
@@ -457,6 +473,7 @@ def independent_tools(
         graph = TrailGraph(workspace, trail)
         tools += [
             entry(
+                "fs.index.trail.build_scope",
                 "trail_build_scope",
                 MUTATE,
                 graph.build,
@@ -472,6 +489,7 @@ def independent_tools(
                 {"paths": ["sample.py"]},
             ),
             entry(
+                "fs.read.trail.related",
                 "trail_related",
                 READ,
                 graph.related,
@@ -480,6 +498,7 @@ def independent_tools(
                 {"symbol_id": "sample.py#target"},
             ),
             entry(
+                "fs.read.trail.inspect_span",
                 "trail_inspect_span",
                 READ,
                 graph.inspect,
@@ -488,6 +507,7 @@ def independent_tools(
                 {"symbol_id": "sample.py#target"},
             ),
             entry(
+                "fs.write.trail.replace_span",
                 "trail_replace_span",
                 MUTATE,
                 graph.replace_span,

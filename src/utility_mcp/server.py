@@ -150,6 +150,23 @@ def _catalog_tool(
     return tool
 
 
+def _register_measurement_names(measurement: Measurement, catalog: Catalog) -> None:
+    measurement.register_names(
+        (
+            LIST_TOOLS_NAME,
+            EXEC_TOOL_NAME,
+            *(
+                tool.aliases[0] if tool.aliases else tool.tid
+                for tool in catalog.tools.values()
+            ),
+        )
+    )
+    for tool in catalog.tools.values():
+        if tool.aliases:
+            for name in (*tool.aliases[1:], tool.tid):
+                measurement.register_alias(tool.aliases[0], name)
+
+
 def build_server(  # noqa: PLR0913 - explicit opt-in operator configuration
     path: Path | None = None,
     tools: tuple[Tool, ...] = TOOLS,
@@ -186,7 +203,7 @@ def build_server(  # noqa: PLR0913 - explicit opt-in operator configuration
         tools, symbol_root=symbol_root, rw_root=rw_root, ast_grep=ast_grep, trail=trail
     )
     catalog = Catalog(path, (*providers, measurement.query_tool()))
-    measurement.register_names((LIST_TOOLS_NAME, EXEC_TOOL_NAME, *catalog.tools))
+    _register_measurement_names(measurement, catalog)
     server = FastMCP(SERVER_NAME)
     read_only = ToolAnnotations(
         read_only_hint=True,

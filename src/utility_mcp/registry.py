@@ -94,6 +94,7 @@ class Tool:
     run: Callable[..., Object]
 
     behavior: ToolBehavior = MUTATE
+    aliases: tuple[str, ...] = ()
 
     def manifest(self) -> Object:
         """도구 검색 결과에 포함할 메타데이터를 반환한다.
@@ -104,6 +105,7 @@ class Tool:
         """
         return {
             TID_KEY: self.tid,
+            "aliases": list(self.aliases),
             "access": self.behavior.access.value,
             "effect": self.behavior.effect.value,
             "world": self.behavior.world.value,
@@ -158,6 +160,12 @@ class Catalog:
         self.tools = {tool.tid: tool for tool in tools}
         if len(self.tools) != len(tools):
             raise ValueError(DUPLICATE_TID_MESSAGE)
+        self.names = {tid: tid for tid in self.tools}
+        for tool in tools:
+            for alias in tool.aliases:
+                if alias in self.names:
+                    raise ValueError(DUPLICATE_TID_MESSAGE)
+                self.names[alias] = tool.tid
         self.validators = {
             tool.tid: Draft202012Validator(tool.input_schema) for tool in tools
         }
@@ -190,9 +198,10 @@ class Catalog:
         except OSError, UnicodeError, ValueError, RecursionError:
             raise RegistryError from None
         if not isinstance(tids, list) or any(
-            not isinstance(tid, str) or tid not in self.tools for tid in tids
+            not isinstance(tid, str) or tid not in self.names for tid in tids
         ):
             raise RegistryError
+        tids = [self.names[tid] for tid in tids]
         if len(tids) != len(set(tids)):
             raise RegistryError
         return tuple(sorted(tids))
@@ -217,7 +226,8 @@ class Catalog:
         for tid in self.active_tids():
             tool = self.tools[tid]
             if not q or any(
-                q in field.casefold() for field in (tid, tool.description, *tool.labels)
+                q in field.casefold()
+                for field in (tid, *tool.aliases, tool.description, *tool.labels)
             ):
                 matches.append(tool.manifest())
         return matches
@@ -250,6 +260,7 @@ class Catalog:
             핸들러에서 발생한 예외는 별도로 처리하지 않고 호출자에게 전파한다.
 
         """
+        tid = self.names.get(tid, tid)
         if tid not in self.active_tids():
             raise ToolUnavailableError(tid)
         behavior = self.tools[tid].behavior

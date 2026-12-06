@@ -17,7 +17,7 @@ WEEKDAYS = (
 
 
 DATE_KEY = "date"
-TOOL_TID = "calendar.nth_weekday_of_month"
+TOOL_TID = "calendar.compute.nth_weekday_of_month"
 TOOL_DESCRIPTION = "Find the Nth occurrence of a weekday in a month."
 TOOL_LABELS = ("calendar", "date")
 TOOL_INPUT_SCHEMA = {
@@ -76,4 +76,5 @@ TOOL = Tool(
     example_args=TOOL_EXAMPLE_ARGS,
     run=nth_weekday_of_month,
     behavior=READ,
+    aliases=("calendar.nth_weekday_of_month",),
 )
