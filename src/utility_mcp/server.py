@@ -20,9 +20,7 @@ from utility_mcp.registry import (
     Tool,
     ToolUnavailableError,
 )
-from utility_mcp.tools import TOOLS
-from utility_mcp.tools.independent_rw import RWError, independent_tools
-from utility_mcp.tools.python_symbols import PythonSymbols, SymbolOperationError
+from utility_mcp.tools import TOOLS, RWError, SymbolOperationError, provider_tools
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -184,11 +182,10 @@ def build_server(  # noqa: PLR0913 - explicit opt-in operator configuration
 
     """
     measurement = measurement or Measurement.from_environment()
-    symbol_tools = PythonSymbols(symbol_root).tools() if symbol_root else ()
-    rw_tools = independent_tools(rw_root, ast_grep, trail) if rw_root else ()
-    catalog = Catalog(
-        path, (*tools, *symbol_tools, *rw_tools, measurement.query_tool())
+    providers = provider_tools(
+        tools, symbol_root=symbol_root, rw_root=rw_root, ast_grep=ast_grep, trail=trail
     )
+    catalog = Catalog(path, (*providers, measurement.query_tool()))
     measurement.register_names((LIST_TOOLS_NAME, EXEC_TOOL_NAME, *catalog.tools))
     server = FastMCP(SERVER_NAME)
     read_only = ToolAnnotations(
