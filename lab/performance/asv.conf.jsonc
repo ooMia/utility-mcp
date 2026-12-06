@@ -1,0 +1,43 @@
+{
+    "$schema": "https://raw.githubusercontent.com/airspeed-velocity/asv/main/asv.conf.schema.json",
+    "version": 1,
+    "project": "utility-mcp",
+    "repo": "../..",
+    "branches": [
+        "main"
+    ],
+    "environment_type": "uv",
+    "pythons": [
+        "3.15t"
+    ],
+    "build_command": [
+        "python -m pip wheel --no-deps --wheel-dir {build_cache_dir} {build_dir}"
+    ],
+    "install_command": [
+        "in-dir={env_dir} python -m pip install --no-deps --force-reinstall {wheel_file}",
+        "in-dir={env_dir} python -m pip check"
+    ],
+    "uninstall_command": [
+        "in-dir={env_dir} python -m pip uninstall -y {project}"
+    ],
+    "benchmark_dir": "benchmarks",
+    "env_dir": ".asv/env",
+    "results_dir": ".asv/results",
+    "html_dir": ".asv/html",
+    "matrix": {
+        "req": {
+            "fastmcp": [
+                "4.2.7"
+            ],
+            "pytest": [
+                "9.1.1"
+            ],
+            "pytest-xdist": [
+                "3.8.0"
+            ]
+        }
+    },
+    "install_timeout": 120,
+    "default_benchmark_timeout": 300,
+    "build_cache_size": 5
+}
