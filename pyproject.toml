@@ -17,6 +17,7 @@ dev = [
     "ruff>=0.17.6,<0.18",
 ]
 benchmark = ["asv>=0.6.6,<0.7"]
+git-experimental = ["dulwich==1.2.22"]
 
 [project.scripts]
 utility-mcp = "utility_mcp.server:main"

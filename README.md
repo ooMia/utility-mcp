@@ -98,3 +98,11 @@ ASV 실행 방법 및 결과 관리 정책은 [벤치마크 실행 안내](lab/p
 
 `UTILITY_MCP_GIT_ROOT=/absolute/checkout uv run --locked utility-mcp`로 활성화한다.
 [Git 사용법과 결정·제한](docs/reference/git-operations.md)을 참고한다.
+
+### Git backend comparison
+
+The measured library selection retains pygit21.21.0 for the product and the existing
+git.*.pygit2 catalog IDs. Optional experiments: uv sync --locked --group benchmark
+--group git-experimental. Dulwich is not a runtime fallback.
+See [selection evidence](lab/performance/git-backend-selection-2026-12-07/README.md)
+and [Git contract](docs/reference/git-operations.md).

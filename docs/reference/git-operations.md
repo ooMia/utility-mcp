@@ -1,4 +1,4 @@
-# pygit2 Git operations MVP
+# pygit2 Git operations
 
 ## Enable and use
 
@@ -159,3 +159,39 @@ completed equivalent fixture tasks, not equal internal instructions or a claim
 of equal authority guarantees. Real transport is tested separately, not timed
 as an ASV stdio benchmark. Extend workload IDs/contracts deliberately; do not
 compare across changed fixture or timing definitions as a regression.
+
+## Backend selection and scoped queries (2026-12-07)
+
+The user-approved comparison selected pygit2 1.21.0 rather than a predetermined
+Dulwich migration. Canonical TIDs remain git.*.pygit2; no aliases or Measurement
+identity migration was necessary. Dulwich1.2.22 is only in the optional
+git-experimental dependency group and laboratory code, with no product selector
+or automatic fallback. See the new Git backend selection performance report.
+
+Diff now preflights selected scope, enumerates status metadata, and materializes
+only returned file patches plus at most one budget lookahead. Inspection resolves
+one file; stage resolves each unique selected file once under the index lock.
+Patch buffers retain their owner bytes through native hunk use. Scoped HEAD-side
+deletion budgets remain enforced. Input fingerprinting reads scoped changed-file
+bytes twice for consistency, but never makes a second content diff. This is
+stateless cursor regeneration, not a retained patch cache.
+
+Diff page byte accounting uses additive singleton envelope costs with one final
+actual complete-envelope check; status uses bounded prefix search. Limits remain
+32768 complete UTF-8 bytes,100 rows/refs,8MiB input/index and64MiB scoped diff input.
+Cursor input changes can conservatively invalidate a page even if its projected
+metadata would be unchanged. References explicitly bind backend pygit2/protocol2;
+all references require reacquisition after restart or changed implementation.
+
+core.filemode=false is honored for content changes on executable host files.
+Configured filters/attributes remain nonstageable; no external filter command is
+executed by these read paths. Unknown mandatory/split index extensions are refused
+as unsupported_index_format. Optional extensions may be rewritten while entries
+remain equivalent; no byte-identical post-stage index serialization claim.
+A fresh unborn repository without index returns unsupported_unborn_index.
+Selected working bytes are captured from the validated patch and checked before
+publication, preventing a mid-resolution external edit from becoming a new baseline.
+
+No main/remote/operational Measurement DB migration accompanies this backend choice.
+Rollback uses the prior reviewed artifact/environment with fresh refs, never
+rewinds a user checkout's HEAD/index and never enables an automatic backend fallback.

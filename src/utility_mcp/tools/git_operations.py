@@ -5,7 +5,7 @@ by resolved index path. External Git writers are cooperatively excluded during
 stage by index.lock, not by an asserted filesystem compare-and-swap.
 """
 
-# ruff: noqa: D102, PLR2004, C901, PLR0912, PLR0915, PLR0911, PLR0913, PLR0917, TRY301, FBT001, FBT002
+# ruff: noqa: D102, PLR2004, C901, PLR0912, PLR0915, PLR0911, PLR0913, PLR0917, TRY301, TRY300, FBT001, FBT002
 # Guard-heavy byte transaction and positional catalog handlers are deliberate.
 import base64
 import hashlib
@@ -13,12 +13,13 @@ import hmac
 import json
 import os
 import time
+from dataclasses import dataclass
 from pathlib import Path
 from threading import RLock
 from uuid import uuid4
 
 import pygit2
-from pygit2.enums import DeltaStatus, FileMode, FileStatus
+from pygit2.enums import FileMode, FileStatus
 
 from utility_mcp.mcp_adapter import result as envelope
 from utility_mcp.registry import MUTATE, READ, Object, Tool
@@ -40,6 +41,30 @@ def encoded(value: object) -> bytes:
 def digest(data: bytes) -> str:
     """Hash raw bytes without text conversion."""
     return hashlib.sha256(data).hexdigest()
+
+
+@dataclass
+class ScopedPatch:
+    """Own native buffer lifetimes and keep unsupported entries content-free."""
+
+    path: str
+    change: str
+    reason: str | None
+    native: object
+    old: bytes
+    new: bytes
+
+    @property
+    def data(self) -> bytes:
+        return (
+            self.native.data
+            if self.native is not None
+            else encoded([self.path, self.change, self.reason])
+        )
+
+    @property
+    def hunks(self) -> list:
+        return self.native.hunks if self.native is not None else []
 
 
 class GitTool(Tool):
@@ -80,6 +105,10 @@ class GitOperations:
             or Path(repo.workdir).resolve() != self.root
         ):
             raise RWError("checkout_changed")
+        try:
+            repo.index.read()
+        except pygit2.GitError:
+            raise RWError("unsupported_index_format") from None
         return repo
 
     def _path(self, path: str) -> Path:
@@ -116,6 +145,8 @@ class GitOperations:
         )
 
     def _state(self, repo: pygit2.Repository) -> list[str]:
+        if not self.index_path.exists():
+            raise RWError("unsupported_unborn_index")
         if self.index_path.stat().st_size > MAX_INPUT:
             raise RWError("index_too_large")
         return [
@@ -125,7 +156,12 @@ class GitOperations:
         ]
 
     def _sign(self, data: Object) -> str:
-        data = {**data, "expires": time.time() + self.ttl}
+        data = {
+            **data,
+            "backend": "pygit2",
+            "protocol": 2,
+            "expires": int(time.time() + self.ttl),
+        }
         body = base64.urlsafe_b64encode(encoded(data)).decode()
         return body + "." + hmac.new(self.key, body.encode(), "sha256").hexdigest()
 
@@ -141,6 +177,8 @@ class GitOperations:
             data = json.loads(base64.urlsafe_b64decode(body))
         except ValueError, TypeError:
             raise RWError("invalid_ref_or_restart") from None
+        if data.get("backend") != "pygit2" or data.get("protocol") != 2:
+            raise RWError("invalid_backend_ref")
         if data["expires"] < time.time():
             raise RWError("expired_ref")
         if data["kind"] != kind:
@@ -151,12 +189,15 @@ class GitOperations:
             )
         return data
 
-    def _bounded(self, result: Object) -> Object:
-        # Include the actual MCP result envelope, including duplicated text content.
-        size = len(
+    @staticmethod
+    def _size(result: Object) -> int:
+        return len(
             envelope(result).model_dump_json(by_alias=True, exclude_none=True).encode()
         )
-        if size > self.budget:
+
+    def _bounded(self, result: Object) -> Object:
+        # Include the actual MCP result envelope, including duplicated text content.
+        if self._size(result) > self.budget:
             raise RWError("oversize_response")
         return result
 
@@ -175,39 +216,11 @@ class GitOperations:
             if c["snapshot"] != fingerprint or c["scope"] != scope:
                 raise RWError("stale_cursor")
             offset = c["offset"]
-        selected = []
-        for row in rows[offset : offset + limit]:
-            candidate = [*selected, row]
-            end = offset + len(candidate)
-            token = (
-                self._sign(
-                    {
-                        "kind": "cursor",
-                        "snapshot": fingerprint,
-                        "scope": scope,
-                        "offset": end,
-                    }
-                )
-                if end < len(rows)
-                else None
-            )
-            try:
-                self._bounded(
-                    {
-                        key: candidate,
-                        "complete": end == len(rows),
-                        "continuation": token,
-                    }
-                )
-            except RWError:
-                if not selected:
-                    raise
-                break
-            selected = candidate
-        end = offset + len(selected)
-        return self._bounded(
-            {
-                key: selected,
+
+        def response(count: int) -> Object:
+            end = offset + count
+            return {
+                key: rows[offset:end],
                 "complete": end == len(rows),
                 "continuation": self._sign(
                     {
@@ -220,7 +233,24 @@ class GitOperations:
                 if end < len(rows)
                 else None,
             }
-        )
+
+        available = min(limit, len(rows) - offset)
+        if not available:
+            return self._bounded(response(0))
+        self._bounded(response(1))
+        low, high = 1, available
+        while low < high:
+            middle = (low + high + 1) // 2
+            try:
+                # Ref expiry representation has fixed length; final serialization
+                # is still checked rather than trusting an estimated byte count.
+                self._bounded(response(middle))
+                low = middle
+            except RWError as error:
+                if str(error) != "oversize_response":
+                    raise
+                high = middle - 1
+        return self._bounded(response(low))
 
     def status(
         self,
@@ -297,85 +327,162 @@ class GitOperations:
             for e in repo.config
         )
 
-    def _supported(
-        self, repo: pygit2.Repository, patch: pygit2.Patch, staged: bool
-    ) -> str | None:
-        d = patch.delta
-        if staged or d.status != DeltaStatus.MODIFIED or d.is_binary or not patch.hunks:
-            return "unsupported_change"
-        if d.old_file.mode != d.new_file.mode or d.old_file.mode != FileMode.BLOB:
-            return "unsupported_mode"
-        path = d.new_file.path
+    def _head_entry(self, repo: pygit2.Repository, path: str) -> tuple:
+        if repo.head_is_unborn:
+            return None, 0
         try:
-            f = self._path(path)
-        except RWError:
-            return "unsupported_path"
-        if not f.is_file() or f.stat().st_size > MAX_INPUT:
-            return "unsupported_file"
-        if repo.index.conflicts is not None:
-            return "unmerged_index"
-        if self._attributes(repo, path):
-            return "unsupported_attributes_or_filter"
-        data = f.read_bytes()
-        old = repo[repo.index[path].id].data
-        if len(old) > MAX_INPUT or b"\0" in old or b"\0" in data:
-            return "unsupported_binary"
-        return None
+            entry = repo.head.peel(pygit2.Commit).tree[path]
+            return entry.id, entry.filemode
+        except KeyError:
+            return None, 0
 
-    def _preflight(self, repo: pygit2.Repository, staged: bool) -> None:
-        sizes: dict[str, list[int]] = {}
-        total = 0
+    def _entry(self, repo: pygit2.Repository, path: str) -> tuple:
+        try:
+            entry = repo.index[path]
+            return entry.id, entry.mode
+        except KeyError:
+            return None, 0
+
+    def _paths(self, repo: pygit2.Repository, staged: bool, scope: tuple) -> list:
         if len(repo.index) > MAX_TRACKED_FILES:
             raise RWError("input_budget_exceeded")
-        for entry in repo.index:
-            # Gitlink OIDs belong to another ODB; never dereference them here.
-            if entry.mode == FileMode.COMMIT:
-                continue
-            target = self.root / entry.path
-            size = target.lstat().st_size if target.exists() and not staged else 0
-            obj = repo[entry.id]
-            old_size = obj.size if isinstance(obj, pygit2.Blob) else 0
-            sizes[entry.path] = [old_size, size]
-            total += old_size + size
-            if max(old_size, size) > MAX_INPUT or total > MAX_DIFF_BYTES:
-                raise RWError("input_budget_exceeded")
+        flags = (
+            31
+            if staged
+            else (
+                FileStatus.WT_MODIFIED
+                | FileStatus.WT_DELETED
+                | FileStatus.WT_TYPECHANGE
+                | FileStatus.WT_RENAMED
+                | FileStatus.CONFLICTED
+            )
+        )
+        return [
+            path
+            for path, value in sorted(repo.status().items())
+            if value & flags and self._matches(path, scope)
+        ]
+
+    def _preflight(
+        self, repo: pygit2.Repository, staged: bool, scope: tuple = ()
+    ) -> None:
+        if len(repo.index) > MAX_TRACKED_FILES:
+            raise RWError("input_budget_exceeded")
+        total = 0
+        paths = [e.path for e in repo.index if self._matches(e.path, scope)]
         if staged and not repo.head_is_unborn:
 
             def visit(tree: pygit2.Tree, prefix: str = "") -> None:
-                nonlocal total
                 for entry in tree:
                     path = prefix + entry.name
-                    if entry.filemode == FileMode.COMMIT:
-                        continue
-                    obj = repo[entry.id]
-                    if isinstance(obj, pygit2.Tree):
-                        visit(obj, path + "/")
-                    elif isinstance(obj, pygit2.Blob):
-                        sizes.setdefault(path, [0, 0])[1] = obj.size
-                        total += obj.size
-                        if (
-                            len(sizes) > MAX_TRACKED_FILES
-                            or obj.size > MAX_INPUT
-                            or sum(sum(pair) for pair in sizes.values())
-                            > MAX_DIFF_BYTES
+                    if entry.filemode == FileMode.TREE:
+                        if not scope or any(
+                            self._matches(path, (p,)) or self._matches(p, (path,))
+                            for p in scope
                         ):
-                            raise RWError("input_budget_exceeded")
+                            visit(repo[entry.id], path + "/")
+                    elif self._matches(path, scope):
+                        paths.append(path)
 
             visit(repo.head.peel(pygit2.Commit).tree)
-        if (
-            len(sizes) > MAX_TRACKED_FILES
-            or any(max(pair) > MAX_INPUT for pair in sizes.values())
-            or total > MAX_DIFF_BYTES
-        ):
+        paths = sorted(set(paths))
+        if len(paths) > MAX_TRACKED_FILES:
             raise RWError("input_budget_exceeded")
+        for path in paths:
+            oid, mode = self._entry(repo, path)
+            old = repo[oid].size if oid and mode != FileMode.COMMIT else 0
+            if staged:
+                oid, mode = self._head_entry(repo, path)
+                new = repo[oid].size if oid and mode != FileMode.COMMIT else 0
+            else:
+                target = self.root / path
+                # Do not follow a selected symlink or an ancestor symlink.
+                try:
+                    target = self._path(path)
+                    new = target.lstat().st_size if target.exists() else 0
+                except RWError:
+                    new = 0
+            total += old + new
+            if max(old, new) > MAX_INPUT or total > MAX_DIFF_BYTES:
+                raise RWError("input_budget_exceeded")
 
-    def _diff(self, repo: pygit2.Repository, staged: bool) -> pygit2.Diff:
-        self._preflight(repo, staged)
+    def _file_patch(
+        self, repo: pygit2.Repository, path: str, staged: bool
+    ) -> ScopedPatch:
+        index_oid, index_mode = self._entry(repo, path)
         if staged:
-            if repo.head_is_unborn:
-                raise RWError("unsupported_unborn_head")
-            return repo.diff("HEAD", cached=True, context_lines=3, interhunk_lines=0)
-        return repo.diff(context_lines=3, interhunk_lines=0)
+            old_oid, old_mode = self._head_entry(repo, path)
+            new_oid, new_mode = index_oid, index_mode
+        else:
+            old_oid, old_mode = index_oid, index_mode
+            new_oid, new_mode = None, index_mode
+        change = "M"
+        reason = "unsupported_change" if staged else None
+        if not old_oid:
+            change, reason = "A", "unsupported_change"
+        if FileMode.COMMIT in (old_mode, index_mode):
+            return ScopedPatch(path, "M", "unsupported_mode", None, b"", b"")
+        try:
+            target = self._path(path)
+        except RWError:
+            return ScopedPatch(path, "T", "unsupported_path", None, b"", b"")
+        if not staged:
+            if not target.exists():
+                new_mode, change, reason = 0, "D", "unsupported_change"
+            elif not target.is_file():
+                return ScopedPatch(path, "T", "unsupported_file", None, b"", b"")
+            else:
+                new_mode = (
+                    FileMode.BLOB_EXECUTABLE
+                    if target.stat().st_mode & 0o111
+                    else FileMode.BLOB
+                )
+                if not repo.config.get_bool("core.filemode"):
+                    new_mode = index_mode
+        if old_mode not in (0, FileMode.BLOB) or new_mode not in (0, FileMode.BLOB):
+            return ScopedPatch(path, change, "unsupported_mode", None, b"", b"")
+        if repo.index.conflicts is not None:
+            return ScopedPatch(path, "U", "unmerged_index", None, b"", b"")
+        # Configuration is screened BEFORE any native diff or filter conversion.
+        if self._attributes(repo, path):
+            return ScopedPatch(
+                path, change, "unsupported_attributes_or_filter", None, b"", b""
+            )
+        old = repo[old_oid].data if old_oid else b""
+        if staged:
+            new = repo[new_oid].data if new_oid else b""
+            if not new_oid:
+                change = "D"
+        else:
+            new = target.read_bytes() if new_mode else b""
+        if b"\0" in old or b"\0" in new:
+            return ScopedPatch(path, change, "unsupported_binary", None, old, new)
+        native = pygit2.Patch.create_from(
+            old if old_oid else None,
+            new if new_mode else None,
+            path,
+            path,
+            context_lines=3,
+            interhunk_lines=0,
+        )
+        return ScopedPatch(path, change, reason, native, old, new)
+
+    def _snapshot(
+        self, _repo: pygit2.Repository, paths: list[str], staged: bool, state: list
+    ) -> str:
+        # Index digest and HEAD bind old/staged bytes; hash selected working
+        # inputs rather than creating another entire diff for pagination.
+        inputs = []
+        if not staged:
+            for path in paths:
+                try:
+                    target = self._path(path)
+                    data = target.read_bytes() if target.is_file() else b""
+                    mode = target.lstat().st_mode if target.exists() else 0
+                    inputs.append((path, mode, digest(data)))
+                except RWError:
+                    inputs.append((path, "unsupported_path"))
+        return digest(encoded([state, paths, inputs, staged, "pygit2-buffer-v2"]))
 
     def diff(
         self,
@@ -388,93 +495,118 @@ class GitOperations:
             repo = self._repo()
             state = self._state(repo)
             scope = self._scope(paths)
+            self._preflight(repo, staged, scope)
+            if staged and repo.head_is_unborn:
+                raise RWError("unsupported_unborn_head")
+            candidates = self._paths(repo, staged, scope)
+            fingerprint = self._snapshot(repo, candidates, staged, state)
+            page_scope = ["diff", staged, *scope]
+            offset = 0
+            if cursor:
+                token = self._open(cursor, "cursor")
+                if token["snapshot"] != fingerprint or token["scope"] != page_scope:
+                    raise RWError("stale_cursor")
+                offset = token["offset"]
+            # Page contents are created lazily. Complete-file budget probes stop
+            # at one lookahead, never materializing all files for each page.
             rows = []
-            for patch in self._diff(repo, staged):
-                path = patch.delta.new_file.path
-                if not self._matches(path, scope):
-                    continue
-                # Symlink changes are reported, never read through the link.
-                reason = self._supported(repo, patch, staged)
-                work = (
-                    digest((self.root / path).read_bytes()) if reason is None else None
-                )
-                patch_hash = digest(patch.data)
+            # Cursor expiry is integer seconds, hence fixed serialized width.
+            # Empty/singleton envelopes determine additive row cost exactly;
+            # list separators cost three bytes across text+structured copies.
+            probe_token = self._sign(
+                {
+                    "kind": "cursor",
+                    "snapshot": fingerprint,
+                    "scope": page_scope,
+                    "offset": len(candidates),
+                }
+            )
+            empty = {"files": [], "complete": False, "continuation": probe_token}
+            empty_size = self._size(empty)
+            size = empty_size
+            for path in candidates[offset : offset + limit]:
+                patch = self._file_patch(repo, path, staged)
+                work = digest(patch.new) if patch.reason is None else None
                 hs = []
                 for n, h in enumerate(patch.hunks):
-                    token = self._sign(
-                        {
-                            "kind": "hunk",
-                            "state": state,
-                            "path": path,
-                            "work": work,
-                            "patch": patch_hash,
-                            "hunk": n,
-                            "staged": staged,
-                        }
-                    )
                     hs.append(
                         {
                             "old_start": h.old_start,
                             "old_lines": h.old_lines,
                             "new_start": h.new_start,
                             "new_lines": h.new_lines,
-                            "ref": token,
+                            "ref": self._sign(
+                                {
+                                    "kind": "hunk",
+                                    "state": state,
+                                    "path": path,
+                                    "work": work,
+                                    "patch": digest(patch.data),
+                                    "hunk": n,
+                                    "staged": staged,
+                                }
+                            ),
                         }
                     )
-                rows.append(
+                row = {
+                    "path": path,
+                    "change": patch.change,
+                    "stageable": patch.reason is None,
+                    "reason": patch.reason,
+                    "hunks": hs,
+                }
+                single = {**empty, "files": [row]}
+                row_size = self._size(single) - empty_size
+                candidate_size = size + row_size + (3 if rows else 0)
+                # Conservative cursor allowance even for the complete last page.
+                if candidate_size > self.budget:
+                    if not rows:
+                        self._bounded(single)
+                    break
+                rows.append(row)
+                size = candidate_size
+            end = offset + len(rows)
+            result = {
+                "files": rows,
+                "complete": end == len(candidates),
+                "continuation": self._sign(
                     {
-                        "path": path,
-                        "change": patch.delta.status_char(),
-                        "stageable": reason is None,
-                        "reason": reason,
-                        "hunks": hs,
+                        "kind": "cursor",
+                        "snapshot": fingerprint,
+                        "scope": page_scope,
+                        "offset": end,
                     }
                 )
-            if self._state(repo) != state:
+                if end < len(candidates)
+                else None,
+            }
+            if (
+                self._state(repo) != state
+                or self._snapshot(repo, candidates, staged, state) != fingerprint
+            ):
                 raise RWError("stale_observation")
-            # Expiry-bearing refs are excluded from the snapshot fingerprint.
-            shape = [
-                {
-                    **f,
-                    "hunks": [
-                        {k: v for k, v in h.items() if k != "ref"} for h in f["hunks"]
-                    ],
-                }
-                for f in rows
-            ]
-            fingerprint = digest(
-                encoded(
-                    [
-                        state,
-                        shape,
-                        [
-                            (p.delta.new_file.path, digest(p.data))
-                            for p in self._diff(repo, staged)
-                        ],
-                    ]
-                )
-            )
-            return self._page(
-                rows, "files", fingerprint, ["diff", staged, *scope], limit, cursor
-            )
+            return self._bounded(result)
 
     def _resolve(
-        self, repo: pygit2.Repository, data: Object
-    ) -> tuple[pygit2.Patch, pygit2.DiffHunk]:
+        self, repo: pygit2.Repository, data: Object, cache: dict | None = None
+    ) -> tuple[ScopedPatch, pygit2.DiffHunk]:
         if self._state(repo) != data["state"]:
             raise RWError("stale_ref")
         self._path(data["path"])
-        for patch in self._diff(repo, data["staged"]):
-            if patch.delta.new_file.path == data["path"]:
-                if digest(patch.data) != data["patch"]:
-                    raise RWError("stale_ref")
-                if (
-                    data["work"] is not None
-                    and digest(self._path(data["path"]).read_bytes()) != data["work"]
-                ):
-                    raise RWError("stale_ref")
-                return patch, patch.hunks[data["hunk"]]
-        raise RWError("stale_ref")
+        cache = {} if cache is None else cache
+        key = (data["path"], data["staged"])
+        if key not in cache:
+            self._preflight(repo, data["staged"], (data["path"],))
+            cache[key] = self._file_patch(repo, data["path"], data["staged"])
+        patch = cache[key]
+        if digest(patch.data) != data["patch"] or (
+            data["work"] is not None and digest(patch.new) != data["work"]
+        ):
+            raise RWError("stale_ref")
+        try:
+            return patch, patch.hunks[data["hunk"]]
+        except IndexError:
+            raise RWError("stale_ref") from None
 
     def inspect_hunk(self, ref: str) -> Object:
         with self.lock:
@@ -537,7 +669,9 @@ class GitOperations:
             repo = self._repo()
             # Validate before obtaining any write handle.
             for d in observations:
-                self._resolve(repo, d)
+                if self._state(repo) != d["state"]:
+                    raise RWError("stale_ref")
+                self._path(d["path"])
             lock_path = self.index_path.with_name("index.lock")
             try:
                 fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
@@ -549,13 +683,23 @@ class GitOperations:
                 state = self._state(repo)
                 grouped = {}
                 working = {}
+                cache = {}
                 for d in observations:
-                    patch, h = self._resolve(repo, d)
-                    reason = self._supported(repo, patch, d["staged"])
+                    patch, h = self._resolve(repo, d, cache)
+                    reason = patch.reason
                     if reason:
                         raise RWError(reason)
                     grouped.setdefault(d["path"], []).append(h)
-                    working[d["path"]] = self._path(d["path"]).read_bytes()
+                    working[d["path"]] = patch.new
+                self._bounded(
+                    {
+                        "outcome": "applied",
+                        "paths": sorted(grouped),
+                        "index_verified": True,
+                        "working_tree_unchanged": True,
+                        "head_unchanged": True,
+                    }
+                )
                 temporary.write_bytes(self.index_path.read_bytes())
                 index = pygit2.Index(str(temporary))
                 before = {e.path: (str(e.id), e.mode) for e in index}

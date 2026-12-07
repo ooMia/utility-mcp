@@ -1,0 +1,3667 @@
+{
+  "workload": "git-library-selection-v1",
+  "fixture": "git-text-v1",
+  "seed": 20261207,
+  "source_digest": "9b451700afca79fc6722deb6e67709a4d7d2143c92f14aee165531795cafe2ad",
+  "harness_sha256": "51bf54b1a05c1dbca2e102740b599554752635f8c7fc6ccfceeaa87f830b3649",
+  "python": "3.15.2 free-threading build (main, Nov 11 2026, 00:19:22) [Clang 23.1.3 ]",
+  "gil_enabled": false,
+  "Py_GIL_DISABLED": 1,
+  "dulwich": "1.2.22",
+  "extensions": {},
+  "pygit2": "1.21.0",
+  "libgit2": "1.9.7",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "peak_rss_kib": 130512,
+  "timing_boundary": "library primitives; stage includes reset+private index+fsync publish; CLI oracle excluded",
+  "results": [
+    {
+      "backend": "pygit2",
+      "changed": 1,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "status",
+      "samples_ns": [
+        518694,
+        600907,
+        491048,
+        565214,
+        481306
+      ],
+      "median_ns": 518694,
+      "min_ns": 481306,
+      "max_ns": 600907,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 1,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "metadata",
+      "samples_ns": [
+        686298,
+        570581,
+        569883,
+        557047,
+        564155
+      ],
+      "median_ns": 569883,
+      "min_ns": 557047,
+      "max_ns": 686298,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 1,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "inspect",
+      "samples_ns": [
+        610296,
+        635074,
+        595288,
+        545160,
+        590528
+      ],
+      "median_ns": 595288,
+      "min_ns": 545160,
+      "max_ns": 635074,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 1,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "stage_reset",
+      "samples_ns": [
+        1482286,
+        1561676,
+        1319499,
+        1599546,
+        1323421
+      ],
+      "median_ns": 1482286,
+      "min_ns": 1319499,
+      "max_ns": 1599546,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 1,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "status",
+      "samples_ns": [
+        3862453,
+        3947755,
+        3874742,
+        3837320,
+        3948238
+      ],
+      "median_ns": 3874742,
+      "min_ns": 3837320,
+      "max_ns": 3948238,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 1,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "metadata",
+      "samples_ns": [
+        1824637,
+        1690290,
+        1791000,
+        1732468,
+        1866271
+      ],
+      "median_ns": 1791000,
+      "min_ns": 1690290,
+      "max_ns": 1866271,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 1,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "inspect",
+      "samples_ns": [
+        1835339,
+        1818923,
+        1755514,
+        1951367,
+        1789434
+      ],
+      "median_ns": 1818923,
+      "min_ns": 1755514,
+      "max_ns": 1951367,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 1,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "stage_reset",
+      "samples_ns": [
+        3310851,
+        3220378,
+        3670978,
+        3912073,
+        3177731
+      ],
+      "median_ns": 3310851,
+      "min_ns": 3177731,
+      "max_ns": 3912073,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 1,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "status",
+      "samples_ns": [
+        668843,
+        595751,
+        492611,
+        475802,
+        470018
+      ],
+      "median_ns": 492611,
+      "min_ns": 470018,
+      "max_ns": 668843,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 1,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "metadata",
+      "samples_ns": [
+        589939,
+        540437,
+        582310,
+        533451,
+        562327
+      ],
+      "median_ns": 562327,
+      "min_ns": 533451,
+      "max_ns": 589939,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 1,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "inspect",
+      "samples_ns": [
+        572556,
+        672105,
+        607938,
+        649265,
+        634722
+      ],
+      "median_ns": 634722,
+      "min_ns": 572556,
+      "max_ns": 672105,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 1,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "stage_reset",
+      "samples_ns": [
+        1348854,
+        1427727,
+        1234717,
+        1590626,
+        1263946
+      ],
+      "median_ns": 1348854,
+      "min_ns": 1234717,
+      "max_ns": 1590626,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 1,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "status",
+      "samples_ns": [
+        3891887,
+        3984978,
+        3898198,
+        3691923,
+        3734113
+      ],
+      "median_ns": 3891887,
+      "min_ns": 3691923,
+      "max_ns": 3984978,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 1,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "metadata",
+      "samples_ns": [
+        1975203,
+        1760043,
+        2102148,
+        1819661,
+        2249894
+      ],
+      "median_ns": 1975203,
+      "min_ns": 1760043,
+      "max_ns": 2249894,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 1,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "inspect",
+      "samples_ns": [
+        1691381,
+        2262446,
+        1610669,
+        1729361,
+        1801032
+      ],
+      "median_ns": 1729361,
+      "min_ns": 1610669,
+      "max_ns": 2262446,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 1,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "stage_reset",
+      "samples_ns": [
+        3239658,
+        3318829,
+        3654185,
+        3406327,
+        3267318
+      ],
+      "median_ns": 3318829,
+      "min_ns": 3239658,
+      "max_ns": 3654185,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 16,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "status",
+      "samples_ns": [
+        638202,
+        754111,
+        584951,
+        561438,
+        512389
+      ],
+      "median_ns": 584951,
+      "min_ns": 512389,
+      "max_ns": 754111,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 16,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "metadata",
+      "samples_ns": [
+        634500,
+        607437,
+        598059,
+        536682,
+        535213
+      ],
+      "median_ns": 598059,
+      "min_ns": 535213,
+      "max_ns": 634500,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 16,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "inspect",
+      "samples_ns": [
+        630897,
+        565466,
+        639258,
+        823402,
+        516766
+      ],
+      "median_ns": 630897,
+      "min_ns": 516766,
+      "max_ns": 823402,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 16,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "stage_reset",
+      "samples_ns": [
+        2972995,
+        1229334,
+        1377667,
+        1196149,
+        1139256
+      ],
+      "median_ns": 1229334,
+      "min_ns": 1139256,
+      "max_ns": 2972995,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 16,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "status",
+      "samples_ns": [
+        3979509,
+        4541943,
+        4380233,
+        4137934,
+        3953596
+      ],
+      "median_ns": 4137934,
+      "min_ns": 3953596,
+      "max_ns": 4541943,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 16,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "metadata",
+      "samples_ns": [
+        1688991,
+        1941894,
+        2143903,
+        2859605,
+        1787447
+      ],
+      "median_ns": 1941894,
+      "min_ns": 1688991,
+      "max_ns": 2859605,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 16,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "inspect",
+      "samples_ns": [
+        1693290,
+        1988642,
+        1965761,
+        1720053,
+        1816795
+      ],
+      "median_ns": 1816795,
+      "min_ns": 1693290,
+      "max_ns": 1988642,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 16,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "stage_reset",
+      "samples_ns": [
+        3528477,
+        3469406,
+        3767646,
+        3324302,
+        3232003
+      ],
+      "median_ns": 3469406,
+      "min_ns": 3232003,
+      "max_ns": 3767646,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 16,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "status",
+      "samples_ns": [
+        623755,
+        640619,
+        641159,
+        694020,
+        570436
+      ],
+      "median_ns": 640619,
+      "min_ns": 570436,
+      "max_ns": 694020,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 16,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "metadata",
+      "samples_ns": [
+        611522,
+        507364,
+        609116,
+        572384,
+        618224
+      ],
+      "median_ns": 609116,
+      "min_ns": 507364,
+      "max_ns": 618224,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 16,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "inspect",
+      "samples_ns": [
+        616617,
+        531963,
+        598587,
+        611150,
+        588896
+      ],
+      "median_ns": 598587,
+      "min_ns": 531963,
+      "max_ns": 616617,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 16,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "stage_reset",
+      "samples_ns": [
+        1539684,
+        1303517,
+        1293383,
+        1366594,
+        1394534
+      ],
+      "median_ns": 1366594,
+      "min_ns": 1293383,
+      "max_ns": 1539684,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 16,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "status",
+      "samples_ns": [
+        5378964,
+        4486597,
+        4807568,
+        4772495,
+        4235274
+      ],
+      "median_ns": 4772495,
+      "min_ns": 4235274,
+      "max_ns": 5378964,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 16,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "metadata",
+      "samples_ns": [
+        1862672,
+        2392467,
+        1902247,
+        1880330,
+        2005201
+      ],
+      "median_ns": 1902247,
+      "min_ns": 1862672,
+      "max_ns": 2392467,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 16,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "inspect",
+      "samples_ns": [
+        1856568,
+        1950721,
+        1910688,
+        1939509,
+        1842401
+      ],
+      "median_ns": 1910688,
+      "min_ns": 1842401,
+      "max_ns": 1950721,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 16,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "stage_reset",
+      "samples_ns": [
+        4155357,
+        3500024,
+        3650247,
+        4321685,
+        3486040
+      ],
+      "median_ns": 3650247,
+      "min_ns": 3486040,
+      "max_ns": 4321685,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 16,
+      "selected": 4,
+      "hunks": 1,
+      "operation": "status",
+      "samples_ns": [
+        567898,
+        558856,
+        523420,
+        582080,
+        700112
+      ],
+      "median_ns": 567898,
+      "min_ns": 523420,
+      "max_ns": 700112,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 16,
+      "selected": 4,
+      "hunks": 1,
+      "operation": "metadata",
+      "samples_ns": [
+        1146023,
+        1035035,
+        904923,
+        1159047,
+        1058151
+      ],
+      "median_ns": 1058151,
+      "min_ns": 904923,
+      "max_ns": 1159047,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 16,
+      "selected": 4,
+      "hunks": 1,
+      "operation": "inspect",
+      "samples_ns": [
+        1039770,
+        992125,
+        1069318,
+        1167012,
+        1098603
+      ],
+      "median_ns": 1069318,
+      "min_ns": 992125,
+      "max_ns": 1167012,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 16,
+      "selected": 4,
+      "hunks": 1,
+      "operation": "stage_reset",
+      "samples_ns": [
+        2675734,
+        2171500,
+        2503757,
+        2498329,
+        2389217
+      ],
+      "median_ns": 2498329,
+      "min_ns": 2171500,
+      "max_ns": 2675734,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 16,
+      "selected": 4,
+      "hunks": 1,
+      "operation": "status",
+      "samples_ns": [
+        4582576,
+        4715636,
+        4484666,
+        4388901,
+        6725450
+      ],
+      "median_ns": 4582576,
+      "min_ns": 4388901,
+      "max_ns": 6725450,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 16,
+      "selected": 4,
+      "hunks": 1,
+      "operation": "metadata",
+      "samples_ns": [
+        3106679,
+        3112420,
+        3511478,
+        3031139,
+        3037168
+      ],
+      "median_ns": 3106679,
+      "min_ns": 3031139,
+      "max_ns": 3511478,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 16,
+      "selected": 4,
+      "hunks": 1,
+      "operation": "inspect",
+      "samples_ns": [
+        3242888,
+        2999181,
+        3212520,
+        3218982,
+        3047734
+      ],
+      "median_ns": 3212520,
+      "min_ns": 2999181,
+      "max_ns": 3242888,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 16,
+      "selected": 4,
+      "hunks": 1,
+      "operation": "stage_reset",
+      "samples_ns": [
+        5385691,
+        6602998,
+        5483764,
+        5140970,
+        5150658
+      ],
+      "median_ns": 5385691,
+      "min_ns": 5140970,
+      "max_ns": 6602998,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 16,
+      "selected": 4,
+      "hunks": 3,
+      "operation": "status",
+      "samples_ns": [
+        566740,
+        529037,
+        557208,
+        636778,
+        623121
+      ],
+      "median_ns": 566740,
+      "min_ns": 529037,
+      "max_ns": 636778,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 16,
+      "selected": 4,
+      "hunks": 3,
+      "operation": "metadata",
+      "samples_ns": [
+        1045751,
+        1004864,
+        969601,
+        1198044,
+        1111245
+      ],
+      "median_ns": 1045751,
+      "min_ns": 969601,
+      "max_ns": 1198044,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 16,
+      "selected": 4,
+      "hunks": 3,
+      "operation": "inspect",
+      "samples_ns": [
+        1193875,
+        1100980,
+        1374200,
+        1232399,
+        1106249
+      ],
+      "median_ns": 1193875,
+      "min_ns": 1100980,
+      "max_ns": 1374200,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 16,
+      "selected": 4,
+      "hunks": 3,
+      "operation": "stage_reset",
+      "samples_ns": [
+        2818167,
+        2463081,
+        2410675,
+        2749944,
+        2516564
+      ],
+      "median_ns": 2516564,
+      "min_ns": 2410675,
+      "max_ns": 2818167,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 16,
+      "selected": 4,
+      "hunks": 3,
+      "operation": "status",
+      "samples_ns": [
+        4585450,
+        4407107,
+        4636063,
+        4478747,
+        4371687
+      ],
+      "median_ns": 4478747,
+      "min_ns": 4371687,
+      "max_ns": 4636063,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 16,
+      "selected": 4,
+      "hunks": 3,
+      "operation": "metadata",
+      "samples_ns": [
+        3001790,
+        3349581,
+        2918245,
+        2962859,
+        3246679
+      ],
+      "median_ns": 3001790,
+      "min_ns": 2918245,
+      "max_ns": 3349581,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 16,
+      "selected": 4,
+      "hunks": 3,
+      "operation": "inspect",
+      "samples_ns": [
+        3714569,
+        3071615,
+        3360116,
+        3045256,
+        3094227
+      ],
+      "median_ns": 3094227,
+      "min_ns": 3045256,
+      "max_ns": 3714569,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 16,
+      "selected": 4,
+      "hunks": 3,
+      "operation": "stage_reset",
+      "samples_ns": [
+        4878102,
+        5693958,
+        5304545,
+        5100339,
+        5483483
+      ],
+      "median_ns": 5304545,
+      "min_ns": 4878102,
+      "max_ns": 5693958,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 16,
+      "selected": 16,
+      "hunks": 1,
+      "operation": "status",
+      "samples_ns": [
+        554567,
+        750774,
+        592009,
+        855811,
+        648875
+      ],
+      "median_ns": 648875,
+      "min_ns": 554567,
+      "max_ns": 855811,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 16,
+      "selected": 16,
+      "hunks": 1,
+      "operation": "metadata",
+      "samples_ns": [
+        6287415,
+        2702822,
+        2732742,
+        2666960,
+        2561311
+      ],
+      "median_ns": 2702822,
+      "min_ns": 2561311,
+      "max_ns": 6287415,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 16,
+      "selected": 16,
+      "hunks": 1,
+      "operation": "inspect",
+      "samples_ns": [
+        3059498,
+        2624003,
+        2995648,
+        2831414,
+        2784568
+      ],
+      "median_ns": 2831414,
+      "min_ns": 2624003,
+      "max_ns": 3059498,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 16,
+      "selected": 16,
+      "hunks": 1,
+      "operation": "stage_reset",
+      "samples_ns": [
+        6671787,
+        6759426,
+        6630907,
+        7066112,
+        6455239
+      ],
+      "median_ns": 6671787,
+      "min_ns": 6455239,
+      "max_ns": 7066112,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 16,
+      "selected": 16,
+      "hunks": 1,
+      "operation": "status",
+      "samples_ns": [
+        4352737,
+        4234319,
+        4798088,
+        6509330,
+        5182053
+      ],
+      "median_ns": 4798088,
+      "min_ns": 4234319,
+      "max_ns": 6509330,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 16,
+      "selected": 16,
+      "hunks": 1,
+      "operation": "metadata",
+      "samples_ns": [
+        8142368,
+        7480881,
+        7132789,
+        7607250,
+        6955859
+      ],
+      "median_ns": 7480881,
+      "min_ns": 6955859,
+      "max_ns": 8142368,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 16,
+      "selected": 16,
+      "hunks": 1,
+      "operation": "inspect",
+      "samples_ns": [
+        7632220,
+        7456263,
+        7404305,
+        7748043,
+        6932338
+      ],
+      "median_ns": 7456263,
+      "min_ns": 6932338,
+      "max_ns": 7748043,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 16,
+      "selected": 16,
+      "hunks": 1,
+      "operation": "stage_reset",
+      "samples_ns": [
+        11473202,
+        13034620,
+        11861767,
+        11318903,
+        10388438
+      ],
+      "median_ns": 11473202,
+      "min_ns": 10388438,
+      "max_ns": 13034620,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 16,
+      "selected": 16,
+      "hunks": 3,
+      "operation": "status",
+      "samples_ns": [
+        514557,
+        728968,
+        514676,
+        570679,
+        621149
+      ],
+      "median_ns": 570679,
+      "min_ns": 514557,
+      "max_ns": 728968,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 16,
+      "selected": 16,
+      "hunks": 3,
+      "operation": "metadata",
+      "samples_ns": [
+        2884802,
+        2982207,
+        3081898,
+        2519858,
+        2508976
+      ],
+      "median_ns": 2884802,
+      "min_ns": 2508976,
+      "max_ns": 3081898,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 16,
+      "selected": 16,
+      "hunks": 3,
+      "operation": "inspect",
+      "samples_ns": [
+        2758970,
+        3036259,
+        2583139,
+        2689493,
+        3093730
+      ],
+      "median_ns": 2758970,
+      "min_ns": 2583139,
+      "max_ns": 3093730,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 16,
+      "selected": 16,
+      "hunks": 3,
+      "operation": "stage_reset",
+      "samples_ns": [
+        7175890,
+        6741533,
+        8679821,
+        7169864,
+        6721668
+      ],
+      "median_ns": 7169864,
+      "min_ns": 6721668,
+      "max_ns": 8679821,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 16,
+      "selected": 16,
+      "hunks": 3,
+      "operation": "status",
+      "samples_ns": [
+        4810088,
+        4369246,
+        4652194,
+        5356713,
+        4477330
+      ],
+      "median_ns": 4652194,
+      "min_ns": 4369246,
+      "max_ns": 5356713,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 16,
+      "selected": 16,
+      "hunks": 3,
+      "operation": "metadata",
+      "samples_ns": [
+        6914940,
+        7511473,
+        7144826,
+        7656229,
+        7402489
+      ],
+      "median_ns": 7402489,
+      "min_ns": 6914940,
+      "max_ns": 7656229,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 16,
+      "selected": 16,
+      "hunks": 3,
+      "operation": "inspect",
+      "samples_ns": [
+        8226485,
+        8021455,
+        6989390,
+        7247846,
+        7180492
+      ],
+      "median_ns": 7247846,
+      "min_ns": 6989390,
+      "max_ns": 8226485,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 16,
+      "selected": 16,
+      "hunks": 3,
+      "operation": "stage_reset",
+      "samples_ns": [
+        11968562,
+        11354583,
+        11732166,
+        11327310,
+        12034925
+      ],
+      "median_ns": 11732166,
+      "min_ns": 11327310,
+      "max_ns": 12034925,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "status",
+      "samples_ns": [
+        822613,
+        863495,
+        811364,
+        849659,
+        828225
+      ],
+      "median_ns": 828225,
+      "min_ns": 811364,
+      "max_ns": 863495,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "metadata",
+      "samples_ns": [
+        768775,
+        589565,
+        576880,
+        590259,
+        878860
+      ],
+      "median_ns": 590259,
+      "min_ns": 576880,
+      "max_ns": 878860,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "inspect",
+      "samples_ns": [
+        1024243,
+        647871,
+        587482,
+        741051,
+        648047
+      ],
+      "median_ns": 648047,
+      "min_ns": 587482,
+      "max_ns": 1024243,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "stage_reset",
+      "samples_ns": [
+        1529097,
+        1380641,
+        1371397,
+        1457278,
+        1572665
+      ],
+      "median_ns": 1457278,
+      "min_ns": 1371397,
+      "max_ns": 1572665,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "status",
+      "samples_ns": [
+        6134007,
+        6100358,
+        5923641,
+        6664085,
+        6027660
+      ],
+      "median_ns": 6100358,
+      "min_ns": 5923641,
+      "max_ns": 6664085,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "metadata",
+      "samples_ns": [
+        2493444,
+        2213990,
+        2709314,
+        2134411,
+        2563970
+      ],
+      "median_ns": 2493444,
+      "min_ns": 2134411,
+      "max_ns": 2709314,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "inspect",
+      "samples_ns": [
+        2069617,
+        2160878,
+        2061523,
+        2167795,
+        2200315
+      ],
+      "median_ns": 2160878,
+      "min_ns": 2061523,
+      "max_ns": 2200315,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "stage_reset",
+      "samples_ns": [
+        4263827,
+        4683117,
+        4246110,
+        4496427,
+        4132467
+      ],
+      "median_ns": 4263827,
+      "min_ns": 4132467,
+      "max_ns": 4683117,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "status",
+      "samples_ns": [
+        815901,
+        805499,
+        825917,
+        842128,
+        813617
+      ],
+      "median_ns": 815901,
+      "min_ns": 805499,
+      "max_ns": 842128,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "metadata",
+      "samples_ns": [
+        717924,
+        556634,
+        612177,
+        609598,
+        678214
+      ],
+      "median_ns": 612177,
+      "min_ns": 556634,
+      "max_ns": 717924,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "inspect",
+      "samples_ns": [
+        588378,
+        616211,
+        647193,
+        580251,
+        586461
+      ],
+      "median_ns": 588378,
+      "min_ns": 580251,
+      "max_ns": 647193,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "stage_reset",
+      "samples_ns": [
+        1386878,
+        1305116,
+        1362115,
+        1399753,
+        1303777
+      ],
+      "median_ns": 1362115,
+      "min_ns": 1303777,
+      "max_ns": 1399753,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "status",
+      "samples_ns": [
+        5982427,
+        6266143,
+        6483800,
+        6424995,
+        5858278
+      ],
+      "median_ns": 6266143,
+      "min_ns": 5858278,
+      "max_ns": 6483800,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "metadata",
+      "samples_ns": [
+        2320281,
+        2123653,
+        2469339,
+        2176107,
+        2085911
+      ],
+      "median_ns": 2176107,
+      "min_ns": 2085911,
+      "max_ns": 2469339,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "inspect",
+      "samples_ns": [
+        2689849,
+        2741642,
+        2242179,
+        2129324,
+        2408572
+      ],
+      "median_ns": 2408572,
+      "min_ns": 2129324,
+      "max_ns": 2741642,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "stage_reset",
+      "samples_ns": [
+        4292830,
+        4751260,
+        4191301,
+        4537855,
+        4307794
+      ],
+      "median_ns": 4307794,
+      "min_ns": 4191301,
+      "max_ns": 4751260,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 4,
+      "hunks": 1,
+      "operation": "status",
+      "samples_ns": [
+        821767,
+        989389,
+        831879,
+        853472,
+        844517
+      ],
+      "median_ns": 844517,
+      "min_ns": 821767,
+      "max_ns": 989389,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 4,
+      "hunks": 1,
+      "operation": "metadata",
+      "samples_ns": [
+        1038501,
+        1005800,
+        1015879,
+        1044832,
+        1009561
+      ],
+      "median_ns": 1015879,
+      "min_ns": 1005800,
+      "max_ns": 1044832,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 4,
+      "hunks": 1,
+      "operation": "inspect",
+      "samples_ns": [
+        1046991,
+        1219768,
+        1018523,
+        1269434,
+        1041801
+      ],
+      "median_ns": 1046991,
+      "min_ns": 1018523,
+      "max_ns": 1269434,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 4,
+      "hunks": 1,
+      "operation": "stage_reset",
+      "samples_ns": [
+        2606059,
+        2432618,
+        2597311,
+        2456429,
+        2318519
+      ],
+      "median_ns": 2456429,
+      "min_ns": 2318519,
+      "max_ns": 2606059,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 4,
+      "hunks": 1,
+      "operation": "status",
+      "samples_ns": [
+        8955452,
+        6671924,
+        6419068,
+        6342608,
+        6380735
+      ],
+      "median_ns": 6419068,
+      "min_ns": 6342608,
+      "max_ns": 8955452,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 4,
+      "hunks": 1,
+      "operation": "metadata",
+      "samples_ns": [
+        4262189,
+        3255284,
+        3285747,
+        3609826,
+        3356846
+      ],
+      "median_ns": 3356846,
+      "min_ns": 3255284,
+      "max_ns": 4262189,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 4,
+      "hunks": 1,
+      "operation": "inspect",
+      "samples_ns": [
+        3808154,
+        3523589,
+        3992515,
+        3339262,
+        3361622
+      ],
+      "median_ns": 3523589,
+      "min_ns": 3339262,
+      "max_ns": 3992515,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 4,
+      "hunks": 1,
+      "operation": "stage_reset",
+      "samples_ns": [
+        6096907,
+        6083870,
+        5869713,
+        5856626,
+        5701894
+      ],
+      "median_ns": 5869713,
+      "min_ns": 5701894,
+      "max_ns": 6096907,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 4,
+      "hunks": 3,
+      "operation": "status",
+      "samples_ns": [
+        760143,
+        818395,
+        863759,
+        911131,
+        797969
+      ],
+      "median_ns": 818395,
+      "min_ns": 760143,
+      "max_ns": 911131,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 4,
+      "hunks": 3,
+      "operation": "metadata",
+      "samples_ns": [
+        1033934,
+        985729,
+        1072442,
+        1187132,
+        1018019
+      ],
+      "median_ns": 1033934,
+      "min_ns": 985729,
+      "max_ns": 1187132,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 4,
+      "hunks": 3,
+      "operation": "inspect",
+      "samples_ns": [
+        1064280,
+        1093257,
+        1005204,
+        1111056,
+        987737
+      ],
+      "median_ns": 1064280,
+      "min_ns": 987737,
+      "max_ns": 1111056,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 4,
+      "hunks": 3,
+      "operation": "stage_reset",
+      "samples_ns": [
+        2489462,
+        2384500,
+        2561997,
+        2565805,
+        2792108
+      ],
+      "median_ns": 2561997,
+      "min_ns": 2384500,
+      "max_ns": 2792108,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 4,
+      "hunks": 3,
+      "operation": "status",
+      "samples_ns": [
+        6172691,
+        7079020,
+        6139232,
+        6604098,
+        6151095
+      ],
+      "median_ns": 6172691,
+      "min_ns": 6139232,
+      "max_ns": 7079020,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 4,
+      "hunks": 3,
+      "operation": "metadata",
+      "samples_ns": [
+        3973936,
+        4803154,
+        3088761,
+        3377458,
+        3268264
+      ],
+      "median_ns": 3377458,
+      "min_ns": 3088761,
+      "max_ns": 4803154,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 4,
+      "hunks": 3,
+      "operation": "inspect",
+      "samples_ns": [
+        3162194,
+        3498328,
+        3307506,
+        3627393,
+        3268248
+      ],
+      "median_ns": 3307506,
+      "min_ns": 3162194,
+      "max_ns": 3627393,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 4,
+      "hunks": 3,
+      "operation": "stage_reset",
+      "samples_ns": [
+        5785951,
+        6492697,
+        6015663,
+        6201965,
+        5782317
+      ],
+      "median_ns": 6015663,
+      "min_ns": 5782317,
+      "max_ns": 6492697,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 16,
+      "hunks": 1,
+      "operation": "status",
+      "samples_ns": [
+        935724,
+        942831,
+        809535,
+        1173839,
+        772000
+      ],
+      "median_ns": 935724,
+      "min_ns": 772000,
+      "max_ns": 1173839,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 16,
+      "hunks": 1,
+      "operation": "metadata",
+      "samples_ns": [
+        2824759,
+        2610898,
+        3313557,
+        3210044,
+        2709613
+      ],
+      "median_ns": 2824759,
+      "min_ns": 2610898,
+      "max_ns": 3313557,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 16,
+      "hunks": 1,
+      "operation": "inspect",
+      "samples_ns": [
+        2730233,
+        2686799,
+        2581135,
+        3000648,
+        3119511
+      ],
+      "median_ns": 2730233,
+      "min_ns": 2581135,
+      "max_ns": 3119511,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 16,
+      "hunks": 1,
+      "operation": "stage_reset",
+      "samples_ns": [
+        6568283,
+        7732588,
+        6285865,
+        6368920,
+        6393789
+      ],
+      "median_ns": 6393789,
+      "min_ns": 6285865,
+      "max_ns": 7732588,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 16,
+      "hunks": 1,
+      "operation": "status",
+      "samples_ns": [
+        6390410,
+        6226861,
+        6474709,
+        6202332,
+        6148091
+      ],
+      "median_ns": 6226861,
+      "min_ns": 6148091,
+      "max_ns": 6474709,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 16,
+      "hunks": 1,
+      "operation": "metadata",
+      "samples_ns": [
+        7736317,
+        8537146,
+        7365510,
+        7395127,
+        7821957
+      ],
+      "median_ns": 7736317,
+      "min_ns": 7365510,
+      "max_ns": 8537146,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 16,
+      "hunks": 1,
+      "operation": "inspect",
+      "samples_ns": [
+        7187608,
+        7483581,
+        7842238,
+        8170795,
+        8045860
+      ],
+      "median_ns": 7842238,
+      "min_ns": 7187608,
+      "max_ns": 8170795,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 16,
+      "hunks": 1,
+      "operation": "stage_reset",
+      "samples_ns": [
+        11734786,
+        12073212,
+        12334137,
+        12197737,
+        11683050
+      ],
+      "median_ns": 12073212,
+      "min_ns": 11683050,
+      "max_ns": 12334137,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 16,
+      "hunks": 3,
+      "operation": "status",
+      "samples_ns": [
+        809474,
+        829777,
+        877731,
+        918275,
+        966597
+      ],
+      "median_ns": 877731,
+      "min_ns": 809474,
+      "max_ns": 966597,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 16,
+      "hunks": 3,
+      "operation": "metadata",
+      "samples_ns": [
+        2685301,
+        2864827,
+        2509930,
+        2835207,
+        2904299
+      ],
+      "median_ns": 2835207,
+      "min_ns": 2509930,
+      "max_ns": 2904299,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 16,
+      "hunks": 3,
+      "operation": "inspect",
+      "samples_ns": [
+        2795313,
+        2827560,
+        2804244,
+        2890481,
+        2712611
+      ],
+      "median_ns": 2804244,
+      "min_ns": 2712611,
+      "max_ns": 2890481,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 16,
+      "hunks": 3,
+      "operation": "stage_reset",
+      "samples_ns": [
+        7219798,
+        7050773,
+        6366734,
+        6481676,
+        6756649
+      ],
+      "median_ns": 6756649,
+      "min_ns": 6366734,
+      "max_ns": 7219798,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 16,
+      "hunks": 3,
+      "operation": "status",
+      "samples_ns": [
+        6569065,
+        5971483,
+        6381799,
+        6075942,
+        5912810
+      ],
+      "median_ns": 6075942,
+      "min_ns": 5912810,
+      "max_ns": 6569065,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 16,
+      "hunks": 3,
+      "operation": "metadata",
+      "samples_ns": [
+        7984652,
+        7796083,
+        7459954,
+        7630968,
+        7369923
+      ],
+      "median_ns": 7630968,
+      "min_ns": 7369923,
+      "max_ns": 7984652,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 16,
+      "hunks": 3,
+      "operation": "inspect",
+      "samples_ns": [
+        7124586,
+        9406456,
+        7437055,
+        7137188,
+        7324486
+      ],
+      "median_ns": 7324486,
+      "min_ns": 7124586,
+      "max_ns": 9406456,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 16,
+      "hunks": 3,
+      "operation": "stage_reset",
+      "samples_ns": [
+        11350207,
+        11989242,
+        11370106,
+        12856412,
+        12536627
+      ],
+      "median_ns": 11989242,
+      "min_ns": 11350207,
+      "max_ns": 12856412,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 64,
+      "hunks": 1,
+      "operation": "status",
+      "samples_ns": [
+        812913,
+        789114,
+        808995,
+        999345,
+        829730
+      ],
+      "median_ns": 812913,
+      "min_ns": 789114,
+      "max_ns": 999345,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 64,
+      "hunks": 1,
+      "operation": "metadata",
+      "samples_ns": [
+        9202836,
+        9905527,
+        9214995,
+        8615012,
+        9294128
+      ],
+      "median_ns": 9214995,
+      "min_ns": 8615012,
+      "max_ns": 9905527,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 64,
+      "hunks": 1,
+      "operation": "inspect",
+      "samples_ns": [
+        9610320,
+        8791070,
+        9792762,
+        10471013,
+        9032750
+      ],
+      "median_ns": 9610320,
+      "min_ns": 8791070,
+      "max_ns": 10471013,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 64,
+      "hunks": 1,
+      "operation": "stage_reset",
+      "samples_ns": [
+        20766563,
+        18871675,
+        19944294,
+        22062486,
+        22105458
+      ],
+      "median_ns": 20766563,
+      "min_ns": 18871675,
+      "max_ns": 22105458,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 64,
+      "hunks": 1,
+      "operation": "status",
+      "samples_ns": [
+        6498094,
+        6140110,
+        6414248,
+        5953311,
+        6041950
+      ],
+      "median_ns": 6140110,
+      "min_ns": 5953311,
+      "max_ns": 6498094,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 64,
+      "hunks": 1,
+      "operation": "metadata",
+      "samples_ns": [
+        24626699,
+        23474569,
+        22264691,
+        24112234,
+        24988602
+      ],
+      "median_ns": 24112234,
+      "min_ns": 22264691,
+      "max_ns": 24988602,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 64,
+      "hunks": 1,
+      "operation": "inspect",
+      "samples_ns": [
+        22214544,
+        24404915,
+        23028376,
+        23017399,
+        22907562
+      ],
+      "median_ns": 23017399,
+      "min_ns": 22214544,
+      "max_ns": 24404915,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 64,
+      "hunks": 1,
+      "operation": "stage_reset",
+      "samples_ns": [
+        34679160,
+        35613836,
+        34079523,
+        33303941,
+        35383335
+      ],
+      "median_ns": 34679160,
+      "min_ns": 33303941,
+      "max_ns": 35613836,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 64,
+      "hunks": 3,
+      "operation": "status",
+      "samples_ns": [
+        834673,
+        839413,
+        925786,
+        845960,
+        802249
+      ],
+      "median_ns": 839413,
+      "min_ns": 802249,
+      "max_ns": 925786,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 64,
+      "hunks": 3,
+      "operation": "metadata",
+      "samples_ns": [
+        9722723,
+        8877997,
+        8755838,
+        9106190,
+        9270138
+      ],
+      "median_ns": 9106190,
+      "min_ns": 8755838,
+      "max_ns": 9722723,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 64,
+      "hunks": 3,
+      "operation": "inspect",
+      "samples_ns": [
+        10092760,
+        9095079,
+        9142753,
+        8965299,
+        9894164
+      ],
+      "median_ns": 9142753,
+      "min_ns": 8965299,
+      "max_ns": 10092760,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 64,
+      "selected": 64,
+      "hunks": 3,
+      "operation": "stage_reset",
+      "samples_ns": [
+        24052076,
+        21219007,
+        20575454,
+        21649505,
+        20123692
+      ],
+      "median_ns": 21219007,
+      "min_ns": 20123692,
+      "max_ns": 24052076,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 64,
+      "hunks": 3,
+      "operation": "status",
+      "samples_ns": [
+        6273556,
+        7009122,
+        6424366,
+        6170159,
+        7569776
+      ],
+      "median_ns": 6424366,
+      "min_ns": 6170159,
+      "max_ns": 7569776,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 64,
+      "hunks": 3,
+      "operation": "metadata",
+      "samples_ns": [
+        24864941,
+        23608417,
+        22125884,
+        24382580,
+        21838928
+      ],
+      "median_ns": 23608417,
+      "min_ns": 21838928,
+      "max_ns": 24864941,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 64,
+      "hunks": 3,
+      "operation": "inspect",
+      "samples_ns": [
+        23567804,
+        23843920,
+        22345684,
+        22162556,
+        22514776
+      ],
+      "median_ns": 22514776,
+      "min_ns": 22162556,
+      "max_ns": 23843920,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 64,
+      "selected": 64,
+      "hunks": 3,
+      "operation": "stage_reset",
+      "samples_ns": [
+        33016639,
+        34365830,
+        33454683,
+        34846752,
+        34996060
+      ],
+      "median_ns": 34365830,
+      "min_ns": 33016639,
+      "max_ns": 34996060,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "status",
+      "samples_ns": [
+        1694548,
+        1711320,
+        1790145,
+        1703728,
+        1835623
+      ],
+      "median_ns": 1711320,
+      "min_ns": 1694548,
+      "max_ns": 1835623,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "metadata",
+      "samples_ns": [
+        678490,
+        736020,
+        712971,
+        676625,
+        645158
+      ],
+      "median_ns": 678490,
+      "min_ns": 645158,
+      "max_ns": 736020,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "inspect",
+      "samples_ns": [
+        665531,
+        725316,
+        681271,
+        827662,
+        653046
+      ],
+      "median_ns": 681271,
+      "min_ns": 653046,
+      "max_ns": 827662,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "stage_reset",
+      "samples_ns": [
+        1560449,
+        1662184,
+        1793543,
+        1661072,
+        1852085
+      ],
+      "median_ns": 1662184,
+      "min_ns": 1560449,
+      "max_ns": 1852085,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "status",
+      "samples_ns": [
+        13464847,
+        13319719,
+        12662279,
+        13062969,
+        13125113
+      ],
+      "median_ns": 13125113,
+      "min_ns": 12662279,
+      "max_ns": 13464847,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "metadata",
+      "samples_ns": [
+        3738343,
+        3047276,
+        3167286,
+        3049187,
+        3334883
+      ],
+      "median_ns": 3167286,
+      "min_ns": 3047276,
+      "max_ns": 3738343,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "inspect",
+      "samples_ns": [
+        3148819,
+        3287948,
+        3409531,
+        3101555,
+        3524592
+      ],
+      "median_ns": 3287948,
+      "min_ns": 3101555,
+      "max_ns": 3524592,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 1,
+      "hunks": 1,
+      "operation": "stage_reset",
+      "samples_ns": [
+        7947919,
+        7173214,
+        7225335,
+        7460100,
+        7089616
+      ],
+      "median_ns": 7225335,
+      "min_ns": 7089616,
+      "max_ns": 7947919,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "status",
+      "samples_ns": [
+        1861095,
+        1864199,
+        1711837,
+        1821816,
+        1833933
+      ],
+      "median_ns": 1833933,
+      "min_ns": 1711837,
+      "max_ns": 1864199,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "metadata",
+      "samples_ns": [
+        711671,
+        720520,
+        692351,
+        766413,
+        732631
+      ],
+      "median_ns": 720520,
+      "min_ns": 692351,
+      "max_ns": 766413,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "inspect",
+      "samples_ns": [
+        671934,
+        763929,
+        696351,
+        674643,
+        684388
+      ],
+      "median_ns": 684388,
+      "min_ns": 671934,
+      "max_ns": 763929,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "stage_reset",
+      "samples_ns": [
+        1696632,
+        1619852,
+        1681862,
+        1973491,
+        1597449
+      ],
+      "median_ns": 1681862,
+      "min_ns": 1597449,
+      "max_ns": 1973491,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "status",
+      "samples_ns": [
+        12149441,
+        13592908,
+        12848907,
+        13627722,
+        12152038
+      ],
+      "median_ns": 12848907,
+      "min_ns": 12149441,
+      "max_ns": 13627722,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "metadata",
+      "samples_ns": [
+        2873868,
+        3824346,
+        3298348,
+        3783204,
+        3294260
+      ],
+      "median_ns": 3298348,
+      "min_ns": 2873868,
+      "max_ns": 3824346,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "inspect",
+      "samples_ns": [
+        3292930,
+        3203279,
+        3226408,
+        3277107,
+        3166741
+      ],
+      "median_ns": 3226408,
+      "min_ns": 3166741,
+      "max_ns": 3292930,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 1,
+      "hunks": 3,
+      "operation": "stage_reset",
+      "samples_ns": [
+        8127280,
+        7124040,
+        7852643,
+        7295356,
+        7388371
+      ],
+      "median_ns": 7388371,
+      "min_ns": 7124040,
+      "max_ns": 8127280,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 4,
+      "hunks": 1,
+      "operation": "status",
+      "samples_ns": [
+        1520528,
+        1842193,
+        1744343,
+        1804389,
+        1800338
+      ],
+      "median_ns": 1800338,
+      "min_ns": 1520528,
+      "max_ns": 1842193,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 4,
+      "hunks": 1,
+      "operation": "metadata",
+      "samples_ns": [
+        1062198,
+        1111207,
+        1159661,
+        1141668,
+        1102978
+      ],
+      "median_ns": 1111207,
+      "min_ns": 1062198,
+      "max_ns": 1159661,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 4,
+      "hunks": 1,
+      "operation": "inspect",
+      "samples_ns": [
+        1090161,
+        1192359,
+        1255020,
+        1234149,
+        1173670
+      ],
+      "median_ns": 1192359,
+      "min_ns": 1090161,
+      "max_ns": 1255020,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 4,
+      "hunks": 1,
+      "operation": "stage_reset",
+      "samples_ns": [
+        2505842,
+        2735340,
+        2984019,
+        2656712,
+        2475235
+      ],
+      "median_ns": 2656712,
+      "min_ns": 2475235,
+      "max_ns": 2984019,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 4,
+      "hunks": 1,
+      "operation": "status",
+      "samples_ns": [
+        12651488,
+        12229933,
+        12844809,
+        14246143,
+        12751701
+      ],
+      "median_ns": 12751701,
+      "min_ns": 12229933,
+      "max_ns": 14246143,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 4,
+      "hunks": 1,
+      "operation": "metadata",
+      "samples_ns": [
+        4588339,
+        4091976,
+        4728195,
+        4883779,
+        4373883
+      ],
+      "median_ns": 4588339,
+      "min_ns": 4091976,
+      "max_ns": 4883779,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 4,
+      "hunks": 1,
+      "operation": "inspect",
+      "samples_ns": [
+        4218052,
+        4854923,
+        4895522,
+        4366867,
+        4391026
+      ],
+      "median_ns": 4391026,
+      "min_ns": 4218052,
+      "max_ns": 4895522,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 4,
+      "hunks": 1,
+      "operation": "stage_reset",
+      "samples_ns": [
+        9145577,
+        8827697,
+        8850317,
+        9074158,
+        8542950
+      ],
+      "median_ns": 8850317,
+      "min_ns": 8542950,
+      "max_ns": 9145577,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 4,
+      "hunks": 3,
+      "operation": "status",
+      "samples_ns": [
+        2187607,
+        1830492,
+        1765160,
+        3470570,
+        1837782
+      ],
+      "median_ns": 1837782,
+      "min_ns": 1765160,
+      "max_ns": 3470570,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 4,
+      "hunks": 3,
+      "operation": "metadata",
+      "samples_ns": [
+        1342358,
+        1440976,
+        1384903,
+        1711120,
+        1263945
+      ],
+      "median_ns": 1384903,
+      "min_ns": 1263945,
+      "max_ns": 1711120,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 4,
+      "hunks": 3,
+      "operation": "inspect",
+      "samples_ns": [
+        1276233,
+        1243794,
+        1206058,
+        1263006,
+        1282083
+      ],
+      "median_ns": 1263006,
+      "min_ns": 1206058,
+      "max_ns": 1282083,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 4,
+      "hunks": 3,
+      "operation": "stage_reset",
+      "samples_ns": [
+        2998907,
+        3753035,
+        3249091,
+        2771448,
+        2949608
+      ],
+      "median_ns": 2998907,
+      "min_ns": 2771448,
+      "max_ns": 3753035,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 4,
+      "hunks": 3,
+      "operation": "status",
+      "samples_ns": [
+        13827303,
+        14011623,
+        14627011,
+        13058945,
+        13577904
+      ],
+      "median_ns": 13827303,
+      "min_ns": 13058945,
+      "max_ns": 14627011,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 4,
+      "hunks": 3,
+      "operation": "metadata",
+      "samples_ns": [
+        5801874,
+        5450106,
+        4534504,
+        4482483,
+        4683967
+      ],
+      "median_ns": 4683967,
+      "min_ns": 4482483,
+      "max_ns": 5801874,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 4,
+      "hunks": 3,
+      "operation": "inspect",
+      "samples_ns": [
+        4755754,
+        5936109,
+        4463144,
+        4688244,
+        4809430
+      ],
+      "median_ns": 4755754,
+      "min_ns": 4463144,
+      "max_ns": 5936109,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 4,
+      "hunks": 3,
+      "operation": "stage_reset",
+      "samples_ns": [
+        9422560,
+        12426701,
+        10859730,
+        11471620,
+        9025785
+      ],
+      "median_ns": 10859730,
+      "min_ns": 9025785,
+      "max_ns": 12426701,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 16,
+      "hunks": 1,
+      "operation": "status",
+      "samples_ns": [
+        2408513,
+        1878832,
+        1728774,
+        1869803,
+        2292770
+      ],
+      "median_ns": 1878832,
+      "min_ns": 1728774,
+      "max_ns": 2408513,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 16,
+      "hunks": 1,
+      "operation": "metadata",
+      "samples_ns": [
+        2905555,
+        2871044,
+        3359426,
+        2954891,
+        2729783
+      ],
+      "median_ns": 2905555,
+      "min_ns": 2729783,
+      "max_ns": 3359426,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 16,
+      "hunks": 1,
+      "operation": "inspect",
+      "samples_ns": [
+        3011889,
+        3132316,
+        4597923,
+        2990187,
+        3002931
+      ],
+      "median_ns": 3011889,
+      "min_ns": 2990187,
+      "max_ns": 4597923,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 16,
+      "hunks": 1,
+      "operation": "stage_reset",
+      "samples_ns": [
+        6461582,
+        6283764,
+        6583937,
+        6212939,
+        6348884
+      ],
+      "median_ns": 6348884,
+      "min_ns": 6212939,
+      "max_ns": 6583937,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 16,
+      "hunks": 1,
+      "operation": "status",
+      "samples_ns": [
+        14043793,
+        19943907,
+        13773830,
+        14737396,
+        13892360
+      ],
+      "median_ns": 14043793,
+      "min_ns": 13773830,
+      "max_ns": 19943907,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 16,
+      "hunks": 1,
+      "operation": "metadata",
+      "samples_ns": [
+        13357153,
+        8689069,
+        8755623,
+        8750967,
+        8485561
+      ],
+      "median_ns": 8750967,
+      "min_ns": 8485561,
+      "max_ns": 13357153,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 16,
+      "hunks": 1,
+      "operation": "inspect",
+      "samples_ns": [
+        8853289,
+        8477283,
+        8627713,
+        8616917,
+        9222092
+      ],
+      "median_ns": 8627713,
+      "min_ns": 8477283,
+      "max_ns": 9222092,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 16,
+      "hunks": 1,
+      "operation": "stage_reset",
+      "samples_ns": [
+        15893381,
+        19342642,
+        15615758,
+        15575407,
+        14093013
+      ],
+      "median_ns": 15615758,
+      "min_ns": 14093013,
+      "max_ns": 19342642,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 16,
+      "hunks": 3,
+      "operation": "status",
+      "samples_ns": [
+        1542155,
+        2323680,
+        1917177,
+        1663589,
+        1814855
+      ],
+      "median_ns": 1814855,
+      "min_ns": 1542155,
+      "max_ns": 2323680,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 16,
+      "hunks": 3,
+      "operation": "metadata",
+      "samples_ns": [
+        2476658,
+        2910407,
+        2855955,
+        2527356,
+        2723316
+      ],
+      "median_ns": 2723316,
+      "min_ns": 2476658,
+      "max_ns": 2910407,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 16,
+      "hunks": 3,
+      "operation": "inspect",
+      "samples_ns": [
+        3023996,
+        2839690,
+        2946689,
+        2978217,
+        3012515
+      ],
+      "median_ns": 2978217,
+      "min_ns": 2839690,
+      "max_ns": 3023996,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 16,
+      "hunks": 3,
+      "operation": "stage_reset",
+      "samples_ns": [
+        7608074,
+        6336374,
+        6766723,
+        6982020,
+        6206470
+      ],
+      "median_ns": 6766723,
+      "min_ns": 6206470,
+      "max_ns": 7608074,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 16,
+      "hunks": 3,
+      "operation": "status",
+      "samples_ns": [
+        12951745,
+        13014541,
+        12869902,
+        14521541,
+        14072430
+      ],
+      "median_ns": 13014541,
+      "min_ns": 12869902,
+      "max_ns": 14521541,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 16,
+      "hunks": 3,
+      "operation": "metadata",
+      "samples_ns": [
+        7916547,
+        7857534,
+        7671998,
+        8611129,
+        9328827
+      ],
+      "median_ns": 7916547,
+      "min_ns": 7671998,
+      "max_ns": 9328827,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 16,
+      "hunks": 3,
+      "operation": "inspect",
+      "samples_ns": [
+        9253547,
+        7985803,
+        9512031,
+        9042823,
+        8845711
+      ],
+      "median_ns": 9042823,
+      "min_ns": 7985803,
+      "max_ns": 9512031,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 16,
+      "hunks": 3,
+      "operation": "stage_reset",
+      "samples_ns": [
+        13769574,
+        13680183,
+        15923224,
+        14726662,
+        15085167
+      ],
+      "median_ns": 14726662,
+      "min_ns": 13680183,
+      "max_ns": 15923224,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 256,
+      "hunks": 1,
+      "operation": "status",
+      "samples_ns": [
+        1815051,
+        1543689,
+        1728390,
+        1741325,
+        1746853
+      ],
+      "median_ns": 1741325,
+      "min_ns": 1543689,
+      "max_ns": 1815051,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 256,
+      "hunks": 1,
+      "operation": "metadata",
+      "samples_ns": [
+        34549499,
+        36243902,
+        35687620,
+        34482236,
+        32668214
+      ],
+      "median_ns": 34549499,
+      "min_ns": 32668214,
+      "max_ns": 36243902,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 256,
+      "hunks": 1,
+      "operation": "inspect",
+      "samples_ns": [
+        33508015,
+        34970316,
+        34971012,
+        34006169,
+        33227305
+      ],
+      "median_ns": 34006169,
+      "min_ns": 33227305,
+      "max_ns": 34971012,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 256,
+      "hunks": 1,
+      "operation": "stage_reset",
+      "samples_ns": [
+        67839420,
+        65525747,
+        85402027,
+        86218143,
+        85133381
+      ],
+      "median_ns": 85133381,
+      "min_ns": 65525747,
+      "max_ns": 86218143,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 256,
+      "hunks": 1,
+      "operation": "status",
+      "samples_ns": [
+        13159803,
+        13422272,
+        14105634,
+        12504471,
+        12940998
+      ],
+      "median_ns": 13159803,
+      "min_ns": 12504471,
+      "max_ns": 14105634,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 256,
+      "hunks": 1,
+      "operation": "metadata",
+      "samples_ns": [
+        89767066,
+        82294454,
+        87586993,
+        93582866,
+        96027086
+      ],
+      "median_ns": 89767066,
+      "min_ns": 82294454,
+      "max_ns": 96027086,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 256,
+      "hunks": 1,
+      "operation": "inspect",
+      "samples_ns": [
+        85539257,
+        92545151,
+        89423635,
+        88505665,
+        85515238
+      ],
+      "median_ns": 88505665,
+      "min_ns": 85515238,
+      "max_ns": 92545151,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 256,
+      "hunks": 1,
+      "operation": "stage_reset",
+      "samples_ns": [
+        129336223,
+        128617680,
+        125380912,
+        128395571,
+        120200361
+      ],
+      "median_ns": 128395571,
+      "min_ns": 120200361,
+      "max_ns": 129336223,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 256,
+      "hunks": 3,
+      "operation": "status",
+      "samples_ns": [
+        1757470,
+        1739596,
+        1628169,
+        1995580,
+        1686138
+      ],
+      "median_ns": 1739596,
+      "min_ns": 1628169,
+      "max_ns": 1995580,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 256,
+      "hunks": 3,
+      "operation": "metadata",
+      "samples_ns": [
+        33814349,
+        33489865,
+        33566537,
+        33017067,
+        33064623
+      ],
+      "median_ns": 33489865,
+      "min_ns": 33017067,
+      "max_ns": 33814349,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 256,
+      "hunks": 3,
+      "operation": "inspect",
+      "samples_ns": [
+        32474201,
+        33716193,
+        33694971,
+        38532889,
+        32982155
+      ],
+      "median_ns": 33694971,
+      "min_ns": 32474201,
+      "max_ns": 38532889,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "pygit2",
+      "changed": 256,
+      "selected": 256,
+      "hunks": 3,
+      "operation": "stage_reset",
+      "samples_ns": [
+        77540867,
+        84285291,
+        82036604,
+        80713359,
+        82480698
+      ],
+      "median_ns": 82036604,
+      "min_ns": 77540867,
+      "max_ns": 84285291,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 256,
+      "hunks": 3,
+      "operation": "status",
+      "samples_ns": [
+        12859524,
+        13397355,
+        14952293,
+        13564536,
+        15047931
+      ],
+      "median_ns": 13564536,
+      "min_ns": 12859524,
+      "max_ns": 15047931,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 256,
+      "hunks": 3,
+      "operation": "metadata",
+      "samples_ns": [
+        83736190,
+        86215672,
+        86923937,
+        89066590,
+        91400561
+      ],
+      "median_ns": 86923937,
+      "min_ns": 83736190,
+      "max_ns": 91400561,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 256,
+      "hunks": 3,
+      "operation": "inspect",
+      "samples_ns": [
+        85975891,
+        87513542,
+        93673453,
+        85726259,
+        86950926
+      ],
+      "median_ns": 86950926,
+      "min_ns": 85726259,
+      "max_ns": 93673453,
+      "fd_before": 6,
+      "fd_after": 6
+    },
+    {
+      "backend": "dulwich-pure",
+      "changed": 256,
+      "selected": 256,
+      "hunks": 3,
+      "operation": "stage_reset",
+      "samples_ns": [
+        128815398,
+        131336921,
+        135541641,
+        126280020,
+        137760045
+      ],
+      "median_ns": 131336921,
+      "min_ns": 126280020,
+      "max_ns": 137760045,
+      "fd_before": 6,
+      "fd_after": 6
+    }
+  ]
+}
