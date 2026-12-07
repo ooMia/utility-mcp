@@ -1,0 +1,15 @@
+{
+  "native_fastmcp": {
+    "native_cancelled": true,
+    "worker_done_when_caller_returned": false,
+    "borrowed_tokens_when_caller_returned": 0
+  },
+  "trail_failed_publication": {
+    "status": "NOT_VERIFIED",
+    "error": "trail_build_failed:error: Package not found in workspace: `/tmp/rf01-concurrency-p01-20261208/tmp/utility-trail-ma7cmjva`\n"
+  },
+  "trail_two_scope": {
+    "status": "NOT_VERIFIED",
+    "error": "trail_build_failed:error: Package not found in workspace: `/tmp/rf01-concurrency-p01-20261208/tmp/utility-trail-k9o5tvs3`\n"
+  }
+}
