@@ -47,6 +47,7 @@ State unit은 같은 revision의 다른 dirty 파일이 다른 fingerprint로 �
 `state.capture_start_state(config,source_root,*,clock,deadline_ns,git_runner)`는 W03 worker용 factory다. JSON은 `schema_version=1`, 명시적으로 선택한 effective config(활성 TID·provider root·관측/query 설정), Python/SQLite 실행 버전, source 설명을 담는다. Git revision은 별도 컬럼이며 전체 env·요청·비밀값·별도 state_hash는 넣지 않는다. Code fingerprint 대상은 실제 package의 `.py`와 존재하는 `pyproject.toml/uv.lock`, 선택한 설정 입력으로 명시한다. 상대 경로별 SHA-256과 complete/partial/unavailable 이유를 기록한다. Git 없는 설치는 revision=NULL이다.
 
 Fingerprint는 최대1024파일/합계8MiB 초기 예산과 남은 startup deadline 안에서만 읽고, 미완료 파일에 부분 hash를 만들지 않는다. Git subprocess도 남은 시간으로 제한·정리한다. Source 탐색 실패는 unknown으로 설명하고 정상 config snapshot을 보존한다. 직렬화한 state를 고정하며 완전 재현이나 reload 이후 상태를 설명한다고 주장하지 않는다. 이는 P1 Explanation의 초기 수집 범위다.
+
 - [ ] **Step 4 — GREEN과 이전 helper 소비자를 확인한다.** 동일 tests와 기존 Measurement/SQLite 관련 unit·integration을 실행해 W01의 v2 경로가 유지되는지 확인한다. 신규/기존 store connection은 유한 busy 값을 명시한다. Schema와 version 변경이 함께 rollback되는지 확인한다.
 - [ ] **Step 5 — 커밋한다.** `feat: add completed observation storage with atomic batches`.
 
@@ -60,9 +61,11 @@ Fingerprint는 최대1024파일/합계8MiB 초기 예산과 남은 startup deadl
 
 ```python
 def test_legacy_uuid_mapping_is_deterministic_and_keeps_start_precision():
-    actual = legacy_uuid_v7("00112233-4455-4677-8899-aabbccddeeff",
-                           "2026-12-06T00:00:00.123456Z")
+    actual = legacy_uuid_v7(
+        "00112233-4455-4677-8899-aabbccddeeff", "2026-12-06T00:00:00.123456Z"
+    )
     assert str(actual) == "01a248a6-7c7b-7a72-bb9c-2e1ac3e6ab6c"
+
 
 def test_archive_migrates_only_completed_calls(legacy_case):
     report = legacy_case.archive_convert_verify()

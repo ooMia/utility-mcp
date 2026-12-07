@@ -29,6 +29,7 @@ def test_jcs_key_order_and_numeric_identity(capture_case):
     assert cap.canonical == '{"n":0,"😀":2,"\ue000":1}'.encode("utf-8")
     assert capture_case.allowed({"n": 1.0}).canonical == b'{"n":1}'
 
+
 def test_received_args_are_snapshotted_before_handler_mutation(capture_boundary):
     capture_boundary.dispatch_mutating_handler({"x": [1]})
     assert capture_boundary.captured.canonical == b'{"x":[1]}'
@@ -61,8 +62,18 @@ def test_encoder_keeps_raw_when_compression_does_not_help(codec_case):
     assert candidate.data == raw
     assert candidate.id == hashlib.sha256(raw).digest()
 
-@pytest.mark.parametrize("fault", ["truncated", "trailing", "second_frame",
-                                 "oversized_window", "over_output_budget", "wrong_hash"])
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "truncated",
+        "trailing",
+        "second_frame",
+        "oversized_window",
+        "over_output_budget",
+        "wrong_hash",
+    ],
+)
 def test_decoder_rejects_incomplete_or_unbounded_content(codec_case, fault):
     candidate = codec_case.corrupt_fixture(fault)
     with pytest.raises(PayloadUnavailable):

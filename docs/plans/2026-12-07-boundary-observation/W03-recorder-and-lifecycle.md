@@ -65,6 +65,7 @@ def test_observer_fault_preserves_original_result(invocation_case, code):
     assert actual.structured_content == expected.structured_content
     assert invocation_case.loss_witness_seen()
 
+
 def test_observed_interruption_is_recorded_and_propagated(invocation_case):
     failure = KeyboardInterrupt()
     with pytest.raises(KeyboardInterrupt) as caught:
@@ -103,6 +104,7 @@ def test_replaced_db_with_same_server_id_stays_disabled(runtime_case):
     runtime_case.wait_until_worker_is_settled()
     assert runtime_case.no_new_rows_in_either_database()
     assert runtime_case.stderr_has_failure_witness()
+
 
 def test_shutdown_returns_without_test_harness_kill(child_case):
     child_case.block_writer_and_fill_queue()

@@ -28,14 +28,18 @@ W01.1–W01.2는 한 원자적 구현·검토·커밋 묶음이다. Signature/al
 ```python
 def test_rejected_closed_behavior_does_not_invoke_handler():
     calls = []
-    tool = neutral_tool("fixture.append", APPEND_CLOSED,
-                        lambda value: calls.append(value) or {"value": value})
+    tool = neutral_tool(
+        "fixture.append",
+        APPEND_CLOSED,
+        lambda value: calls.append(value) or {"value": value},
+    )
     catalog = Catalog(None, (tool,))
     with pytest.raises(AccessDeniedError):
         catalog.execute(tool.tid, {"value": 7}, required_behavior=ENSURE_CLOSED)
     assert calls == []
-    assert catalog.execute(tool.tid, {"value": 7},
-                           required_behavior=APPEND_CLOSED) == {"value": 7}
+    assert catalog.execute(tool.tid, {"value": 7}, required_behavior=APPEND_CLOSED) == {
+        "value": 7
+    }
     assert calls == [7]
 ```
 
@@ -60,8 +64,9 @@ async def test_advertised_endpoint_executes_canonical_example(client):
     item = manifest["tools"][0]
     assert item["tid"] == "fixture.ensure"
     assert item["endpoint"] == "ensure_local"
-    assert await call(client, item["endpoint"],
-                      {"tid": item["tid"], "args": {"value": 7}}) == {"value": 7}
+    assert await call(
+        client, item["endpoint"], {"tid": item["tid"], "args": {"value": 7}}
+    ) == {"value": 7}
 ```
 
 `client`와 `call`은 기존 session/helper를 새 neutral assets에 연결해 사용한다. B03는 W01.1의 부작용 반례를 실제 dispatcher↔Catalog↔handler 연결에서 대표 1회 검증한다. C01의 `test_changed_allowlist_updates_discovery_and_execution`, `test_invalid_then_repaired_allowlist_fails_closed_and_recovers`는 같은 객체의 파일 교체와 실제 호출을 확인한다. 구형 alias-only 목록은 구성 실패, 유효 목록에서 구형 TID 실행은 `unknown_tool`이다.
@@ -85,6 +90,7 @@ def test_handler_validation_error_is_execution_failure(dispatch_case):
     assert failed.is_error
     assert failed.structured_content == {"error": "tool_execution_failed"}
 
+
 def test_explicit_application_error_keeps_its_code(dispatch_case):
     denied = dispatch_case(handler_raises=ApplicationError("access_denied"))
     assert denied.structured_content == {"error": "access_denied"}
@@ -96,9 +102,11 @@ def test_explicit_application_error_keeps_its_code(dispatch_case):
 - [ ] **Step 3 — 오류 정규화와 소비자를 변경한다.** Query를 위해 일반 handler ValueError를 input error로 재분류하지 않는다. W01.2에서 바꾼 catalog benchmark에 구형 probe의 조용한 skip이 남지 않았는지 확인한다. SQLite benchmark는 `execution`/`mcp_adapter`에서 직접 import해 server re-export를 제거한다. Import identity test는 삭제하고 실제 ASV discovery/smoke로 확인한다.
 
 `is_error=True`인데 code가 NULL/빈 문자열/문자열 밖이면 `tool_execution_failed`로 정규화한다. 새 recorder가 같은 값을 저장하도록 W03에 전달하며 관측 code만 고쳐 caller 결과와 어긋나게 하지 않는다.
+
 - [ ] **Step 4 — GREEN과 benchmark smoke를 확인한다.** 같은 tests, 전체 unit/integration, `uv run --locked --group benchmark asv check --config lab/performance/asv.conf.jsonc`. compatible current catalog/SQLite case는 W07의 고유 smoke config로 quick/dry-run한다. 과거 mixed/split matrix는 `71c835a`의 별도 checkout에서만 재현한다고 보고서/README에 명시하고, 현행 active 경로의 세 legacy matrix script는 보존 커밋 참조로 퇴역시킨다. 새 current endpoint benchmark는 W07의 canonical workload로 만든다. 옛 C00–C03 label에 의미가 다른 새 측정을 덮어쓰지 않는다.
 
 `graph_interleaving.py`는 `run_matrix.provenance`를 import하므로 먼저 driver 자체·src·lock의 fingerprint helper로 분리한다. 사라질 matrix server 경로를 새 fingerprint에 남기지 않는다. Graph probe import/CLI 도움말을 smoke하며 실제 외부 엔진 미설정은 실행 검증과 구분한다.
+
 - [ ] **Step 5 — 커밋한다.** `refactor: preserve error contracts and migrate benchmark consumers`.
 
 ## W01 완료 gate

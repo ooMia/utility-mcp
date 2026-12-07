@@ -31,6 +31,7 @@ def test_keyset_ties_have_no_duplicates_in_a_fixed_committed_set(query_case):
     assert ids == query_case.expected_ordered_ids
     assert len(ids) == len(set(ids))
 
+
 def test_cursor_rejects_changed_base_filter(query_case):
     first = query_case.query(tid="fixture.read", limit=1)
     with pytest.raises(ApplicationError) as caught:
@@ -68,7 +69,9 @@ def test_expansion_keeps_base_and_includes_every_omission(query_case):
     encoded = json.dumps(related, ensure_ascii=False, allow_nan=False).encode("utf-8")
     assert len(encoded) <= query_case.budget
     assert expanded["omitted"] == {
-        "servers": [{"id": 7, "reason": "response_budget_exceeded"}], "payloads": []}
+        "servers": [{"id": 7, "reason": "response_budget_exceeded"}],
+        "payloads": [],
+    }
     assert expanded["servers"] == [query_case.expected_small_server]
     assert expanded["payloads"] == query_case.expected_payloads
 ```
