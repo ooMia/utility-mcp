@@ -67,3 +67,8 @@ Analysis overallINSUFFICIENT; mixed gain supported; serialbudgetunresolved.
 Actual metadata timeout, B1 wrapper cancellation, stdio writer widths1/2/4/8, directTrail negativecontrols verified.
 Productdiff0; controllerHEAD/branch/main/indexsame,3externalpaths changed, rawcomparisonpreserved.
 IndependentdatareportreviewnoImportantmismatch. Only final artifactcommit/push/DraftPR pending.
+
+## Publication complete
+Draft PR https://github.com/ooMia/utility-mcp/pull/5 created with draft=true, base main63bdcfc.
+Evidence commit04f2defd21d3105f4881e108fdca22f70abd030a; measured candidate04c70c1.
+Worktree retained for review; no merge/ready/cleanup of other checkouts.

@@ -1,11 +1,11 @@
 {
-  "at": "2026-12-07T17:10:37.694731+00:00",
+  "at": "2026-12-07T17:30:29.937259+00:00",
   "controller": {
     "head": "00a2b182ca6dab4e3af561fbc4d87656a2e46c36",
     "branch": "lab/git-best-01",
     "main": "440ab6bacd8079acaea49cf48c3b136c7cfb79ac",
     "index_digest": "461d248caf7a3feabcaccea76ad23de5cefa14d936da1481c59e218f407ea4a0",
-    "status_digest": "f032481e2518e075eb7ff9ad380c7152b27281e9b99e3a7301924ff68764c927",
+    "status_digest": "f2903c44d5c694afffffb397427c318c2a1eb6b5994a3e42e9cded08458a9b3d",
     "changed_file_digests": [
       [
         "config.toml",
@@ -116,6 +116,10 @@
         "10a60dde9e548c7e1ab70ed59b1bc4a089fb2e27bfbc2270a70daa75e09aea27"
       ],
       [
+        "lab/performance/reports/2026-12-08-git-best-a03.md",
+        "fa37dad1ebd23b18e30891191cc80f14e9b3a47fe7c95299b804e33cbbce02df"
+      ],
+      [
         "lab/performance/reports/2026-12-08-git-best-actual-init.md",
         "1daf52dc1bdddc10379de0066e5bb163035f86853c0af76e1b7220311be7761a"
       ],
@@ -139,7 +143,7 @@
   },
   "baseline_sha": "63bdcfc761742158a639a64d79a66b4cf5a3ac1c",
   "baseline_tree": "cad88361e0b7f7e286c8ffd992dded102c7484a2",
-  "worktree_head": "04c70c19f4be113ce6bc48e493bdf0c873b3d8b2",
+  "worktree_head": "04f2defd21d3105f4881e108fdca22f70abd030a",
   "lock_sha256": "dd18c2294e3b01299d3411430a436e403ccc08ab550f6d3ebf641cb1e406d6fb",
   "python": "3.15.2 free-threading build (main, Nov 11 2026, 00:19:22) [Clang 23.1.3 ]",
   "executable": "/tmp/rf01-concurrency-p01-20261208/venv/bin/python",

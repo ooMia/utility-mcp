@@ -38,6 +38,8 @@ Native task cancellation bypassing structured cancellation; revalidation after a
 - [x] Write lab/performance/rf01/report.md and sanitized raw manifest/results; distinguish negative or inconclusive findings from failure to execute.
 - [x] Run lint, format, full pytest and independent review; fix correctness findings with RED/GREEN evidence.
 - [x] Verify controller/main unchanged (external concurrent changes separately stated).
-- [ ] Commit/push only lab/rf01-concurrency-poc; create Draft PR to main with non-adoption purpose, baseline, reproduction, gates, tradeoffs, limits and adoption prerequisites.
+- [x] Commit/push only lab/rf01-concurrency-poc; create Draft PR to main with non-adoption purpose, baseline, reproduction, gates, tradeoffs, limits and adoption prerequisites.
 
 Execution: measured source 04c70c1, full312passed6skip; accepted stdio75sessions and ASV21cases×25samples. Report and raw evidence under lab/performance/rf01. Publication remains pending until actual Draft PR creation.
+
+Published Draft PR: https://github.com/ooMia/utility-mcp/pull/5 . No merge/ready transition.

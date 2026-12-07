@@ -2,7 +2,7 @@
   "scalar_changes": {
     "status_digest": {
       "start": "33c2f64e58d0b937840d7ff3350f3f5a24fb4746f48d97bbb4c05f2b03e9ac90",
-      "finish": "f032481e2518e075eb7ff9ad380c7152b27281e9b99e3a7301924ff68764c927"
+      "finish": "f2903c44d5c694afffffb397427c318c2a1eb6b5994a3e42e9cded08458a9b3d"
     }
   },
   "head_unchanged": true,
@@ -19,6 +19,11 @@
       "path": "lab/performance/reports/2026-12-08-git-best-a02.md",
       "before_sha256": null,
       "after_sha256": "10a60dde9e548c7e1ab70ed59b1bc4a089fb2e27bfbc2270a70daa75e09aea27"
+    },
+    {
+      "path": "lab/performance/reports/2026-12-08-git-best-a03.md",
+      "before_sha256": null,
+      "after_sha256": "fa37dad1ebd23b18e30891191cc80f14e9b3a47fe7c95299b804e33cbbce02df"
     },
     {
       "path": "lab/performance/run_asv.py",
