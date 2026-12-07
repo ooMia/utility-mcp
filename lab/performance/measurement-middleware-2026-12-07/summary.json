@@ -1,0 +1,178 @@
+[
+  {
+    "benchmark": "measurement_middleware.MiddlewareCalls.time_concurrent_calls",
+    "parameters": [
+      "'list_tools'",
+      "'enabled'"
+    ],
+    "n_baseline": 28,
+    "n_candidate": 28,
+    "baseline_ms": 11.371527500159573,
+    "candidate_ms": 11.627790503553115,
+    "change_pct": 2.253549519973874,
+    "baseline_iqr_ms": [
+      10.970828496283502,
+      12.425161503415438
+    ],
+    "candidate_iqr_ms": [
+      11.078139999881387,
+      12.016520004181075
+    ],
+    "baseline_calls_s": 2814.045870227281,
+    "candidate_calls_s": 2752.0275662192
+  },
+  {
+    "benchmark": "measurement_middleware.MiddlewareCalls.time_concurrent_calls",
+    "parameters": [
+      "'list_tools'",
+      "'disabled'"
+    ],
+    "n_baseline": 28,
+    "n_candidate": 28,
+    "baseline_ms": 7.7410600024450105,
+    "candidate_ms": 8.059398998739198,
+    "change_pct": 4.112343738372259,
+    "baseline_iqr_ms": [
+      7.211114249003003,
+      8.547546001864248
+    ],
+    "candidate_iqr_ms": [
+      7.62111525182263,
+      8.404174497627537
+    ],
+    "baseline_calls_s": 4133.800796001169,
+    "candidate_calls_s": 3970.519390466465
+  },
+  {
+    "benchmark": "measurement_middleware.MiddlewareCalls.time_concurrent_calls",
+    "parameters": [
+      "'exec_tool'",
+      "'enabled'"
+    ],
+    "n_baseline": 28,
+    "n_candidate": 28,
+    "baseline_ms": 10.895611496380297,
+    "candidate_ms": 10.86068250151584,
+    "change_pct": -0.32057856391136674,
+    "baseline_iqr_ms": [
+      10.371318749093916,
+      11.347516247042222
+    ],
+    "candidate_iqr_ms": [
+      10.569102752924664,
+      11.612483000135398
+    ],
+    "baseline_calls_s": 2936.962281615027,
+    "candidate_calls_s": 2946.407833534745
+  },
+  {
+    "benchmark": "measurement_middleware.MiddlewareCalls.time_concurrent_calls",
+    "parameters": [
+      "'exec_tool'",
+      "'disabled'"
+    ],
+    "n_baseline": 28,
+    "n_candidate": 28,
+    "baseline_ms": 7.417364002321847,
+    "candidate_ms": 7.8621499997098,
+    "change_pct": 5.996550759120378,
+    "baseline_iqr_ms": [
+      7.353728253292502,
+      8.356057003766182
+    ],
+    "candidate_iqr_ms": [
+      7.756214001346962,
+      8.361307249288075
+    ],
+    "baseline_calls_s": 4314.201108369913,
+    "candidate_calls_s": 4070.133487809461
+  },
+  {
+    "benchmark": "measurement_middleware.MiddlewareCalls.time_sequential_calls",
+    "parameters": [
+      "'list_tools'",
+      "'enabled'"
+    ],
+    "n_baseline": 28,
+    "n_candidate": 28,
+    "baseline_ms": 15.390214499348076,
+    "candidate_ms": 15.686427999753505,
+    "change_pct": 1.9246872772174628,
+    "baseline_iqr_ms": [
+      14.90934000321431,
+      16.178539248357993
+    ],
+    "candidate_iqr_ms": [
+      14.999019495007815,
+      16.34471825127548
+    ],
+    "baseline_calls_s": 2079.2432750924627,
+    "candidate_calls_s": 2039.9800388273763
+  },
+  {
+    "benchmark": "measurement_middleware.MiddlewareCalls.time_sequential_calls",
+    "parameters": [
+      "'list_tools'",
+      "'disabled'"
+    ],
+    "n_baseline": 28,
+    "n_candidate": 28,
+    "baseline_ms": 10.45584499661345,
+    "candidate_ms": 10.899297496507643,
+    "change_pct": 4.241192366927993,
+    "baseline_iqr_ms": [
+      10.037519752586377,
+      11.255596251430688
+    ],
+    "candidate_iqr_ms": [
+      10.665304749636562,
+      11.392874250304885
+    ],
+    "baseline_calls_s": 3060.4891341029347,
+    "candidate_calls_s": 2935.969039312254
+  },
+  {
+    "benchmark": "measurement_middleware.MiddlewareCalls.time_sequential_calls",
+    "parameters": [
+      "'exec_tool'",
+      "'enabled'"
+    ],
+    "n_baseline": 28,
+    "n_candidate": 28,
+    "baseline_ms": 14.86273049886222,
+    "candidate_ms": 15.018490998045309,
+    "change_pct": 1.0479938339392758,
+    "baseline_iqr_ms": [
+      14.349773751746397,
+      15.152212248722208
+    ],
+    "candidate_iqr_ms": [
+      14.00458474563493,
+      15.608487497956958
+    ],
+    "baseline_calls_s": 2153.0364156471574,
+    "candidate_calls_s": 2130.7067403885567
+  },
+  {
+    "benchmark": "measurement_middleware.MiddlewareCalls.time_sequential_calls",
+    "parameters": [
+      "'exec_tool'",
+      "'disabled'"
+    ],
+    "n_baseline": 28,
+    "n_candidate": 28,
+    "baseline_ms": 10.995968499628361,
+    "candidate_ms": 11.04562899490702,
+    "change_pct": 0.45162456840737164,
+    "baseline_iqr_ms": [
+      10.672229998817784,
+      11.66026800092368
+    ],
+    "candidate_iqr_ms": [
+      10.049743248600862,
+      11.377886250556912
+    ],
+    "baseline_calls_s": 2910.1574819063485,
+    "candidate_calls_s": 2897.073585827909
+  }
+]

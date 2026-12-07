@@ -34,19 +34,41 @@ LOGGER = logging.getLogger(__name__)
 QUEUE_CAPACITY = 1024
 WRITER_CONNECTION_LIMIT = 64
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+TOOL_NAME_SCHEMA = (
+    """
+    CREATE TABLE tool_names (
+        name TEXT PRIMARY KEY NOT NULL,
+        tool_id TEXT NOT NULL REFERENCES tool_identities(id),
+        is_canonical BOOLEAN NOT NULL DEFAULT FALSE,
+        bound_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+    """,
+    """
+    CREATE INDEX idx_tool_names_tool_id_canonical
+    ON tool_names(tool_id) WHERE is_canonical = TRUE
+    """,
+    """
+    CREATE TABLE tool_renames (
+        id TEXT PRIMARY KEY NOT NULL,
+        tool_id TEXT NOT NULL REFERENCES tool_identities(id),
+        old_name TEXT NOT NULL,
+        new_name TEXT NOT NULL,
+        renamed_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+    """,
+    """
+    CREATE INDEX idx_tool_renames_tool_id
+    ON tool_renames(tool_id)
+    """,
+)
 SCHEMA = (
     """
     CREATE TABLE tool_identities (
         id TEXT PRIMARY KEY NOT NULL
     )
     """,
-    """
-    CREATE TABLE tool_names (
-        name TEXT PRIMARY KEY NOT NULL,
-        tool_id TEXT NOT NULL REFERENCES tool_identities(id)
-    )
-    """,
+    *TOOL_NAME_SCHEMA,
     """
     CREATE TABLE calls (
         call_id TEXT PRIMARY KEY NOT NULL,
@@ -85,7 +107,15 @@ LEGACY_TABLE_NAME = "calls"
 LEGACY_SCHEMA_MESSAGE = "Legacy measurement schema requires migration"
 UNSUPPORTED_SCHEMA_MESSAGE = "Unsupported measurement schema version"
 SELECT_TOOL_ID_SQL = "SELECT tool_id FROM tool_names WHERE name = ?"
-INSERT_TOOL_NAME_SQL = "INSERT INTO tool_names(name, tool_id) VALUES (?, ?)"
+SELECT_CANONICAL_NAME_SQL = (
+    "SELECT name FROM tool_names WHERE tool_id = ? AND is_canonical = TRUE"
+)
+INSERT_TOOL_NAME_SQL = (
+    "INSERT INTO tool_names(name, tool_id, is_canonical) VALUES (?, ?, TRUE)"
+)
+INSERT_TOOL_ALIAS_SQL = (
+    "INSERT INTO tool_names(name, tool_id, is_canonical) VALUES (?, ?, FALSE)"
+)
 UNKNOWN_NAME_MESSAGE = "Unknown previous tool name"
 NAME_ALREADY_BOUND_MESSAGE = "Tool name is already bound to another identity"
 OUTCOME_ERROR = "error"
@@ -100,9 +130,10 @@ INSERT_TOOL_IDENTITY_SQL = (
     "INSERT INTO tool_identities(id) VALUES (lower(hex(randomblob(16)))) RETURNING id"
 )
 
-INSERT_TOOL_ALIAS_SQL = (
-    "INSERT INTO tool_names(name, tool_id) VALUES (?, ?) ON CONFLICT(name) DO NOTHING"
-)
+INSERT_TOOL_RENAME_SQL = """
+    INSERT INTO tool_renames(id, tool_id, old_name, new_name)
+    VALUES (lower(hex(randomblob(16))), ?, ?, ?)
+    """
 
 INSERT_CALL_SQL = """
     INSERT INTO calls (
@@ -123,7 +154,9 @@ INSERT_RESPONSE_SQL = """
     """
 
 QUERY_CALLS_SQL = """
-    WITH selected AS (SELECT tool_id FROM tool_names WHERE name = :name)
+    WITH selected AS (
+        SELECT tool_id FROM tool_names WHERE name = :name
+    )
     SELECT c.call_id, c.session_id, c.run_id, c.tool, c.tid,
            c.started_at, c.request_bytes, r.finished_at,
            r.duration_ns, r.response_bytes, r.error_code,
@@ -134,6 +167,18 @@ QUERY_CALLS_SQL = """
         OR c.tool_id = (SELECT tool_id FROM selected)
         OR c.target_id = (SELECT tool_id FROM selected)
         OR (c.target_id IS NULL AND c.tid = :name)
+    ) AND (:run_id IS NULL OR c.run_id = :run_id)
+    ORDER BY c.rowid DESC LIMIT :limit
+    """
+
+QUERY_CALLS_BY_CANONICAL_SQL = """
+    SELECT c.call_id, c.session_id, c.run_id, c.tool, c.tid,
+           c.started_at, c.request_bytes, r.finished_at,
+           r.duration_ns, r.response_bytes, r.error_code,
+           COALESCE(r.outcome, 'incomplete') AS outcome
+    FROM calls c LEFT JOIN responses r USING (call_id)
+    WHERE c.tool_id = (
+        SELECT tool_id FROM tool_names WHERE name = :name AND is_canonical = TRUE
     ) AND (:run_id IS NULL OR c.run_id = :run_id)
     ORDER BY c.rowid DESC LIMIT :limit
     """
@@ -155,6 +200,27 @@ QUERY_TOOL_EXAMPLE_ARGS = {"name": "calendar.nth_weekday_of_month"}
 
 class MeasurementError(Exception):
     """The measurement store cannot satisfy its recording contract."""
+
+
+def _migrate_v1_to_v2(connection: sqlite3.Connection) -> None:
+    """Rebuild the name table without changing identity or observation rows."""
+    apply_schema(
+        connection,
+        (
+            "ALTER TABLE tool_names RENAME TO tool_names_v1",
+            *TOOL_NAME_SCHEMA,
+            # V1 has no explicit canonical name or binding timestamp.
+            """
+            INSERT INTO tool_names(name, tool_id, is_canonical)
+            SELECT name, tool_id, rowid IN (
+                SELECT MIN(rowid) FROM tool_names_v1 GROUP BY tool_id
+            )
+            FROM tool_names_v1
+            """,
+            "DROP TABLE tool_names_v1",
+        ),
+        version=SCHEMA_VERSION,
+    )
 
 
 def payload_size(value: Object | None) -> int | None:
@@ -316,6 +382,8 @@ class Measurement:
                 if table_exists(connection, LEGACY_TABLE_NAME):
                     raise MeasurementError(LEGACY_SCHEMA_MESSAGE)
                 apply_schema(connection, SCHEMA, version=SCHEMA_VERSION)
+            elif version == 1:
+                _migrate_v1_to_v2(connection)
             elif version != SCHEMA_VERSION:
                 raise MeasurementError(UNSUPPORTED_SCHEMA_MESSAGE)
 
@@ -345,18 +413,66 @@ class Measurement:
             ).fetchone()
             if old is None:
                 raise MeasurementError(UNKNOWN_NAME_MESSAGE)
-            connection.execute(
-                INSERT_TOOL_ALIAS_SQL,
-                (new_name, old[0]),
-            )
-            if (
-                connection.execute(
-                    SELECT_TOOL_ID_SQL,
-                    (new_name,),
-                ).fetchone()
-                != old
-            ):
+            tool_id = old[0]
+
+            # Check if new_name already exists and is bound to a different identity
+            existing = connection.execute(
+                SELECT_TOOL_ID_SQL,
+                (new_name,),
+            ).fetchone()
+            if existing is not None and existing[0] != tool_id:
                 raise MeasurementError(NAME_ALREADY_BOUND_MESSAGE)
+
+            # If new_name doesn't exist, add it as an alias
+            if existing is None:
+                connection.execute(
+                    INSERT_TOOL_ALIAS_SQL,
+                    (new_name, tool_id),
+                )
+
+            # Atomically switch canonical name in a single statement
+            connection.execute(
+                """
+                UPDATE tool_names
+                SET is_canonical = CASE
+                    WHEN name = ? THEN TRUE
+                    WHEN is_canonical = TRUE THEN FALSE
+                    ELSE is_canonical
+                END
+                WHERE tool_id = ? AND (name = ? OR is_canonical = TRUE)
+                """,
+                (new_name, tool_id, new_name),
+            )
+
+            # Record the rename event
+            connection.execute(
+                INSERT_TOOL_RENAME_SQL,
+                (tool_id, old_name, new_name),
+            )
+
+    def get_canonical_name(self, tool_id: str) -> str | None:
+        """Return the current canonical name for a tool identity."""
+        with self._connection() as connection:
+            row = connection.execute(
+                SELECT_CANONICAL_NAME_SQL,
+                (tool_id,),
+            ).fetchone()
+            return row[0] if row else None
+
+    def query_calls_by_canonical(
+        self,
+        name: str,
+        run_id: str | None = None,
+        limit: int = 50,
+    ) -> Object:
+        """Query recent observations by canonical tool name only (faster path)."""
+        with self._connection() as connection:
+            connection.row_factory = sqlite3.Row
+            rows = connection.execute(
+                QUERY_CALLS_BY_CANONICAL_SQL,
+                {NAME_PARAM: name, RUN_ID_PARAM: run_id, LIMIT_PARAM: int(limit)},
+            ).fetchall()
+        return {CALLS_KEY: [dict(row) for row in rows]}
 
     def record_call(
         self,

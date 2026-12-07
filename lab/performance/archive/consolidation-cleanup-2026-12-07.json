@@ -1,0 +1,33 @@
+{
+  "main": "bd55ec03a27f305ee50dd83a98842a34ea9113f6",
+  "deleted_branches": {
+    "feat/b-boundaries-observations": "a86738a9b65973f94513fea1a888d99454d6e1bb",
+    "feat/utility-r00-r08": "764d15557dd4d128adebd470b47edb6b0697ab84",
+    "feat/verify-structure-poc": "60c9df2aeaaa6db652c47e3ee4487eec7e5c7857",
+    "refactor/measurement-middleware": "470ac22cddbe74710e6fc76e6075f56c9c39dd7d",
+    "refactor/measurement-middleware-integration": "f2c58d11405045d6f6074b3ad25df455cbeff43a"
+  },
+  "removed_worktrees": [
+    "/mnt/c/Users/user/.codex/worktrees/measurement-middleware-integration/utility-mcp",
+    "/mnt/c/Users/user/.codex/worktrees/measurement-middleware/utility-mcp",
+    "/mnt/c/Users/user/.codex/worktrees/utility-r00-r08/utility-mcp",
+    "/mnt/c/Users/user/.codex/worktrees/verify-structure-poc/utility-mcp"
+  ],
+  "preserved_files": 562,
+  "preserved_bytes": 4439007,
+  "removed_caches": [
+    ".pytest_cache",
+    ".ruff_cache",
+    "graft",
+    "lab/performance/.asv/env",
+    "src/utility_mcp/__pycache__",
+    "src/utility_mcp/tools/__pycache__",
+    "src/utility_mcp/tools/filesystem/__pycache__",
+    "src/utility_mcp/tools/calendar/__pycache__",
+    "tests/__pycache__",
+    "tests/integration/__pycache__",
+    "tests/integration/fixtures/__pycache__",
+    "lab/performance/benchmarks/__pycache__"
+  ],
+  "canonical_env_preserved": true
+}

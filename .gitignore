@@ -12,3 +12,9 @@ dist/
 .env.*
 *:Zone.Identifier
 enabled.local.json
+
+# Managed implementation worktrees
+/.lab/worktrees/
+
+# Temporary ASV configs are created next to the stable benchmark config.
+/lab/performance/.asv-trial-*.json
