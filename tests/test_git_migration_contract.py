@@ -213,3 +213,20 @@ def test_core_filemode_false_preserves_content_stageability(checkout):
     assert p.diff()["files"][0]["stageable"]
     assert p.stage_hunks(inspected(p))["outcome"] == "applied"
     assert git(checkout, "ls-files", "--stage", "a.txt").startswith(b"100644 ")
+
+
+def test_absent_core_filemode_uses_git_default(checkout):
+    git(checkout, "config", "--unset", "core.filemode")
+    change(checkout)
+    p = GitOperations(checkout)
+    assert p.diff()["files"][0]["stageable"]
+    assert p.stage_hunks(inspected(p))["outcome"] == "applied"
+
+
+def test_index_input_limit_before_native_parse(checkout, monkeypatch):
+    import utility_mcp.tools.git_operations as ops
+
+    p = GitOperations(checkout)
+    monkeypatch.setattr(ops, "MAX_INPUT", 1)
+    with pytest.raises(Exception, match="index_too_large"):
+        p.diff()

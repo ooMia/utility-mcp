@@ -105,6 +105,10 @@ class GitOperations:
             or Path(repo.workdir).resolve() != self.root
         ):
             raise RWError("checkout_changed")
+        if not self.index_path.exists():
+            raise RWError("unsupported_unborn_index")
+        if self.index_path.stat().st_size > MAX_INPUT:
+            raise RWError("index_too_large")
         try:
             repo.index.read()
         except pygit2.GitError:
@@ -437,7 +441,11 @@ class GitOperations:
                     if target.stat().st_mode & 0o111
                     else FileMode.BLOB
                 )
-                if not repo.config.get_bool("core.filemode"):
+                try:
+                    trust_mode = repo.config.get_bool("core.filemode")
+                except KeyError:
+                    trust_mode = True
+                if not trust_mode:
                     new_mode = index_mode
         if old_mode not in (0, FileMode.BLOB) or new_mode not in (0, FileMode.BLOB):
             return ScopedPatch(path, change, "unsupported_mode", None, b"", b"")
