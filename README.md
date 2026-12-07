@@ -93,3 +93,8 @@ ASV 실행 방법 및 결과 관리 정책은 [벤치마크 실행 안내](lab/p
 ## 6. SQLite 벤치마크 baseline
 
 과거 통합 테스트 및 SQLite 실험의 원시 자료와 검증 결과는 [성능 아카이브 인덱스](lab/performance/archive/README.md)를 참고한다. 서로 다른 지연 정의와 실행 환경의 측정은 분리한다.
+
+## 7. Git operations (opt-in)
+
+`UTILITY_MCP_GIT_ROOT=/absolute/checkout uv run --locked utility-mcp`로 활성화한다.
+[Git 사용법과 결정·제한](docs/reference/git-operations.md)을 참고한다.

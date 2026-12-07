@@ -1,0 +1,31 @@
+{
+  "$schema": "https://raw.githubusercontent.com/airspeed-velocity/asv/main/asv.conf.schema.json",
+  "version": 1,
+  "project": "utility-mcp",
+  "repo": "../../..",
+  "branches": [
+    "feat/git-hunk-tools"
+  ],
+  "environment_type": "existing",
+  "pythons": [
+    "/home/mia/Github/mcp/utility-mcp/.lab/worktrees/git-hunk-tools/lab/performance/git-operations-2026-12-07-final/.asv/runtime/bin/python"
+  ],
+  "build_command": [
+    "python -m pip wheel --no-deps --wheel-dir {build_cache_dir} {build_dir}"
+  ],
+  "install_command": [
+    "in-dir={env_dir} python -m pip install --no-deps --force-reinstall {wheel_file}",
+    "in-dir={env_dir} python -m pip check"
+  ],
+  "uninstall_command": [
+    "in-dir={env_dir} python -m pip uninstall -y {project}"
+  ],
+  "benchmark_dir": "../benchmarks",
+  "env_dir": "../.asv/git-operations-2026-12-07-final/env",
+  "results_dir": "../.asv/git-operations-2026-12-07-final/results",
+  "html_dir": "../.asv/git-operations-2026-12-07-final/html",
+  "matrix": {},
+  "install_timeout": 120,
+  "default_benchmark_timeout": 300,
+  "build_cache_size": 5
+}

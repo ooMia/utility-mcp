@@ -13,6 +13,7 @@ CONFIG_KEYS = (
     "UTILITY_MCP_ENABLED_FILE",
     "UTILITY_MCP_SYMBOL_ROOT",
     "UTILITY_MCP_RW_ROOT",
+    "UTILITY_MCP_GIT_ROOT",
     "UTILITY_MCP_AST_GREP",
     "UTILITY_MCP_TRAIL",
 )
@@ -32,6 +33,7 @@ def test_main_translates_environment(
                 str(tmp_path / "enabled.json"),
                 "symbols",
                 "workspace",
+                "checkout",
                 "/fixture/cli",
                 "/fixture/graph",
             ),
@@ -50,6 +52,7 @@ def test_main_translates_environment(
         measurement=measurement,
         symbol_root=Path("symbols") if configured else None,
         rw_root=Path("workspace") if configured else None,
+        git_root=Path("checkout") if configured else None,
         ast_grep="/fixture/cli" if configured else None,
         trail="/fixture/graph" if configured else None,
     )

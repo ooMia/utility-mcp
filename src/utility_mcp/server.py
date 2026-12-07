@@ -50,6 +50,7 @@ def build_server(  # noqa: PLR0913 - explicit opt-in operator configuration
     measurement: Measurement | None = None,
     symbol_root: Path | None = None,
     rw_root: Path | None = None,
+    git_root: Path | None = None,
     ast_grep: str | None = None,
     trail: str | None = None,
 ) -> FastMCP:
@@ -61,6 +62,7 @@ def build_server(  # noqa: PLR0913 - explicit opt-in operator configuration
         tools (tuple[Tool, ...]): 기본 카탈로그에 등록할 도구 목록.
         measurement (Measurement | None): 기본 저장소를 대체할 호출 계측기.
         symbol_root (Path | None): Python 심볼 도구를 활성화할 작업 루트.
+        git_root (Path | None): Operator-authorized Git checkout.
         rw_root (Path | None): 독립적인 읽기·쓰기 도구의 작업 루트.
         ast_grep (str | None): 운영자가 지정한 ast-grep CLI.
         trail (str | None): 운영자가 지정한 Trail CLI.
@@ -77,7 +79,12 @@ def build_server(  # noqa: PLR0913 - explicit opt-in operator configuration
     """
     measurement = measurement or Measurement.from_environment()
     providers = provider_tools(
-        tools, symbol_root=symbol_root, rw_root=rw_root, ast_grep=ast_grep, trail=trail
+        tools,
+        symbol_root=symbol_root,
+        rw_root=rw_root,
+        git_root=git_root,
+        ast_grep=ast_grep,
+        trail=trail,
     )
     catalog = Catalog(path, (*providers, measurement.query_tool()))
     _register_measurement_names(measurement, catalog)
@@ -131,6 +138,9 @@ def main() -> None:
             measurement=measurement,
             symbol_root=Path(symbol_root) if symbol_root else None,
             rw_root=Path(rw_root) if rw_root else None,
+            git_root=Path(os.environ["UTILITY_MCP_GIT_ROOT"])
+            if os.environ.get("UTILITY_MCP_GIT_ROOT")
+            else None,
             ast_grep=os.environ.get("UTILITY_MCP_AST_GREP"),
             trail=os.environ.get("UTILITY_MCP_TRAIL"),
         ).run(transport="stdio", show_banner=False)

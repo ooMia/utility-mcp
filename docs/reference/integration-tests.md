@@ -193,3 +193,16 @@ Existing execution-observation tests now run through FastMCP too.
 | test_middleware_records_and_propagates_interruption | Application cancellation records interruption and propagates the same exception. |
 | test_middleware_clock_failure_preserves_tool_result | Start/finish clock failures preserve output. |
 | test_middleware_restores_nested_scope | Nested calls restore the parent; repeated entry and outside-scope entry cannot double-record. |
+## Git checkout boundary
+
+`test_git_stdio_workflow` (GIT-MCP-01) starts the actual production stdio server
+with a disposable authorized checkout. It discovers all four schemas/hints, then
+status → diff → inspect → selective stage → independent Git index read-back, and
+checks stale refs and unsupported binary reporting. It shares only fixture setup
+helpers with unit tests; neither server nor pygit2 is mocked.
+
+`tests/test_git_operations.py` maps GIT-01 status; GIT-02 exact bytes/coordinates;
+GIT-03 envelope budgets/pagination/TTL/restart; GIT-04 selected/merged/shifted Hunks;
+GIT-05 unrelated and same-file staged bytes; GIT-06 index/working/HEAD freshness;
+GIT-07 paths/locks/modes/binary/symlink/conflict/gitlink and scan limits.
+No retained ref cache exists, so eviction is inapplicable.

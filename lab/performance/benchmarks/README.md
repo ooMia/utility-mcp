@@ -5,6 +5,7 @@ ASV 설정은 [관심사 설정](../asv.conf.jsonc)에 있으며 별도 도구 �
 
 | Suite | 측정 대상 |
 | --- | --- |
+| `git_workloads.py` | git-text-v1, pygit2/CLI equivalent operations and reset-inclusive stage/E2E |
 | `integration_tests.py` | 대상 commit의 pytest 설정과 `integration` marker로 선택한 테스트 |
 | `sqlite_writer.py` | SQLite writer 처리량과 기록 동작 |
 | `catalog_reads.py` | provider 직접 읽기와 catalog를 거친 읽기 |
