@@ -2,6 +2,8 @@
 
 등록된 도구 카탈로그를 검색하고 실행하는 MCP 서버입니다.
 
+[문서 안내](docs/README.md)에서 현재 사용법, 목표 설계 ADR, 검증 이력을 확인할 수 있습니다.
+
 ## 1. 준비
 
 - Python 3.15t (no-gil; freethreaded)
@@ -52,13 +54,13 @@ Python 심볼 도구를 사용하려면 WSL에서 작업 디렉터리를 명시�
 UTILITY_MCP_SYMBOL_ROOT="$PWD" uv run --locked utility-mcp
 ```
 
-`list_tools("symbols")`로 심볼 검색·조회·수정의 정식 이름과 인자를 확인합니다. 활성 목록에는 항목마다 정식 이름 또는 구형 이름 하나를 지정합니다. 같은 항목의 두 이름을 함께 쓰면 중복으로 처리됩니다. 루트 안의 기존 UTF-8 Python 파일을 대상으로 하며, 수정 참조와 영수증은 서버 재시작 시 만료됩니다. 기존 호출 계측이 활성화돼 있으면 소스와 diff도 호출 기록에 포함될 수 있습니다.
+`list_tools("symbols")`로 심볼 검색·조회·수정의 정식 이름과 인자를 확인합니다. 활성 목록에는 항목마다 정식 이름 또는 구형 이름 하나를 지정합니다. 같은 항목의 두 이름을 함께 쓰면 중복으로 처리됩니다. 루트 안의 기존 UTF-8 Python 파일을 대상으로 하며, 수정 참조와 영수증은 서버 재시작 시 만료됩니다. 현재 호출 계측은 식별자·시각·결과·직렬화 크기 등의 메타데이터를 저장하며 요청·응답 원문은 저장하지 않습니다. 허용한 요청의 원문 저장은 [목표 설계 ADR](docs/adr/0005-opt-in-request-cas.md)에 정의되어 있습니다.
 
 도구 명칭을 `tool` / `tools`로 통일한다. 기존 공개 도구명 `list_utilities`, `exec_utility`, 응답 키 `utilities` 및 오류 코드 `unknown_utility`를 사용하는 클라이언트는 새 계약으로 전환해야 한다. 프로젝트명 `utility-mcp`, Python 패키지 `utility_mcp`, 설정 환경 변수 `UTILITY_MCP_ENABLED_FILE` 를 유지한다. 기존 카탈로그 tid는 별칭으로 계속 호출할 수 있다.
 
 #### 기존 클라이언트 이전
 
-`exec_tool` 제거는 보류했습니다. 기존 커넥터가 이 이름을 제공하고 외부 클라이언트의 이전 여부를 확인할 수 없기 때문입니다. 클라이언트는 발견 결과의 `access`로 실행 엔드포인트를 선택할 수 있습니다. 구형 tid와 정식 tid는 같은 계측 ID를 사용하며, 각 MCP 엔드포인트의 호출명은 별도로 기록됩니다. 제거를 다시 검토하려면 호출자 목록과 실제 이전 기록이 필요합니다. [stdio 계약과 측정 결과](docs/implementation-evidence/R06.md)
+현재 구현은 호환성을 위해 `exec_tool`을 제공합니다. 클라이언트는 발견 결과의 `access`로 실행 엔드포인트를 선택할 수 있습니다. 구형 tid와 정식 tid는 같은 계측 ID를 사용하며, 각 MCP 엔드포인트의 호출명은 별도로 기록됩니다. [목표 endpoint 계약](docs/adr/0002-behavior-endpoints-and-public-errors.md)은 행위별 endpoint 도입 후 범용 `exec_tool`을 폐기하도록 정했으며 아직 구현되지 않았습니다. 현재 inline 실행을 유지한 근거는 [dispatch 실험 보고서](lab/performance/reports/2026-12-06-dispatch-scheduling.md)에 남깁니다.
 
 ## 3. 관리
 
@@ -76,6 +78,8 @@ uv run --locked pytest -m integration
 uv build
 ```
 
+통합 테스트는 함수마다 하나의 요구사항을 검증한다. [통합 테스트 요구사항과 공식 근거](docs/reference/integration-tests.md)에 함수별 계약, 격리 방식과 선택적 provider의 실행 조건을 관리한다.
+
 ## 4. 테스트 성능 관리
 
 ASV 실행 방법 및 결과 관리 정책은 [벤치마크 실행 안내](lab/performance/benchmarks/README.md)를 참고한다.
@@ -84,7 +88,7 @@ ASV 실행 방법 및 결과 관리 정책은 [벤치마크 실행 안내](lab/p
 
 ## 5. 호출 계측
 
-요청·응답 기록 흐름과 누락 및 종료 정책은 [호출 계측 문서](docs/measurement.md)를 참고한다.
+요청·응답 기록 흐름과 누락 및 종료 정책은 [호출 계측 문서](docs/reference/measurement.md)를 참고한다.
 
 ## 6. SQLite 벤치마크 baseline
 

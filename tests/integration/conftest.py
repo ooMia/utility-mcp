@@ -7,6 +7,24 @@ import pytest
 from mcp import ClientSession, StdioServerParameters
 
 from .client_helpers import connect, production_stdio_params, set_enabled
+from .fixtures.external_engines import (  # noqa: F401 - pytest fixtures
+    artifact_exchange,
+    binding_exchange,
+    json_exchange,
+)
+from .fixtures.observations import (  # noqa: F401 - pytest fixtures
+    history_rows,
+    observed_server,
+    recording_marker,
+    v1_database,
+    writer_gate,
+)
+from .fixtures.runtime_profiles import (  # noqa: F401 - pytest fixtures
+    empty_runtime,
+    runtime_client,
+    runtime_profile,
+)
+from .fixtures.tool_assets import advertised_manifest  # noqa: F401 - pytest fixture
 
 MODULE_SCOPE = "module"
 ANYIO_BACKEND = "asyncio"
@@ -22,11 +40,13 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     for item in items:
         if not isinstance(item, pytest.Function):
             continue
-        for fixture_name in ("shared_client", "mutable_client"):
+        for fixture_name in ("shared_client", "mutable_client", "runtime_client"):
             if fixture_name in item.fixturenames:
+                profile = getattr(item, "callspec", None)
+                suffix = profile.params.get("runtime_profile", "") if profile else ""
                 item.add_marker(
                     pytest.mark.xdist_group(
-                        name=f"{item.nodeid.partition('::')[0]}:{fixture_name}"
+                        name=f"{item.nodeid.partition('::')[0]}:{fixture_name}:{suffix}"
                     )
                 )
 
@@ -98,27 +118,3 @@ def mutable_registry(
         yield mutable_registry_path
     finally:
         set_enabled(mutable_registry_path, *enabled_tids)
-
-
-@pytest.fixture
-def registry(tmp_path: Path, enabled_tids: tuple[str, ...]) -> Path:
-    path = tmp_path / REGISTRY_FILENAME
-    set_enabled(path, *enabled_tids)
-    return path
-
-
-@pytest.fixture
-def stdio_params(
-    registry: Path,
-    stdio_params_factory: Callable[[Path], StdioServerParameters],
-) -> StdioServerParameters:
-    return stdio_params_factory(registry)
-
-
-@pytest.fixture
-async def client(
-    stdio_params: StdioServerParameters,
-    anyio_backend: str,  # noqa: ARG001 (async fixture on AnyIO test backend)
-) -> AsyncGenerator[ClientSession]:
-    async with connect(stdio_params) as session:
-        yield session

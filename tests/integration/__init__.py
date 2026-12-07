@@ -1,1 +1,1 @@
-"""STDIO 기반 MCP 통합 테스트 및 공유 지원 자산 패키지."""
+"""Integration tests for explicitly declared layer and component boundaries."""

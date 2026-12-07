@@ -22,7 +22,7 @@ MODULE_FLAG = "-m"
 SERVER_MODULE = "utility_mcp.server"
 ENABLED_FILE_ENV = "UTILITY_MCP_ENABLED_FILE"
 EMPTY_VALUE = ""
-SERVER_HELPERS_FILENAME = "server_helpers.py"
+FIXTURE_SERVER = Path(__file__).parent / "fixtures" / "server.py"
 STATE_TEMP_PREFIX = "utility-mcp-test-"
 ENV_FIELD = "env"
 STATE_HOME_ENV = "XDG_STATE_HOME"
@@ -49,10 +49,16 @@ def production_stdio_params(registry: Path | None) -> StdioServerParameters:
     )
 
 
-def fixture_stdio_params(registry: Path) -> StdioServerParameters:
+def fixture_stdio_params(
+    registry: Path, *, marker: Path | None = None
+) -> StdioServerParameters:
     return StdioServerParameters(
         command=sys.executable,
-        args=[str(Path(__file__).with_name(SERVER_HELPERS_FILENAME)), str(registry)],
+        args=[
+            str(FIXTURE_SERVER),
+            str(registry),
+            *(["--marker", str(marker)] if marker is not None else []),
+        ],
     )
 
 

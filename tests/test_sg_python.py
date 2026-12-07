@@ -29,7 +29,7 @@ def test_binding_character_offsets_traversal_and_literal_edit(tmp_path: Path) ->
 
 def test_binding_body_subtree_and_overlap_rejection(tmp_path: Path) -> None:
     pytest.importorskip("ast_grep_py")
-    original = "# 한글😀\ndef target(x):\n    return f(g(x))\n"
+    original = "# 한글😀\r\ndef target(x):\r\n    return f(g(x))"
     target = tmp_path / "sample.py"
     target.write_bytes(original.encode())
     binding = SgPython(Workspace(tmp_path))
@@ -43,7 +43,8 @@ def test_binding_body_subtree_and_overlap_rejection(tmp_path: Path) -> None:
             [node["node_ref"] for node in calls["nodes"]], ["h()", "i()"]
         )
     assert target.read_bytes() == original.encode()
-    binding.replace_nodes([body["node_ref"]], ["return x"])
+    receipt = binding.replace_nodes([body["node_ref"]], ["return x"])
+    assert receipt["verified"]
     assert (
         target.read_bytes() == original.replace("return f(g(x))", "return x").encode()
     )

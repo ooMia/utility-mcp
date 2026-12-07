@@ -25,8 +25,8 @@ build-backend = "uv_build"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
-    "unit: isolated unit tests",
-    "integration: subprocess MCP protocol tests",
+    "unit: behavior of one tool or component",
+    "integration: declared layer or component boundary",
 ]
 
 [tool.ruff]

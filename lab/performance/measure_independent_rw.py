@@ -55,14 +55,14 @@ def main() -> None:  # noqa: C901 - standalone experiment and evidence collectio
     spec.loader.exec_module(suite)
     files = [
         "README.md",
-        "docs/independent-read-write.md",
+        "docs/reference/independent-read-write.md",
         "pyproject.toml",
         "uv.lock",
         *command("git", "ls-files", "src/**/*.py").splitlines(),
         "tests/test_sg_python.py",
         "tests/test_independent_rw.py",
-        "tests/integration/test_python_symbols.py",
-        "tests/integration/test_independent_rw.py",
+        "tests/test_python_symbols.py",
+        "tests/integration/test_external_adapter_boundary.py",
         "lab/performance/benchmarks/independent_rw.py",
         "lab/performance/measure_independent_rw.py",
         "lab/performance/asv.conf.jsonc",

@@ -18,6 +18,7 @@ from uuid import uuid4
 from utility_mcp.registry import MUTATE, READ, Object, Tool
 from utility_mcp.tools.registration import entry
 from utility_mcp.tools.sg_python import binding_tools
+from utility_mcp.tools.verify_structure import PROPERTIES, verify
 from utility_mcp.tools.workspace import RWError, Workspace, line_offsets
 
 MAX_DISCOVERY = 1000
@@ -30,6 +31,16 @@ class NativeFiles:
     def __init__(self, workspace: Workspace) -> None:
         self.workspace = workspace
         self.refs: dict[str, tuple[str, str, int, int]] = {}
+
+    def verify_structure(
+        self,
+        path: str,
+        expected_version: str,
+        checks: list[Object],
+        evidence_limit: int = 3,
+    ) -> Object:
+        """Verify version-bound Python compilation and syntactic direct calls."""
+        return verify(self.workspace, path, expected_version, checks, evidence_limit)
 
     def discover(self) -> Object:
         """List accessible non-hidden regular files without following symlinks."""
@@ -398,6 +409,27 @@ def independent_tools(
             {"path": string, "text": string},
             ["path", "text"],
             {"path": "sample.py", "text": "target"},
+        ),
+        entry(
+            "fs.read.native.verify_structure",
+            "native_verify_structure",
+            READ,
+            native.verify_structure,
+            PROPERTIES,
+            ["path", "expected_version", "checks"],
+            {
+                "path": "sample.py",
+                "expected_version": "0" * 64,
+                "checks": [
+                    {"id": "syntax", "kind": "python.compiles", "expected": True},
+                    {
+                        "id": "calls",
+                        "kind": "python.direct_call_count",
+                        "callee": "target",
+                        "expected": 0,
+                    },
+                ],
+            },
         ),
         entry(
             "fs.write.native.replace_lines",
