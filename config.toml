@@ -184,6 +184,12 @@ permission = "uv.run.asv"
 argv = ["uv", "run", "--locked", "--group", "benchmark", "python", "lab/performance/run_asv.py", "check"]
 timeout_seconds = 900
 
+[jobs.asv_measurement_smoke]
+kind = "lint"
+permission = "uv.run.asv"
+argv = ["uv", "run", "--locked", "--group", "benchmark", "python", "lab/performance/run_asv.py", "measurement-smoke"]
+timeout_seconds = 900
+
 [jobs.asv_baseline_smoke]
 kind = "lint"
 permission = "uv.run.asv"

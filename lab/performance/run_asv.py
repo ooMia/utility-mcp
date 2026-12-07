@@ -75,6 +75,7 @@ class Profile(NamedTuple):
 
 PROFILES = {
     "check": Profile("check"),
+    "measurement-smoke": Profile("smoke", r"^measurement_middleware\."),
     "baseline-smoke": Profile("smoke", BASELINE_SUITE, BASELINE_SHA),
     "baseline": Profile("formal", BASELINE_SUITE, BASELINE_SHA),
     "sdk-baseline-smoke": Profile("smoke", SDK_SUITE, BASELINE_SHA),
