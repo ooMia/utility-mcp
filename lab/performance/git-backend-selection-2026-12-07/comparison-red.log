@@ -1,0 +1,146 @@
+FFFFF                                                                    [100%]
+=================================== FAILURES ===================================
+__________ test_backend_comparison_selected_bytes_and_reset[1-pygit2] __________
+
+tmp_path = PosixPath('/tmp/pytest-of-mia/pytest-220/test_backend_comparison_select0')
+backend = 'pygit2', selected = 1
+
+    @pytest.mark.parametrize("backend", ["pygit2", "dulwich"])
+    @pytest.mark.parametrize("selected", [1, 4])
+    def test_backend_comparison_selected_bytes_and_reset(tmp_path, backend, selected):
+>       m = module()
+            ^^^^^^^^
+
+tests/test_git_backend_comparison.py:19: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_git_backend_comparison.py:13: in module
+    spec.loader.exec_module(result)
+<frozen importlib._bootstrap_external>:747: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:880: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x480caa072b0>
+path = '/mnt/c/Users/user/.codex/worktrees/dulwich-plan/utility-mcp/lab/performance/benchmarks/git_backend_comparison.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/mnt/c/Users/user/.codex/worktrees/dulwich-plan/utility-mcp/lab/performance/benchmarks/git_backend_comparison.py'
+
+<frozen importlib._bootstrap_external>:926: FileNotFoundError
+_________ test_backend_comparison_selected_bytes_and_reset[1-dulwich] __________
+
+tmp_path = PosixPath('/tmp/pytest-of-mia/pytest-220/test_backend_comparison_select1')
+backend = 'dulwich', selected = 1
+
+    @pytest.mark.parametrize("backend", ["pygit2", "dulwich"])
+    @pytest.mark.parametrize("selected", [1, 4])
+    def test_backend_comparison_selected_bytes_and_reset(tmp_path, backend, selected):
+>       m = module()
+            ^^^^^^^^
+
+tests/test_git_backend_comparison.py:19: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_git_backend_comparison.py:13: in module
+    spec.loader.exec_module(result)
+<frozen importlib._bootstrap_external>:747: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:880: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x480caa08450>
+path = '/mnt/c/Users/user/.codex/worktrees/dulwich-plan/utility-mcp/lab/performance/benchmarks/git_backend_comparison.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/mnt/c/Users/user/.codex/worktrees/dulwich-plan/utility-mcp/lab/performance/benchmarks/git_backend_comparison.py'
+
+<frozen importlib._bootstrap_external>:926: FileNotFoundError
+__________ test_backend_comparison_selected_bytes_and_reset[4-pygit2] __________
+
+tmp_path = PosixPath('/tmp/pytest-of-mia/pytest-220/test_backend_comparison_select2')
+backend = 'pygit2', selected = 4
+
+    @pytest.mark.parametrize("backend", ["pygit2", "dulwich"])
+    @pytest.mark.parametrize("selected", [1, 4])
+    def test_backend_comparison_selected_bytes_and_reset(tmp_path, backend, selected):
+>       m = module()
+            ^^^^^^^^
+
+tests/test_git_backend_comparison.py:19: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_git_backend_comparison.py:13: in module
+    spec.loader.exec_module(result)
+<frozen importlib._bootstrap_external>:747: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:880: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x480caa08390>
+path = '/mnt/c/Users/user/.codex/worktrees/dulwich-plan/utility-mcp/lab/performance/benchmarks/git_backend_comparison.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/mnt/c/Users/user/.codex/worktrees/dulwich-plan/utility-mcp/lab/performance/benchmarks/git_backend_comparison.py'
+
+<frozen importlib._bootstrap_external>:926: FileNotFoundError
+_________ test_backend_comparison_selected_bytes_and_reset[4-dulwich] __________
+
+tmp_path = PosixPath('/tmp/pytest-of-mia/pytest-220/test_backend_comparison_select3')
+backend = 'dulwich', selected = 4
+
+    @pytest.mark.parametrize("backend", ["pygit2", "dulwich"])
+    @pytest.mark.parametrize("selected", [1, 4])
+    def test_backend_comparison_selected_bytes_and_reset(tmp_path, backend, selected):
+>       m = module()
+            ^^^^^^^^
+
+tests/test_git_backend_comparison.py:19: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_git_backend_comparison.py:13: in module
+    spec.loader.exec_module(result)
+<frozen importlib._bootstrap_external>:747: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:880: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x480caa08810>
+path = '/mnt/c/Users/user/.codex/worktrees/dulwich-plan/utility-mcp/lab/performance/benchmarks/git_backend_comparison.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/mnt/c/Users/user/.codex/worktrees/dulwich-plan/utility-mcp/lab/performance/benchmarks/git_backend_comparison.py'
+
+<frozen importlib._bootstrap_external>:926: FileNotFoundError
+__________ test_backend_comparison_staged_read_has_no_odb_side_effect __________
+
+tmp_path = PosixPath('/tmp/pytest-of-mia/pytest-220/test_backend_comparison_staged0')
+
+    def test_backend_comparison_staged_read_has_no_odb_side_effect(tmp_path):
+>       m = module()
+            ^^^^^^^^
+
+tests/test_git_backend_comparison.py:29: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_git_backend_comparison.py:13: in module
+    spec.loader.exec_module(result)
+<frozen importlib._bootstrap_external>:747: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:880: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x480caa09470>
+path = '/mnt/c/Users/user/.codex/worktrees/dulwich-plan/utility-mcp/lab/performance/benchmarks/git_backend_comparison.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/mnt/c/Users/user/.codex/worktrees/dulwich-plan/utility-mcp/lab/performance/benchmarks/git_backend_comparison.py'
+
+<frozen importlib._bootstrap_external>:926: FileNotFoundError
+=========================== short test summary info ============================
+FAILED tests/test_git_backend_comparison.py::test_backend_comparison_selected_bytes_and_reset[1-pygit2]
+FAILED tests/test_git_backend_comparison.py::test_backend_comparison_selected_bytes_and_reset[1-dulwich]
+FAILED tests/test_git_backend_comparison.py::test_backend_comparison_selected_bytes_and_reset[4-pygit2]
+FAILED tests/test_git_backend_comparison.py::test_backend_comparison_selected_bytes_and_reset[4-dulwich]
+FAILED tests/test_git_backend_comparison.py::test_backend_comparison_staged_read_has_no_odb_side_effect
+5 failed in 0.67s

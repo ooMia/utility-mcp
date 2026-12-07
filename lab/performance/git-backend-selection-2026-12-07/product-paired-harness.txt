@@ -1,0 +1,46 @@
+"""Paired full-contract old vs new product benchmark; independent CLI oracles."""
+import importlib.util
+import json
+from pathlib import Path
+import statistics
+import sys
+import tempfile
+import time
+import gc
+
+ROOT=Path("/mnt/c/Users/user/.codex/worktrees/dulwich-plan/utility-mcp")
+sys.path.insert(0,str(ROOT/"lab/performance/benchmarks"))
+import git_workloads as workloads
+from utility_mcp.tools.git_operations import GitOperations as Optimized
+spec=importlib.util.spec_from_file_location("baseline","/tmp/utility-git-comparison-source/baseline.py")
+baseline=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(baseline)
+results=[]
+for count in (1,16,64):
+ with tempfile.TemporaryDirectory(prefix="git-contract-paired-") as tmp:
+  cases={}
+  for name,provider in (("baseline",baseline.GitOperations),("optimized",Optimized)):
+   workloads.GitOperations=provider
+   case=workloads.Scenario(Path(tmp)/name,count,"pygit2")
+   case.stage();case.verify();case.reset()
+   cases[name]=case
+  samples={(name,op):[] for name in cases for op in ("status","metadata","inspect","stage","task")}
+  for round_number in range(5):
+   for name in (("baseline","optimized") if round_number%2==0 else ("optimized","baseline")):
+    case=cases[name]
+    for op in ("status","metadata","inspect","stage","task"):
+     case.reset()
+     gc.collect()
+     start=time.perf_counter_ns()
+     if op=="stage":
+      case.reset()
+      case.stage()
+     else:getattr(case,op)()
+     elapsed=time.perf_counter_ns()-start
+     samples[(name,op)].append(elapsed)
+     if op in ("stage","task"):case.verify()
+  for (name,op),values in samples.items():
+   results.append({"source":name,"changed":count,"operation":op,"samples_ns":values,"median_ns":statistics.median(values),"min_ns":min(values),"max_ns":max(values)})
+out=ROOT/"lab/performance/git-backend-selection-2026-12-07/product-paired.json"
+out.write_text(json.dumps({"workload":"git-text-v1","timing":"existing Scenario projections/serialization; task includes all pages and CLI verification; stage includes reset; non-stage reset/GC outside timing","baseline":"fba20cbc2195fd3ee2a2ca934d8d6f39bbda3abc","candidate":"0a7c920d3609eca01f2ec368f27cea8bfc8f8b1d","results":results},indent=2))
+print(out)

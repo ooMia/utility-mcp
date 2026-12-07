@@ -1,0 +1,54 @@
+[
+  {
+    "argv": [
+      "/tmp/utility-git-selection-env/bin/python",
+      "/tmp/utility-git-comparison-source/asv_launcher.py",
+      "machine",
+      "--config",
+      "/mnt/c/Users/user/.codex/worktrees/dulwich-plan/utility-mcp/lab/performance/git-backend-selection-2026-12-07/asv.conf.json",
+      "--yes",
+      "--machine",
+      "GitSelection-WSL"
+    ],
+    "exit_code": 0,
+    "log": "asv-run-0.log",
+    "source": "6683a588c837f7b29af3cc58321a69c0d3e20b86"
+  },
+  {
+    "argv": [
+      "/tmp/utility-git-selection-env/bin/python",
+      "/tmp/utility-git-comparison-source/asv_launcher.py",
+      "check",
+      "--config",
+      "/mnt/c/Users/user/.codex/worktrees/dulwich-plan/utility-mcp/lab/performance/git-backend-selection-2026-12-07/asv.conf.json",
+      "-E",
+      "existing:/tmp/utility-git-selection-env/bin/python"
+    ],
+    "exit_code": 0,
+    "log": "asv-run-1.log",
+    "source": "6683a588c837f7b29af3cc58321a69c0d3e20b86"
+  },
+  {
+    "argv": [
+      "/tmp/utility-git-selection-env/bin/python",
+      "/tmp/utility-git-comparison-source/asv_launcher.py",
+      "run",
+      "--config",
+      "/mnt/c/Users/user/.codex/worktrees/dulwich-plan/utility-mcp/lab/performance/git-backend-selection-2026-12-07/asv.conf.json",
+      "-E",
+      "existing:/tmp/utility-git-selection-env/bin/python",
+      "--bench",
+      "^git_workloads[.]",
+      "--show-stderr",
+      "--record-samples",
+      "--no-pull",
+      "--set-commit-hash",
+      "6683a588c837f7b29af3cc58321a69c0d3e20b86",
+      "--machine",
+      "GitSelection-WSL"
+    ],
+    "exit_code": 0,
+    "log": "asv-run-2.log",
+    "source": "6683a588c837f7b29af3cc58321a69c0d3e20b86"
+  }
+]

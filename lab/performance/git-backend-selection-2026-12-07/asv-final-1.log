@@ -1,0 +1,3 @@
+usage: asv [-h] [--verbose] [--config CONFIG] [--version]
+           {help,quickstart,machine,setup,run,continuous,find,rm,publish,preview,profile,update,show,compare,check,gh-pages} ...
+asv: error: unrecognized arguments: --bench ^git_workloads[.]

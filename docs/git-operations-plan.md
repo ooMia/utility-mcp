@@ -56,3 +56,9 @@ the standard runner emitted an untracked archive. Original/source HEADs and trac
 files were unchanged. Preserved that generated archive under existing ignored
 .asv/runs/check-bqgga592/generated-archive, restored clean status without policy
 edits or deleting data. See project-asv-check-receipt.json; receipt not overridden.
+
+
+Backend selection follow-up (user-authorized,2026-12-07): chose pygit2 from paired
+Dulwich pure/Rust comparisons; optimized scoped reads and preserved staging.
+See lab/performance/reports/2026-12-07-git-backend-selection.md. Detailed original
+Dulwich-first draft is historical and superseded by benchmark-driven selection.

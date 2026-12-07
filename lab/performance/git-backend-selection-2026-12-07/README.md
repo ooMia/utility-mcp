@@ -33,3 +33,13 @@ prepublication failure may leave unreachable ODB blobs; no working files modifie
 Existing source/harness hashes, versions and licenses are in environment.json.
 Original provider source retained as baseline-provider.txt. Original36-case
 git-text-v1 ASV fixture unchanged. Separate full-product results follow.
+
+
+Product same-contract comparison: product-paired.json uses source0a7c920 vs
+fba20cbc, paired5 rounds; product-paired-harness.txt reproduces it.
+ASV36 cases/check pass at6683a588; subsequent0a7c920 hardening is not relabeled.
+raw-asv.tar.gz/asv-summary.json preserve samples and command receipts.
+stdio-costs.json is actual final production transport, all envelopes <=32768.
+Final default-only non-editable full suite339 passed/9 skipped; experimental5
+comparison tests pass. Product install contains no Dulwich, no automatic fallback.
+Final report is ../reports/2026-12-07-git-backend-selection.md.
