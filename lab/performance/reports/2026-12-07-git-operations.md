@@ -143,3 +143,16 @@ factory and explicitly supplies/closes a temporary Measurement. Guard RED→GREE
 and the full suite were rerun. Existing default-store metadata was not deleted or
 rolled back. The measured product and ASV workload remain exactly source5f526db;
 the test-only isolation correction is in the following evidence commit.
+
+## Registered ASV check receipt
+
+The final registered `asv_check` recipe ran ASV check successfully (process0),
+but its connector receipt is **failed / worktree.verified=false**. Inspection
+showed unchanged source/original HEADs and clean tracked files; the existing ASV
+runner had created only an untracked archive under archive/runs/check-bqgga592.
+That generated archive (including its automatic own-checkout config snapshot) was
+not committed. It was preserved by moving it into the existing ignored
+`.asv/runs/check-bqgga592/generated-archive` path; checkout then returned clean.
+No original checkout config or other session changes were copied into this worktree.
+This is recorded separately from the independently successful final ASV check/run;
+the connector's failed postcondition receipt is not relabeled as success.

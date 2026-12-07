@@ -50,3 +50,9 @@ the failure; explicit temporary Measurement with finally-close fixes the test.
 Existing DB metadata was inspected read-only and left untouched afterward; no
 unsolicited deletion/rollback of that store. ASV product/harness source remains5f526db;
 only this test isolation and evidence/helper/docs change after measurement.
+
+Final registered ASV check: process0, connector state failed/verifiedfalse because
+the standard runner emitted an untracked archive. Original/source HEADs and tracked
+files were unchanged. Preserved that generated archive under existing ignored
+.asv/runs/check-bqgga592/generated-archive, restored clean status without policy
+edits or deleting data. See project-asv-check-receipt.json; receipt not overridden.
