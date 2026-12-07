@@ -46,3 +46,7 @@ and seeded sampling. No product lint configuration changes.
 sampled RSS/CPU have 10ms resolution. Serialization phase is application JSON/model preparation, not separately
 observable MCP transport encoding. Client response size is reserialized SDK result bytes, excluding framing.
 - Unsafe/unconfigured Trail/CLI/bindings and absent Git provider receive no threaded safety claim.
+
+Corrected run: see spec infrastructure amendment. Initial evidence/matrix is INVALID after stdio
+cap1 deadlock. Only evidence/corrected/matrix supports final performance analysis. B1 uses a separate
+standard tool-call limiter around native FunctionTool.run; transport's default limiter is unchanged.

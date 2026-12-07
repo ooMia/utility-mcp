@@ -11,17 +11,20 @@ from contextvars import ContextVar
 from dataclasses import replace
 from itertools import count
 from pathlib import Path
-from threading import Lock
+from threading import Lock, get_ident
 from time import perf_counter_ns, thread_time_ns
 from unittest.mock import patch
 
 import anyio
 from fastmcp.server.middleware import Middleware
+from fastmcp.tools import ToolResult
 from mcp.types import CallToolResult
+from pydantic import PrivateAttr
 
 from lab.performance.rf01.admission import Admission
 from utility_mcp import execution
 from utility_mcp import server as production
+from utility_mcp.mcp_adapter import CatalogFunctionTool
 from utility_mcp.middleware import start_call
 from utility_mcp.registry import AccessMode, Catalog, Object
 
@@ -41,6 +44,16 @@ NATIVE = {
     "fs.write.native.replace_lines": "native",
 }
 RECORD = ContextVar("rf01_record", default=None)
+
+
+class NativeBoundedTool(CatalogFunctionTool):
+    """Bound native FunctionTool calls without reserving transport I/O workers."""
+
+    _worker_admission = PrivateAttr(default=None)
+
+    async def run(self, arguments: Object) -> ToolResult:
+        async with self._worker_admission:
+            return await super().run(arguments)
 
 
 class TraceMiddleware(Middleware):
@@ -95,6 +108,8 @@ class Experiment:
         self.thread_peak = 0
         self.inflight = 0
         self.peak_inflight = 0
+        self.native_worker_admission = anyio.CapacityLimiter(cap)
+        self.loop_thread = get_ident()
         self.gate = None
         self.native = native
 
@@ -112,9 +127,7 @@ class Experiment:
 
             def protected(_tool=tool, **arguments):
                 record = RECORD.get()
-                threaded = self.mode == "B1" or (
-                    self.mode == "B2" and self.classification[_tool.tid] is not None
-                )
+                threaded = get_ident() != self.loop_thread
                 if threaded:
                     with self.trace_lock:
                         self.thread_active += 1
@@ -179,7 +192,14 @@ class Experiment:
         handler.__name__ = fn.__name__
         handler.__doc__ = fn.__doc__
         tool = production.catalog_tool_original(handler, annotations)
-        tool.run_in_thread = self.mode == "B1"
+        if self.mode == "B1":
+            native = NativeBoundedTool.from_function(
+                handler, annotations=annotations, run_in_thread=True
+            )
+            native.parameters = tool.parameters
+            native._worker_admission = self.native_worker_admission  # noqa: SLF001 - lab control
+            return native
+        tool.run_in_thread = False
         return tool
 
     def build(self):
@@ -213,7 +233,6 @@ class Experiment:
 
 
 async def serve(mode, cap, root, trace, native):
-    anyio.to_thread.current_default_thread_limiter().total_tokens = cap
     meter = production.Measurement.from_environment()
     experiment = Experiment(mode, cap, root, meter, native)
     normal = False

@@ -60,3 +60,21 @@ Default factory registers Calendar+Measurement (2), adding symbol_root registers
 - fs.write.symbols.edit / edit — symbols exclusive, existing PythonSymbols Lock retained
 - measurement.read.calls / measurement.query_calls — measurement exclusive
 Native is opt-in rw_root and separately protected exclusive native domain for this experiment (no claim about parallel snapshot reads). Trail/CLI/binding excluded from threaded cells and NOT_VERIFIED. Git provider is absent from this main tree; work on lab/git-best-01 is not imported.
+
+## Corrected-run infrastructure amendment (before replacement measurements)
+The first formal attempt at candidate a4c4eca stopped during trial 0 at B0/cap1 before initialize completed.
+It is invalid performance evidence in its entirety, including completed earlier sessions. No relative timing
+analysis or hypothesis decision was performed on that partial run.
+Root cause: changing AnyIO's default thread limiter also limits MCP stdio AsyncFile stdin/stdout I/O.
+At cap=1, stdin's blocking read owns the only token and prevents a response write. Installed transport
+source and the experiment child's anon_pipe_read wait corroborated this; only that verified fixture child
+was terminated. Raw partial records, source manifest and exit 1 remain in evidence/.
+Correction: B1 remains native FastMCP FunctionTool run_in_thread=True, but a lab CatalogFunctionTool.run
+wrapper applies a separate standard CapacityLimiter to tool calls only. Transport retains the library
+default limiter. B2 retains its explicit tool-worker limiter. All modes count actual worker-thread entry
+by thread identity, including native domain-lock waiters. The corrected control adds one global admission
+await to B1; it does not add canonical/domain admission. Native cancellation is still a negative control,
+not a B1 safety claim.
+All cap 1/2/4/8 stdio smoke cases must pass before rerun. Unchanged primary cell, thresholds, CI decision,
+workloads, seed, fixture/oracle, warmup and trial/call counts. Replacement formal data live only under
+evidence/corrected/. Historical first-attempt numbers must never be combined with corrected data.

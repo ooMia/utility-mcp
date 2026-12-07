@@ -317,7 +317,7 @@ async def main(smoke=False):
     target.mkdir(exist_ok=False)
     order = []
     for trial in range(1 if smoke else 5):
-        configs = [(False, c) for c in ([2] if smoke else [1, 2, 4, 8])] + [(True, 2)]
+        configs = [(False, c) for c in [1, 2, 4, 8]] + [(True, 2)]
         random.Random(SEED + trial).shuffle(configs)
         for native, cap in configs:
             modes = ["B0", "B1", "B2"]

@@ -1,0 +1,17 @@
+{
+  "command": [
+    "python",
+    "-m",
+    "ruff",
+    "format",
+    "--check",
+    "src",
+    "tests",
+    "lab/performance/rf01",
+    "lab/performance/benchmarks"
+  ],
+  "cwd": "/mnt/c/Users/user/.codex/worktrees/rf01/utility-mcp",
+  "start": "2026-12-07T16:29:51.324133+00:00",
+  "end": "2026-12-07T16:29:51.575824+00:00",
+  "exit_code": 0
+}
