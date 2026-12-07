@@ -1,0 +1,391 @@
+{
+  "timestamp": "2026-12-07T16:31:31.063766+00:00",
+  "baseline_sha": "63bdcfc761742158a639a64d79a66b4cf5a3ac1c",
+  "candidate_sha": "04c70c19f4be113ce6bc48e493bdf0c873b3d8b2",
+  "candidate_tree": "b242669db88f3b94580cfc620126373d8e849453",
+  "baseline_diff_sha256": "c62d76329f7bc08ec654a30650a0cb2c12f7c704345d064b9a6a8eb5f3b3c79f",
+  "source_hashes": {
+    "src/utility_mcp/__init__.py": "b1d904e8e88991e3158e3dc4a2fe3c74ccaec0891a26de3a35d2626cade1a346",
+    "src/utility_mcp/execution.py": "724f75785a012777b72f31f60eb37e0111043f5fbc930494ef9d30b4df115220",
+    "src/utility_mcp/mcp_adapter.py": "6afbc33773173fe29e4bc6b44a6f248ab5349a32fd16a792c02f7db2356c2d1b",
+    "src/utility_mcp/measurement.py": "b78349c216516a4d54988b20b6fd25c111e2dc3c212bc8bcc57912027fdf66c5",
+    "src/utility_mcp/middleware.py": "bcbf0daa1bf5be415ab2a02f413b4b3f0c0dd3647fbb4a8b7085e160e1708cb0",
+    "src/utility_mcp/registry.py": "d6bd89c0ab05a754f0a2b179495ac3d532403e5ed81f475c96141538bfb2552e",
+    "src/utility_mcp/server.py": "b57a492bcc191cad32f80adc8b35cc0c5f62026de9d62932ae6b5aa124907f16",
+    "src/utility_mcp/sqlite_utils.py": "488b4ceed67401e21095a015dc57fbd9304643ff745b1899f826f53399abb81b",
+    "src/utility_mcp/tools/__init__.py": "d8dc888a23b8cc2966686d1f4736a3d5d48417501daa9830911f2d54d7acbed4",
+    "src/utility_mcp/tools/calendar/__init__.py": "4bb224b80231a2dffa75a618463a8ababbab05d9d92c1b5fa2db5cc210cc282f",
+    "src/utility_mcp/tools/calendar/nth_weekday_of_month.py": "32905b7f63749581175b2610006617a6e403e16cb78782d902599f7cb7f21c8b",
+    "src/utility_mcp/tools/filesystem/__init__.py": "bfd90ec70a07a6b5563965ffe6fa865fbe8867fc29eafd5e7b14efd554442912",
+    "src/utility_mcp/tools/independent_rw.py": "8f03c3f24b38ddc78ef080ea75de4b1413b31fb78cb704709e79e8434021a5e5",
+    "src/utility_mcp/tools/python_symbols.py": "d9626c08bafa068bfab237542aaebb2508c29851d1cc6c6fc8a6d84f229729a0",
+    "src/utility_mcp/tools/registration.py": "75b997878d01ae512362e8d90839040fcb0598a15c0a6ed2d6f276683436b0bb",
+    "src/utility_mcp/tools/sg_python.py": "25d919b065bbb4fa27195fb52744deed95e079a9a6935d12a7b9b8e3f545a047",
+    "src/utility_mcp/tools/verify_structure.py": "e5c53c9afcb20ceca54e15238051c50a28b78d03c04ee1068cf42cca4aa357a3",
+    "src/utility_mcp/tools/workspace.py": "c373d4fac99ea50d0b0c69bf9afdc35f1113537b164f809770805025bdb514d4",
+    "lab/performance/rf01/admission.py": "21bc1d66ec5895b403789bdaea02f262dd8fa38b70cdf90cf88899f937d6252e",
+    "lab/performance/rf01/asv_run.py": "8b07e5f028c21e5bed141ae793f105cca1da911856036566941ca0db2ca947d8",
+    "lab/performance/rf01/inventory.py": "e0f23a28219d0183e6f83a0acfa96cdd0c45948049adef863803e4a8a8759086",
+    "lab/performance/rf01/manifest.py": "a2025a717e9336eee0dd627c7212a6b1a74f6af8fa59ee545e9d9879a88e120e",
+    "lab/performance/rf01/matrix.py": "9ae75b64df244c14af70e8ff75e0f763c35cbb8c3246c3d49da98cfbaa832d03",
+    "lab/performance/rf01/negative_controls.py": "6345d7516795733f77ee010f03759a996e7d44b4f2a361c9872791ae8a2ba1af",
+    "lab/performance/rf01/record.py": "fe347ebe32d023d7686d150ad9aa3fb5a6626d285713e7d6553a56a97fd39170",
+    "lab/performance/rf01/server.py": "f9b5b41643db8ceb208b41d99e4eb75190ea7ac78d9a2c889edbebfec78ef13f",
+    "lab/performance/rf01/test_admission.py": "c1e024900c8d8c5a8a7d62a9c60dc9375e74d06e45e6be07799661e370fc993e",
+    "lab/performance/rf01/upstream.py": "1b90f47928b5c84a86046a598e3dfddab991f95557b458707cd583577519aead",
+    "lab/performance/rf01/env.sh": "831e4fffc76e3ba300527eab12374d976dc2dc2d6823e2461bd71d112dd95a4e",
+    "lab/performance/benchmarks/rf01_concurrency.py": "d9010434d7415746cb3b9b7b80223efb30796ed85bc5c132ef299eb212a2e804",
+    "pyproject.toml": "c2574ee5d983aff4ab09687fe377a9d9ad53152479391edfebde8db62cabecf3",
+    "uv.lock": "dd18c2294e3b01299d3411430a436e403ccc08ab550f6d3ebf641cb1e406d6fb",
+    ".python-version": "fcb88edb7c9fa6eef40d1cda5257192a32fc7b007027b921d964fdc48f10eacc"
+  },
+  "source_digest": "7f0a1c12a69274994d49b8cbf43255461610520527d0501db9768f80c0f73bc0",
+  "python": "3.15.2 free-threading build (main, Nov 11 2026, 00:19:22) [Clang 23.1.3 ]",
+  "executable": "/tmp/rf01-concurrency-p01-20261208/venv/bin/python",
+  "gil_enabled": false,
+  "gil_build": 1,
+  "dependencies": [
+    [
+      "PyJWT",
+      "2.15.1"
+    ],
+    [
+      "PyYAML",
+      "6.0.4"
+    ],
+    [
+      "Pygments",
+      "2.21.0"
+    ],
+    [
+      "Pympler",
+      "1.1"
+    ],
+    [
+      "aiofile",
+      "3.12.3"
+    ],
+    [
+      "annotated-types",
+      "0.8.0"
+    ],
+    [
+      "anyio",
+      "4.16.0"
+    ],
+    [
+      "asv",
+      "0.6.6"
+    ],
+    [
+      "asv_runner",
+      "0.3.2"
+    ],
+    [
+      "attrs",
+      "26.1.0"
+    ],
+    [
+      "beartype",
+      "0.23.1"
+    ],
+    [
+      "build",
+      "1.6.1"
+    ],
+    [
+      "cachetools",
+      "8.0.5"
+    ],
+    [
+      "caio",
+      "0.12.10"
+    ],
+    [
+      "certifi",
+      "2026.11.20"
+    ],
+    [
+      "cffi",
+      "2.1.1"
+    ],
+    [
+      "click",
+      "8.5.1"
+    ],
+    [
+      "cryptography",
+      "51.0.1"
+    ],
+    [
+      "cyclopts",
+      "5.7.3"
+    ],
+    [
+      "distlib",
+      "0.4.4"
+    ],
+    [
+      "dnspython",
+      "2.9.2"
+    ],
+    [
+      "docstring_parser",
+      "0.18.0"
+    ],
+    [
+      "email-validator",
+      "2.4.0"
+    ],
+    [
+      "exceptiongroup",
+      "1.3.2"
+    ],
+    [
+      "execnet",
+      "2.1.2"
+    ],
+    [
+      "fastmcp",
+      "4.2.7"
+    ],
+    [
+      "fastmcp-slim",
+      "4.2.7"
+    ],
+    [
+      "filelock",
+      "4.3.3"
+    ],
+    [
+      "griffelib",
+      "2.4.1"
+    ],
+    [
+      "h11",
+      "0.16.0"
+    ],
+    [
+      "httpcore2",
+      "2.18.0"
+    ],
+    [
+      "httpx2",
+      "2.18.0"
+    ],
+    [
+      "idna",
+      "3.21"
+    ],
+    [
+      "importlib_metadata",
+      "10.2.0"
+    ],
+    [
+      "iniconfig",
+      "2.3.1"
+    ],
+    [
+      "joserfc",
+      "1.8.0"
+    ],
+    [
+      "json5",
+      "0.17.3"
+    ],
+    [
+      "jsonref",
+      "1.1.0"
+    ],
+    [
+      "jsonschema",
+      "4.26.0"
+    ],
+    [
+      "jsonschema-path",
+      "0.5.0"
+    ],
+    [
+      "jsonschema-specifications",
+      "2025.9.1"
+    ],
+    [
+      "markdown-it-py",
+      "4.3.0"
+    ],
+    [
+      "mcp",
+      "2.3.0"
+    ],
+    [
+      "mcp-types",
+      "2.3.0"
+    ],
+    [
+      "mdurl",
+      "0.1.2"
+    ],
+    [
+      "openapi-pydantic",
+      "0.6.0"
+    ],
+    [
+      "opentelemetry-api",
+      "1.46.1"
+    ],
+    [
+      "packaging",
+      "26.4"
+    ],
+    [
+      "pathable",
+      "0.6.0"
+    ],
+    [
+      "platformdirs",
+      "4.14.9"
+    ],
+    [
+      "pluggy",
+      "1.7.0"
+    ],
+    [
+      "py-key-value-aio",
+      "0.5.0"
+    ],
+    [
+      "pycparser",
+      "3.12"
+    ],
+    [
+      "pydantic",
+      "2.14.4"
+    ],
+    [
+      "pydantic-settings",
+      "2.16.4"
+    ],
+    [
+      "pydantic_core",
+      "2.50.5"
+    ],
+    [
+      "pyperclip",
+      "1.11.0"
+    ],
+    [
+      "pyproject_hooks",
+      "1.3.3"
+    ],
+    [
+      "pytest",
+      "9.1.1"
+    ],
+    [
+      "pytest-xdist",
+      "3.8.0"
+    ],
+    [
+      "python-discovery",
+      "1.9.10"
+    ],
+    [
+      "python-dotenv",
+      "1.2.4"
+    ],
+    [
+      "python-multipart",
+      "0.0.34"
+    ],
+    [
+      "referencing",
+      "0.37.0"
+    ],
+    [
+      "rich",
+      "15.0.0"
+    ],
+    [
+      "rich-rst",
+      "2.2.0"
+    ],
+    [
+      "rpds-py",
+      "2026.9.1"
+    ],
+    [
+      "ruff",
+      "0.17.6"
+    ],
+    [
+      "sse-starlette",
+      "3.7.1"
+    ],
+    [
+      "starlette",
+      "1.10.0"
+    ],
+    [
+      "tabulate",
+      "0.10.0"
+    ],
+    [
+      "truststore",
+      "0.10.5"
+    ],
+    [
+      "typing-inspection",
+      "0.4.5"
+    ],
+    [
+      "typing_extensions",
+      "4.16.0"
+    ],
+    [
+      "uncalled-for",
+      "0.6.4"
+    ],
+    [
+      "utility-mcp",
+      "0.1.0"
+    ],
+    [
+      "uvicorn",
+      "0.55.0"
+    ],
+    [
+      "virtualenv",
+      "21.16.0"
+    ],
+    [
+      "watchfiles",
+      "1.3.0"
+    ],
+    [
+      "websockets",
+      "17.4"
+    ],
+    [
+      "zipp",
+      "4.1.2"
+    ]
+  ],
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "cpu_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "cpu": "12th Gen Intel(R) Core(TM) i7-12650H",
+  "source_fs": "v9fs",
+  "fixture_fs": "tmpfs",
+  "seed": 6101,
+  "product_tree_unchanged": true
+}

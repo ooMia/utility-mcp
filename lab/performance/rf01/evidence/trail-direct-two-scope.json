@@ -1,0 +1,33 @@
+{
+  "source": {
+    "head": "04c70c19f4be113ce6bc48e493bdf0c873b3d8b2",
+    "files": {
+      "src/utility_mcp/__init__.py": "b1d904e8e88991e3158e3dc4a2fe3c74ccaec0891a26de3a35d2626cade1a346",
+      "src/utility_mcp/execution.py": "724f75785a012777b72f31f60eb37e0111043f5fbc930494ef9d30b4df115220",
+      "src/utility_mcp/mcp_adapter.py": "6afbc33773173fe29e4bc6b44a6f248ab5349a32fd16a792c02f7db2356c2d1b",
+      "src/utility_mcp/measurement.py": "b78349c216516a4d54988b20b6fd25c111e2dc3c212bc8bcc57912027fdf66c5",
+      "src/utility_mcp/middleware.py": "bcbf0daa1bf5be415ab2a02f413b4b3f0c0dd3647fbb4a8b7085e160e1708cb0",
+      "src/utility_mcp/registry.py": "d6bd89c0ab05a754f0a2b179495ac3d532403e5ed81f475c96141538bfb2552e",
+      "src/utility_mcp/server.py": "b57a492bcc191cad32f80adc8b35cc0c5f62026de9d62932ae6b5aa124907f16",
+      "src/utility_mcp/sqlite_utils.py": "488b4ceed67401e21095a015dc57fbd9304643ff745b1899f826f53399abb81b",
+      "src/utility_mcp/tools/__init__.py": "d8dc888a23b8cc2966686d1f4736a3d5d48417501daa9830911f2d54d7acbed4",
+      "src/utility_mcp/tools/calendar/__init__.py": "4bb224b80231a2dffa75a618463a8ababbab05d9d92c1b5fa2db5cc210cc282f",
+      "src/utility_mcp/tools/calendar/nth_weekday_of_month.py": "32905b7f63749581175b2610006617a6e403e16cb78782d902599f7cb7f21c8b",
+      "src/utility_mcp/tools/filesystem/__init__.py": "bfd90ec70a07a6b5563965ffe6fa865fbe8867fc29eafd5e7b14efd554442912",
+      "src/utility_mcp/tools/independent_rw.py": "8f03c3f24b38ddc78ef080ea75de4b1413b31fb78cb704709e79e8434021a5e5",
+      "src/utility_mcp/tools/python_symbols.py": "d9626c08bafa068bfab237542aaebb2508c29851d1cc6c6fc8a6d84f229729a0",
+      "src/utility_mcp/tools/registration.py": "75b997878d01ae512362e8d90839040fcb0598a15c0a6ed2d6f276683436b0bb",
+      "src/utility_mcp/tools/sg_python.py": "25d919b065bbb4fa27195fb52744deed95e079a9a6935d12a7b9b8e3f545a047",
+      "src/utility_mcp/tools/verify_structure.py": "e5c53c9afcb20ceca54e15238051c50a28b78d03c04ee1068cf42cca4aa357a3",
+      "src/utility_mcp/tools/workspace.py": "c373d4fac99ea50d0b0c69bf9afdc35f1113537b164f809770805025bdb514d4",
+      "lab/performance/matrix_server.py": "8cf00191e8fc631b2ff75baf6392ef5d081ce70e43655b2a3929e24d11f84d2b",
+      "lab/performance/run_matrix.py": "8bb0d38404f0519c49763e0c3a2693752079b5fe914872a795fd6fb57294deb7",
+      "uv.lock": "dd18c2294e3b01299d3411430a436e403ccc08ab550f6d3ebf641cb1e406d6fb"
+    }
+  },
+  "outcome": {
+    "exception": "KeyError",
+    "detail": "'a.py'",
+    "bytes_preserved": true
+  }
+}

@@ -1,0 +1,80 @@
+[
+  {
+    "command": [
+      "/tmp/rf01-concurrency-p01-20261208/venv/bin/python",
+      "-m",
+      "asv",
+      "machine",
+      "--yes",
+      "--machine",
+      "RF01-CONC-P01",
+      "--config",
+      "lab/performance/rf01/evidence/corrected/asv.conf.json"
+    ],
+    "start": "2026-12-07T16:48:38.615408+00:00",
+    "finish": "2026-12-07T16:48:39.115613+00:00",
+    "exit_code": 0
+  },
+  {
+    "command": [
+      "/tmp/rf01-concurrency-p01-20261208/venv/bin/python",
+      "-m",
+      "asv",
+      "check",
+      "-E",
+      "existing:/tmp/rf01-concurrency-p01-20261208/venv/bin/python",
+      "--config",
+      "lab/performance/rf01/evidence/corrected/asv.conf.json"
+    ],
+    "start": "2026-12-07T16:48:39.130978+00:00",
+    "finish": "2026-12-07T16:48:44.359821+00:00",
+    "exit_code": 0
+  },
+  {
+    "command": [
+      "/tmp/rf01-concurrency-p01-20261208/venv/bin/python",
+      "-m",
+      "asv",
+      "run",
+      "-E",
+      "existing:/tmp/rf01-concurrency-p01-20261208/venv/bin/python",
+      "--machine",
+      "RF01-CONC-P01",
+      "--bench",
+      "rf01_concurrency",
+      "--quick",
+      "--dry-run",
+      "--show-stderr",
+      "--no-pull",
+      "--config",
+      "lab/performance/rf01/evidence/corrected/asv.conf.json"
+    ],
+    "start": "2026-12-07T16:48:44.367899+00:00",
+    "finish": "2026-12-07T16:49:33.357305+00:00",
+    "exit_code": 0
+  },
+  {
+    "command": [
+      "/tmp/rf01-concurrency-p01-20261208/venv/bin/python",
+      "-m",
+      "asv",
+      "run",
+      "-E",
+      "existing:/tmp/rf01-concurrency-p01-20261208/venv/bin/python",
+      "--machine",
+      "RF01-CONC-P01",
+      "--bench",
+      "rf01_concurrency",
+      "--record-samples",
+      "--show-stderr",
+      "--no-pull",
+      "--set-commit-hash",
+      "04c70c19f4be113ce6bc48e493bdf0c873b3d8b2",
+      "--config",
+      "lab/performance/rf01/evidence/corrected/asv.conf.json"
+    ],
+    "start": "2026-12-07T16:49:33.362753+00:00",
+    "finish": "2026-12-07T17:03:09.626874+00:00",
+    "exit_code": 0
+  }
+]

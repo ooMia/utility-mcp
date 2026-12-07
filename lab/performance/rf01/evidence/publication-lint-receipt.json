@@ -1,0 +1,13 @@
+{
+  "command": [
+    "python",
+    "-m",
+    "ruff",
+    "check",
+    "."
+  ],
+  "cwd": "/mnt/c/Users/user/.codex/worktrees/rf01/utility-mcp",
+  "start": "2026-12-07T17:21:38.074428+00:00",
+  "end": "2026-12-07T17:21:38.355127+00:00",
+  "exit_code": 0
+}

@@ -1,0 +1,30 @@
+{
+  "scalar_changes": {
+    "status_digest": {
+      "start": "33c2f64e58d0b937840d7ff3350f3f5a24fb4746f48d97bbb4c05f2b03e9ac90",
+      "finish": "f032481e2518e075eb7ff9ad380c7152b27281e9b99e3a7301924ff68764c927"
+    }
+  },
+  "head_unchanged": true,
+  "branch_unchanged": true,
+  "main_unchanged": true,
+  "index_entries_unchanged": true,
+  "changed_paths": [
+    {
+      "path": "lab/performance/reports/2026-12-08-git-best-a01.md",
+      "before_sha256": null,
+      "after_sha256": "0c51e5da3ee24f7fd1d775c8e44ba74f667188205d41bf6f295ba0fa41e3290c"
+    },
+    {
+      "path": "lab/performance/reports/2026-12-08-git-best-a02.md",
+      "before_sha256": null,
+      "after_sha256": "10a60dde9e548c7e1ab70ed59b1bc4a089fb2e27bfbc2270a70daa75e09aea27"
+    },
+    {
+      "path": "lab/performance/run_asv.py",
+      "before_sha256": "de560b102d2cb1b7621dccd8dd5d216005676e81d9f33aea397da70257256439",
+      "after_sha256": "b1d31a0bdfb3b4aaf72e59d4669606a7bdf7e61e191246c5ff1e62cb60e42054"
+    }
+  ],
+  "attribution": "Observed concurrent external change; this task wrote only its independent worktree/runtime and own branch. Original checkout was never edited, checked out, stashed or reset."
+}

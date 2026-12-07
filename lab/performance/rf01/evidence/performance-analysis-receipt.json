@@ -1,0 +1,10 @@
+{
+  "command": [
+    "python",
+    "lab/performance/analyze_rf01.py"
+  ],
+  "cwd": "/mnt/c/Users/user/.codex/worktrees/rf01/utility-mcp",
+  "start": "2026-12-07T17:04:07.704027+00:00",
+  "end": "2026-12-07T17:04:15.369403+00:00",
+  "exit_code": 0
+}

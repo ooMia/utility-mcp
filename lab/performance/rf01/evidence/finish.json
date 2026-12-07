@@ -1,0 +1,153 @@
+{
+  "at": "2026-12-07T17:10:37.694731+00:00",
+  "controller": {
+    "head": "00a2b182ca6dab4e3af561fbc4d87656a2e46c36",
+    "branch": "lab/git-best-01",
+    "main": "440ab6bacd8079acaea49cf48c3b136c7cfb79ac",
+    "index_digest": "461d248caf7a3feabcaccea76ad23de5cefa14d936da1481c59e218f407ea4a0",
+    "status_digest": "f032481e2518e075eb7ff9ad380c7152b27281e9b99e3a7301924ff68764c927",
+    "changed_file_digests": [
+      [
+        "config.toml",
+        "f3cdcc285b0861952b5fa801fbbe0bbdb7b12f0ad69cafc1d31a870dafee2000"
+      ],
+      [
+        "docs/README.md",
+        "98af10316963f6b5483db2acc70d969b3d996756485d145927f7357f8b59bb22"
+      ],
+      [
+        "docs/adr/README.md",
+        "06a40fa78b52f80e23b0bb89164ec4b1acd1fb4a04c68f75455b6bd5eef0b882"
+      ],
+      [
+        "lab/.gitignore",
+        "f02bdb371e18af9a19c354eda85b0dee09b5625c15b21554fa91808a8d692f8a"
+      ],
+      [
+        "lab/README.md",
+        "8342230ff93a0635f0828443b1c5b07eaf56dd124e1268f2123683ca69ee78cb"
+      ],
+      [
+        "lab/performance/README.md",
+        "5a015cb64e109df7916516c49d1688908ae64ec56078973ed1e1d0b2bdae6798"
+      ],
+      [
+        "lab/performance/git-backend-selection-2026-12-07/asv-0.log",
+        null
+      ],
+      [
+        "lab/performance/git-backend-selection-2026-12-07/asv-final-0.log",
+        null
+      ],
+      [
+        "lab/performance/git-backend-selection-2026-12-07/asv-final-1.log",
+        null
+      ],
+      [
+        "lab/performance/git-backend-selection-2026-12-07/asv-run-0.log",
+        null
+      ],
+      [
+        "lab/performance/git-backend-selection-2026-12-07/asv-run-1.log",
+        null
+      ],
+      [
+        "lab/performance/git-backend-selection-2026-12-07/asv-run-2.log",
+        null
+      ],
+      [
+        "lab/performance/git-backend-selection-2026-12-07/baseline.log",
+        null
+      ],
+      [
+        "lab/performance/git-backend-selection-2026-12-07/comparison-green.log",
+        null
+      ],
+      [
+        "lab/performance/git-backend-selection-2026-12-07/comparison-red.log",
+        null
+      ],
+      [
+        "lab/performance/git-backend-selection-2026-12-07/default-full-suite.log",
+        null
+      ],
+      [
+        "lab/performance/git-backend-selection-2026-12-07/full-suite.log",
+        null
+      ],
+      [
+        "lab/performance/git-backend-selection-2026-12-07/git-tests.log",
+        null
+      ],
+      [
+        "lab/performance/git-backend-selection-2026-12-07/product-red.log",
+        null
+      ],
+      [
+        "lab/performance/git-backend-selection-2026-12-07/review-green.log",
+        null
+      ],
+      [
+        "lab/performance/git-backend-selection-2026-12-07/review-red.log",
+        null
+      ],
+      [
+        "lab/performance/reports/2026-12-07-git-backend-selection.md",
+        "0ed1604ff2269090f981ee3fe83db2f94b97dc96a8479631d46d5d50b66c32d2"
+      ],
+      [
+        "lab/performance/run_asv.py",
+        "b1d31a0bdfb3b4aaf72e59d4669606a7bdf7e61e191246c5ff1e62cb60e42054"
+      ],
+      [
+        "tests/test_asv_runner.py",
+        "10c079ed54e1c91fe028849ff53f0025d73c0b44960a759d5f2153afa3fa644f"
+      ],
+      [
+        "docs/adr/0007-lab-structured-results.md",
+        "ce2a93f89aa1913feef4096a68dffd202dcb80e059e2e62ce95844f7679f8e73"
+      ],
+      [
+        "lab/performance/reports/2026-12-08-git-best-a01.md",
+        "0c51e5da3ee24f7fd1d775c8e44ba74f667188205d41bf6f295ba0fa41e3290c"
+      ],
+      [
+        "lab/performance/reports/2026-12-08-git-best-a02.md",
+        "10a60dde9e548c7e1ab70ed59b1bc4a089fb2e27bfbc2270a70daa75e09aea27"
+      ],
+      [
+        "lab/performance/reports/2026-12-08-git-best-actual-init.md",
+        "1daf52dc1bdddc10379de0066e5bb163035f86853c0af76e1b7220311be7761a"
+      ],
+      [
+        "lab/performance/reports/2026-12-08-git-best-diff-p01.md",
+        "533f17dac8cd1fb275ebbaa4cd343f07157d5242699218f0a452db691b42a39f"
+      ],
+      [
+        "lab/performance/reports/2026-12-08-git-best-diff-p02.md",
+        "2d2d2aeaaf99af8b66a2f421cbd1ea6966adc1364ade0d9a7f4dbb65f70ba3ef"
+      ],
+      [
+        "lab/performance/reports/2026-12-08-git-best-diff-v1.md",
+        "378fbbf1532ab652d0165c26214a835d578d2f5311030454bc6a5d0700eb221b"
+      ],
+      [
+        "tests/test_git_best_p03_probe.py",
+        "8daee82d7f2e9aec3738fced2b7242bdf165840900c5a771dddd7158f8729eaa"
+      ]
+    ]
+  },
+  "baseline_sha": "63bdcfc761742158a639a64d79a66b4cf5a3ac1c",
+  "baseline_tree": "cad88361e0b7f7e286c8ffd992dded102c7484a2",
+  "worktree_head": "04c70c19f4be113ce6bc48e493bdf0c873b3d8b2",
+  "lock_sha256": "dd18c2294e3b01299d3411430a436e403ccc08ab550f6d3ebf641cb1e406d6fb",
+  "python": "3.15.2 free-threading build (main, Nov 11 2026, 00:19:22) [Clang 23.1.3 ]",
+  "executable": "/tmp/rf01-concurrency-p01-20261208/venv/bin/python",
+  "gil_disabled_build": 1,
+  "gil_enabled": false,
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "cpu": "12th Gen Intel(R) Core(TM) i7-12650H",
+  "filesystem": "v9fs",
+  "tmp_filesystem": "tmpfs",
+  "controller_unchanged": false
+}

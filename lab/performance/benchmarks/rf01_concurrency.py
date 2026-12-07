@@ -1,4 +1,4 @@
-# ruff: noqa: ANN001, ANN201, ANN202, D102, E402, ARG002, FBT003, S608
+# ruff: noqa: ANN001, ANN201, ANN202, D102, ARG002, FBT003, S608
 # Source guard import and ASV fixed positional parameter contract.
 """Single-call boundaries shared by all RF01 scheduling controls."""
 
@@ -13,10 +13,6 @@ from typing import ClassVar
 # Existing-environment ASV deliberately shares one source and locked runtime.
 ROOT = Path(os.environ.get("RF01_CHECKOUT", str(Path(__file__).resolve().parents[3])))
 sys.path.insert(0, str(ROOT))
-from utility_mcp.execution import dispatch, observe_call
-from utility_mcp.mcp_adapter import result
-from utility_mcp.measurement import Measurement
-from utility_mcp.registry import AccessMode
 
 
 class SingleCall:
@@ -41,8 +37,17 @@ class SingleCall:
     warmup_time = 0.01
 
     def setup(self, mode, boundary):
+        if "RF01_CHECKOUT" not in os.environ:
+            raise NotImplementedError(
+                "RF01 is an opt-in lab profile; set RF01_CHECKOUT"
+            )
+        global dispatch, observe_call, result, Measurement, AccessMode  # noqa: PLW0603
         import utility_mcp  # noqa: PLC0415
         from lab.performance.rf01.server import Experiment  # noqa: PLC0415
+        from utility_mcp.execution import dispatch, observe_call  # noqa: PLC0415
+        from utility_mcp.mcp_adapter import result  # noqa: PLC0415
+        from utility_mcp.measurement import Measurement  # noqa: PLC0415
+        from utility_mcp.registry import AccessMode  # noqa: PLC0415
 
         if (
             Path(utility_mcp.__file__).resolve()

@@ -1,0 +1,62 @@
+[12/08/26 02:24:15] INFO     Starting MCP server 'utility-mcp'  transport.py:241
+                             with transport 'stdio'                             
+[12/08/26 02:24:18] INFO     Starting MCP server 'utility-mcp'  transport.py:241
+                             with transport 'stdio'                             
+[12/08/26 02:24:20] INFO     Starting MCP server 'utility-mcp'  transport.py:241
+                             with transport 'stdio'                             
+[
+  {
+    "mode": "B0",
+    "rpc_calls": 20,
+    "db_counts": [
+      20,
+      20
+    ],
+    "expected_errors": [
+      "access_denied",
+      "stale_symbol"
+    ],
+    "two_writer_one_success_one_stale": true,
+    "read_write_snapshot_and_digest": true,
+    "replay_receipt_inode_preserved": true,
+    "normal_return": true,
+    "final_sha256": "3b15f04e2238414e2e91a64ae32e707e2b028d8cf9a7eb56633eea4e9d01988e",
+    "peak_worker": 0
+  },
+  {
+    "mode": "B1",
+    "rpc_calls": 20,
+    "db_counts": [
+      20,
+      20
+    ],
+    "expected_errors": [
+      "access_denied",
+      "stale_symbol"
+    ],
+    "two_writer_one_success_one_stale": true,
+    "read_write_snapshot_and_digest": true,
+    "replay_receipt_inode_preserved": true,
+    "normal_return": true,
+    "final_sha256": "3b15f04e2238414e2e91a64ae32e707e2b028d8cf9a7eb56633eea4e9d01988e",
+    "peak_worker": 2
+  },
+  {
+    "mode": "B2",
+    "rpc_calls": 20,
+    "db_counts": [
+      20,
+      20
+    ],
+    "expected_errors": [
+      "access_denied",
+      "stale_symbol"
+    ],
+    "two_writer_one_success_one_stale": true,
+    "read_write_snapshot_and_digest": true,
+    "replay_receipt_inode_preserved": true,
+    "normal_return": true,
+    "final_sha256": "3b15f04e2238414e2e91a64ae32e707e2b028d8cf9a7eb56633eea4e9d01988e",
+    "peak_worker": 1
+  }
+]

@@ -1,0 +1,283 @@
+{
+  "commit": "04c70c19f4be113ce6bc48e493bdf0c873b3d8b2",
+  "cases": 21,
+  "samples_per_case": 25,
+  "number": 16,
+  "timed_calls_per_case": 400,
+  "timing_boundary": "ASV reports setup re-run between each of 16 individually timed calls/sample",
+  "rows": [
+    {
+      "mode": "B0",
+      "boundary": "direct",
+      "median_us": 18.968311451317277,
+      "q25_us": 18.144000000000002,
+      "q75_us": 20.019,
+      "ci99_us": [
+        17.795,
+        20.044999999999998
+      ],
+      "samples": 25,
+      "number": 16
+    },
+    {
+      "mode": "B0",
+      "boundary": "catalog",
+      "median_us": 79.37187456263928,
+      "q25_us": 75.213,
+      "q75_us": 89.071,
+      "ci99_us": [
+        74.614,
+        92.744
+      ],
+      "samples": 25,
+      "number": 16
+    },
+    {
+      "mode": "B0",
+      "boundary": "dispatch",
+      "median_us": 97.0708142631338,
+      "q25_us": 93.17999999999999,
+      "q75_us": 102.71,
+      "ci99_us": [
+        92.861,
+        102.77
+      ],
+      "samples": 25,
+      "number": 16
+    },
+    {
+      "mode": "B0",
+      "boundary": "serialization",
+      "median_us": 19.519375200616196,
+      "q25_us": 19.044,
+      "q75_us": 21.287000000000003,
+      "ci99_us": [
+        18.963,
+        21.383
+      ],
+      "samples": 25,
+      "number": 16
+    },
+    {
+      "mode": "B0",
+      "boundary": "observation",
+      "median_us": 153.76362352981232,
+      "q25_us": 143.51000000000002,
+      "q75_us": 166.38,
+      "ci99_us": [
+        143.39999999999998,
+        167.46
+      ],
+      "samples": 25,
+      "number": 16
+    },
+    {
+      "mode": "B0",
+      "boundary": "calendar_endpoint",
+      "median_us": 781.7729383532424,
+      "q25_us": 717.62,
+      "q75_us": 919.3100000000001,
+      "ci99_us": [
+        710.26,
+        923.6999999999999
+      ],
+      "samples": 25,
+      "number": 16
+    },
+    {
+      "mode": "B0",
+      "boundary": "symbols_endpoint",
+      "median_us": 1443.5891880566487,
+      "q25_us": 845.59,
+      "q75_us": 1838.9,
+      "ci99_us": [
+        823.8,
+        1879.7
+      ],
+      "samples": 25,
+      "number": 16
+    },
+    {
+      "mode": "B1",
+      "boundary": "direct",
+      "median_us": 28.330687200650573,
+      "q25_us": 25.523,
+      "q75_us": 40.06,
+      "ci99_us": [
+        24.573999999999998,
+        40.583
+      ],
+      "samples": 25,
+      "number": 16
+    },
+    {
+      "mode": "B1",
+      "boundary": "catalog",
+      "median_us": 108.50399576156633,
+      "q25_us": 101.62,
+      "q75_us": 119.28,
+      "ci99_us": [
+        101.18,
+        129.32
+      ],
+      "samples": 25,
+      "number": 16
+    },
+    {
+      "mode": "B1",
+      "boundary": "dispatch",
+      "median_us": 141.78081346472027,
+      "q25_us": 134.13,
+      "q75_us": 164.43,
+      "ci99_us": [
+        131.56,
+        166.56
+      ],
+      "samples": 25,
+      "number": 16
+    },
+    {
+      "mode": "B1",
+      "boundary": "serialization",
+      "median_us": 29.85162427648902,
+      "q25_us": 28.733,
+      "q75_us": 32.304,
+      "ci99_us": [
+        28.355,
+        33.539
+      ],
+      "samples": 25,
+      "number": 16
+    },
+    {
+      "mode": "B1",
+      "boundary": "observation",
+      "median_us": 206.897751922952,
+      "q25_us": 200.5,
+      "q75_us": 226.41,
+      "ci99_us": [
+        197.76,
+        228.94
+      ],
+      "samples": 25,
+      "number": 16
+    },
+    {
+      "mode": "B1",
+      "boundary": "calendar_endpoint",
+      "median_us": 2045.6781239772681,
+      "q25_us": 1596.9,
+      "q75_us": 2386.3,
+      "ci99_us": [
+        1475.0,
+        2449.3
+      ],
+      "samples": 25,
+      "number": 16
+    },
+    {
+      "mode": "B1",
+      "boundary": "symbols_endpoint",
+      "median_us": 2037.1541249915026,
+      "q25_us": 1546.3,
+      "q75_us": 2599.2,
+      "ci99_us": [
+        1543.6,
+        2709.7000000000003
+      ],
+      "samples": 25,
+      "number": 16
+    },
+    {
+      "mode": "B2",
+      "boundary": "direct",
+      "median_us": 18.333438674744684,
+      "q25_us": 17.055,
+      "q75_us": 20.322999999999997,
+      "ci99_us": [
+        17.002000000000002,
+        20.466
+      ],
+      "samples": 25,
+      "number": 16
+    },
+    {
+      "mode": "B2",
+      "boundary": "catalog",
+      "median_us": 83.23106521856971,
+      "q25_us": 76.342,
+      "q75_us": 90.17,
+      "ci99_us": [
+        76.13000000000001,
+        90.452
+      ],
+      "samples": 25,
+      "number": 16
+    },
+    {
+      "mode": "B2",
+      "boundary": "dispatch",
+      "median_us": 108.44612552318722,
+      "q25_us": 97.02799999999999,
+      "q75_us": 136.48,
+      "ci99_us": [
+        96.845,
+        137.98
+      ],
+      "samples": 25,
+      "number": 16
+    },
+    {
+      "mode": "B2",
+      "boundary": "serialization",
+      "median_us": 19.80556498892838,
+      "q25_us": 17.904999999999998,
+      "q75_us": 22.555999999999997,
+      "ci99_us": [
+        17.541,
+        23.877
+      ],
+      "samples": 25,
+      "number": 16
+    },
+    {
+      "mode": "B2",
+      "boundary": "observation",
+      "median_us": 150.72143742145272,
+      "q25_us": 142.94,
+      "q75_us": 158.24,
+      "ci99_us": [
+        138.86,
+        160.86
+      ],
+      "samples": 25,
+      "number": 16
+    },
+    {
+      "mode": "B2",
+      "boundary": "calendar_endpoint",
+      "median_us": 784.6459357097046,
+      "q25_us": 758.45,
+      "q75_us": 826.26,
+      "ci99_us": [
+        742.36,
+        834.02
+      ],
+      "samples": 25,
+      "number": 16
+    },
+    {
+      "mode": "B2",
+      "boundary": "symbols_endpoint",
+      "median_us": 2488.117439497728,
+      "q25_us": 1871.6,
+      "q75_us": 2791.8,
+      "ci99_us": [
+        1865.6000000000001,
+        2958.6
+      ],
+      "samples": 25,
+      "number": 16
+    }
+  ]
+}

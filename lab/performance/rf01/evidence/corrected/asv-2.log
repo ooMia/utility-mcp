@@ -1,0 +1,30 @@
+· Discovering benchmarks
+· Running 1 total benchmarks (1 commits * 1 environments * 1 benchmarks)
+[ 0.00%] ·· Benchmarking existing-py_tmp_rf01-concurrency-p01-20261208_venv_bin_python
+[20.00%] ··· rf01_concurrency.SingleCall.time_single_call                    ok
+[20.00%] ··· ====== =================== ==========
+              mode        boundary                
+             ------ ------------------- ----------
+               B0          direct        89.5±0μs 
+               B0         catalog        126±0μs  
+               B0         dispatch       138±0μs  
+               B0      serialization     88.6±0μs 
+               B0       observation      280±0μs  
+               B0    calendar_endpoint   992±0μs  
+               B0     symbols_endpoint   1.05±0ms 
+               B1          direct        35.1±0μs 
+               B1         catalog        117±0μs  
+               B1         dispatch       174±0μs  
+               B1      serialization     36.6±0μs 
+               B1       observation      263±0μs  
+               B1    calendar_endpoint   1.60±0ms 
+               B1     symbols_endpoint   1.98±0ms 
+               B2          direct        34.1±0μs 
+               B2         catalog        111±0μs  
+               B2         dispatch       140±0μs  
+               B2      serialization     46.3±0μs 
+               B2       observation      277±0μs  
+               B2    calendar_endpoint   971±0μs  
+               B2     symbols_endpoint   2.53±0ms 
+             ====== =================== ==========
+

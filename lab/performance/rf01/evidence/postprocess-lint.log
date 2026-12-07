@@ -1,0 +1,75 @@
+lab/performance/analyze_rf01.py:34:13: E702 Multiple statements on one line (semicolon)
+lab/performance/analyze_rf01.py:36:23: E702 Multiple statements on one line (semicolon)
+lab/performance/analyze_rf01.py:40:5: C901 `main` is too complex (11 > 10)
+lab/performance/analyze_rf01.py:40:5: PLR0915 Too many statements (68 > 50)
+lab/performance/analyze_rf01.py:44:29: E702 Multiple statements on one line (semicolon)
+lab/performance/analyze_rf01.py:44:44: E702 Multiple statements on one line (semicolon)
+lab/performance/analyze_rf01.py:44:56: E702 Multiple statements on one line (semicolon)
+lab/performance/analyze_rf01.py:45:19: E702 Multiple statements on one line (semicolon)
+lab/performance/analyze_rf01.py:49:34: E702 Multiple statements on one line (semicolon)
+lab/performance/analyze_rf01.py:52:38: E702 Multiple statements on one line (semicolon)
+lab/performance/analyze_rf01.py:66:13: PT018 Assertion should be broken down into multiple parts
+lab/performance/analyze_rf01.py:81:65: RUF007 Prefer `itertools.pairwise()` over `zip()` when iterating over successive pairs
+lab/performance/analyze_rf01.py:81:65: B905 `zip()` without an explicit `strict=` parameter
+lab/performance/analyze_rf01.py:85:40: E702 Multiple statements on one line (semicolon)
+lab/performance/analyze_rf01.py:92:22: E701 Multiple statements on one line (colon)
+lab/performance/analyze_rf01.py:97:9: ANN202 Missing return type annotation for private function `comparison`
+lab/performance/check_rf01_discovery.py:1:1: INP001 File `lab/performance/check_rf01_discovery.py` is part of an implicit namespace package. Add an `__init__.py`.
+lab/performance/check_rf01_discovery.py:10:53: E702 Multiple statements on one line (semicolon)
+lab/performance/check_rf01_discovery.py:12:22: E702 Multiple statements on one line (semicolon)
+lab/performance/check_rf01_discovery.py:15:47: E702 Multiple statements on one line (semicolon)
+lab/performance/check_rf01_discovery.py:16:6: E701 Multiple statements on one line (colon)
+lab/performance/check_rf01_discovery.py:17:29: E701 Multiple statements on one line (colon)
+lab/performance/check_rf01_discovery.py:18:7: E701 Multiple statements on one line (colon)
+lab/performance/check_rf01_discovery.py:20:31: E702 Multiple statements on one line (semicolon)
+lab/performance/check_rf01_discovery.py:22:1: T201 `print` found
+lab/performance/check_rf01_timeout.py:19:11: PLR0915 Too many statements (91 > 50)
+lab/performance/check_rf01_timeout.py:19:11: D103 Missing docstring in public function
+lab/performance/check_rf01_timeout.py:21:21: E702 Multiple statements on one line (semicolon)
+lab/performance/check_rf01_timeout.py:22:43: E702 Multiple statements on one line (semicolon)
+lab/performance/check_rf01_timeout.py:26:45: E702 Multiple statements on one line (semicolon)
+lab/performance/check_rf01_timeout.py:29:44: E701 Multiple statements on one line (colon)
+lab/performance/check_rf01_timeout.py:36:40: E702 Multiple statements on one line (semicolon)
+lab/performance/check_rf01_timeout.py:36:66: E702 Multiple statements on one line (semicolon)
+lab/performance/check_rf01_timeout.py:46:39: E701 Multiple statements on one line (colon)
+lab/performance/check_rf01_timeout.py:47:51: E702 Multiple statements on one line (semicolon)
+lab/performance/check_rf01_timeout.py:53:36: E701 Multiple statements on one line (colon)
+lab/performance/check_rf01_timeout.py:62:20: E701 Multiple statements on one line (colon)
+lab/performance/check_rf01_timeout.py:66:26: PLR2004 Magic value used in comparison, consider replacing `-32000` with a constant variable
+lab/performance/check_rf01_timeout.py:68:13: PT018 Assertion should be broken down into multiple parts
+lab/performance/check_rf01_timeout.py:80:57: E702 Multiple statements on one line (semicolon)
+lab/performance/check_rf01_timeout.py:85:29: PLR2004 Magic value used in comparison, consider replacing `2` with a constant variable
+lab/performance/check_rf01_timeout.py:85:30: E701 Multiple statements on one line (colon)
+lab/performance/check_rf01_timeout.py:109:16: E701 Multiple statements on one line (colon)
+lab/performance/check_rf01_timeout.py:109:31: E702 Multiple statements on one line (semicolon)
+lab/performance/summarize_rf01_asv.py:1:1: INP001 File `lab/performance/summarize_rf01_asv.py` is part of an implicit namespace package. Add an `__init__.py`.
+lab/performance/summarize_rf01_asv.py:15:1: S101 Use of `assert` detected
+lab/performance/summarize_rf01_asv.py:15:1: PT018 Assertion should be broken down into multiple parts
+lab/performance/summarize_rf01_asv.py:18:1: S101 Use of `assert` detected
+lab/performance/summarize_rf01_asv.py:18:25: PLR2004 Magic value used in comparison, consider replacing `21` with a constant variable
+lab/performance/summarize_rf01_asv.py:21:33: E702 Multiple statements on one line (semicolon)
+lab/performance/summarize_rf01_asv.py:22:5: S101 Use of `assert` detected
+lab/performance/summarize_rf01_asv.py:22:53: PLR2004 Magic value used in comparison, consider replacing `25` with a constant variable
+lab/performance/summarize_rf01_asv.py:23:5: S101 Use of `assert` detected
+lab/performance/summarize_rf01_asv.py:23:39: PLR2004 Magic value used in comparison, consider replacing `16` with a constant variable
+lab/performance/summarize_rf01_asv.py:24:5: S101 Use of `assert` detected
+lab/performance/summarize_rf01_asv.py:24:5: PT018 Assertion should be broken down into multiple parts
+lab/performance/summarize_rf01_asv.py:25:5: S101 Use of `assert` detected
+lab/performance/summarize_rf01_asv.py:36:75: PLR2004 Magic value used in comparison, consider replacing `2` with a constant variable
+lab/performance/summarize_rf01_asv.py:36:99: PLR2004 Magic value used in comparison, consider replacing `4` with a constant variable
+lab/performance/summarize_rf01_asv.py:37:75: PLR2004 Magic value used in comparison, consider replacing `2` with a constant variable
+lab/performance/summarize_rf01_asv.py:37:99: PLR2004 Magic value used in comparison, consider replacing `4` with a constant variable
+lab/performance/summarize_rf01_asv.py:40:1: T201 `print` found
+lab/performance/summarize_rf01_asv.py:41:16: E701 Multiple statements on one line (colon)
+lab/performance/summarize_rf01_asv.py:41:18: T201 `print` found
+lab/performance/summarize_rf01_asv.py:42:1: T201 `print` found
+lab/performance/summarize_rf01_asv.py:43:1: T201 `print` found
+lab/performance/trail_rf01_direct.py:1:1: INP001 File `lab/performance/trail_rf01_direct.py` is part of an implicit namespace package. Add an `__init__.py`.
+lab/performance/trail_rf01_direct.py:23:8: E701 Multiple statements on one line (colon)
+lab/performance/trail_rf01_direct.py:24:12: BLE001 Do not catch blind exception: `Exception`
+lab/performance/trail_rf01_direct.py:24:28: E701 Multiple statements on one line (colon)
+lab/performance/trail_rf01_direct.py:28:12: BLE001 Do not catch blind exception: `Exception`
+lab/performance/trail_rf01_direct.py:28:28: E701 Multiple statements on one line (colon)
+lab/performance/trail_rf01_direct.py:30:1: T201 `print` found
+Found 81 errors (8 fixed, 73 remaining).
+12 unsafe fixes available with `--fix --unsafe-fixes`.

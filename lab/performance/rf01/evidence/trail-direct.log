@@ -1,0 +1,20 @@
+{
+  "version": "0.30.5",
+  "node_sha256": "a7ec1b37e6ff9d187e4198c5b6df9a4eb1c74dd31804fb3bac55cc4ceca1ac01",
+  "entrypoint_sha256": "e1121c1fcca295bb3f0f9576e73b398a828e1013f8be9b60bf523e985408e5d9",
+  "wrapper_sha256": "d20093fb2bce20ac6e2419790210c2e95ea1990c78bab53eeae83353776b2ce7",
+  "environment": "whitelist; fixture-only, no provider credentials",
+  "failed_publication": {
+    "error": "injected_post_publication_failure",
+    "failed_build_replaced_graph": true,
+    "published_version_paths": [
+      "b.py"
+    ],
+    "bytes_preserved": true
+  },
+  "two_scope": {
+    "exception": "KeyError",
+    "detail": "'a.py'",
+    "bytes_preserved": true
+  }
+}

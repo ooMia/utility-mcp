@@ -1,0 +1,113 @@
+[12/08/26 02:25:10] INFO     Starting MCP server 'utility-mcp'  transport.py:241
+                             with transport 'stdio'                             
+[12/08/26 02:25:13] INFO     Starting MCP server 'utility-mcp'  transport.py:241
+                             with transport 'stdio'                             
+[12/08/26 02:25:15] INFO     Starting MCP server 'utility-mcp'  transport.py:241
+                             with transport 'stdio'                             
+[
+  {
+    "mode": "B0",
+    "rpc_calls": 43,
+    "db_counts": [
+      43,
+      43
+    ],
+    "expected_errors": [
+      "access_denied",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol"
+    ],
+    "two_writer_one_success_one_stale": true,
+    "writer_concurrency_verified": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "read_write_snapshot_and_digest": true,
+    "replay_receipt_inode_preserved": true,
+    "normal_return": true,
+    "final_sha256": "69a3e4c6945248007ed3d49c29448d05e47fd18e3806df36be2a812b35514632",
+    "peak_worker": 0
+  },
+  {
+    "mode": "B1",
+    "rpc_calls": 43,
+    "db_counts": [
+      43,
+      43
+    ],
+    "expected_errors": [
+      "access_denied",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol"
+    ],
+    "two_writer_one_success_one_stale": true,
+    "writer_concurrency_verified": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "read_write_snapshot_and_digest": true,
+    "replay_receipt_inode_preserved": true,
+    "normal_return": true,
+    "final_sha256": "69a3e4c6945248007ed3d49c29448d05e47fd18e3806df36be2a812b35514632",
+    "peak_worker": 2
+  },
+  {
+    "mode": "B2",
+    "rpc_calls": 43,
+    "db_counts": [
+      43,
+      43
+    ],
+    "expected_errors": [
+      "access_denied",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol",
+      "stale_symbol"
+    ],
+    "two_writer_one_success_one_stale": true,
+    "writer_concurrency_verified": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "read_write_snapshot_and_digest": true,
+    "replay_receipt_inode_preserved": true,
+    "normal_return": true,
+    "final_sha256": "69a3e4c6945248007ed3d49c29448d05e47fd18e3806df36be2a812b35514632",
+    "peak_worker": 1
+  }
+]

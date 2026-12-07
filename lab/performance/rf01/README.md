@@ -37,9 +37,9 @@ read/write race. They were addressed before formal measurements; RED logs preser
 - Native Task.cancel bypasses AnyIO worker shielding in the unguarded control. B2 retains a child that owns
 resources until completion; cancelling a caller is not rollback. A pre-start reservation leak was reproduced
 and fixed with task completion ownership.
-- Trail current Vite wrapper rejects fixture builds ("Package not found in workspace"). Both requested Trail
-negative controls are attempted but NOT_VERIFIED in this runtime; the historical KeyError is not a new result.
-No provider/CLI repair is attempted.
+- Trail Vite wrapper initially rejected fixture builds. The same installed 0.30.5 package direct Node entrypoint
+was then run without credentials: two-scope KeyError and post-publication freshness failure were reproduced.
+Trail parallel safety remains NOT_VERIFIED. No provider/CLI product repair was made.
 - Lab-only lint exceptions cover dynamic fixture signatures, fixed trusted CLI paths, explicit oracle assertions
 and seeded sampling. No product lint configuration changes.
 - Full process CPU/RSS includes server startup, warmup and drain; cell CPU is Linux scheduler ticks and
