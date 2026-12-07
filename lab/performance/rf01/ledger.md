@@ -72,3 +72,5 @@ IndependentdatareportreviewnoImportantmismatch. Only final artifactcommit/push/D
 Draft PR https://github.com/ooMia/utility-mcp/pull/5 created with draft=true, base main63bdcfc.
 Evidence commit04f2defd21d3105f4881e108fdca22f70abd030a; measured candidate04c70c1.
 Worktree retained for review; no merge/ready/cleanup of other checkouts.
+
+Final 02:30 KST snapshot: controller HEAD/main/index unchanged; external changes now four paths (a01/a02/a03 reports plus run_asv.py). Evidence/controller-comparison.json is authoritative.

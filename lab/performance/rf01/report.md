@@ -209,7 +209,7 @@ Deferred minor: manifest.py는 RF01_OUTPUT override를 따르지 않고 기본 e
 - Context7 FastMCP 4.2.7은 current docs fallback이었다. exact tag FunctionTool/DI/async helper와
   AnyIO worker/limiter, ASV run 모듈 6개의 설치 bytes가 tagged source와 모두 일치했다.
 - 기존 controller의 HEAD/branch/main/index entries는 시작과 같다.
-  다만 실행 중 외부에서 git-best-a01.md·git-best-a02.md가 추가되고 원본 run_asv.py가 바뀌었다.
+  다만 2026-12-08 02:30 KST 종료 snapshot에서 외부의 git-best-a01.md·git-best-a02.md·git-best-a03.md 추가와 원본 run_asv.py 변경을 관측했다.
   이 작업은 해당 checkout을 수정·checkout·stash·reset하지 않았다. 측정은 독립 worktree의 고정 소스를 사용했다.
 - 원격 main은 종료 점검에서도 63bdcfc7이었다. 로컬 main 440ab6b도 유지됐다.
 - 독립 agent whole-branch/targeted reviewer는 최종 core에서 Critical/Important 결함을 찾지 못했다.
