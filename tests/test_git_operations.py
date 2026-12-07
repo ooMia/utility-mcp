@@ -155,8 +155,14 @@ def test_git07_paths_duplicates_lock(checkout):
     assert (checkout / ".git/index.lock").read_bytes() == b"external"
 
 
-def test_catalog_opt_in(checkout):
+def test_catalog_opt_in(checkout, monkeypatch):
+    from utility_mcp.measurement import Measurement
     from utility_mcp.server import build_server
+
+    def reject_default_store() -> None:
+        raise AssertionError("test must explicitly isolate measurement DB")
+
+    monkeypatch.setattr(Measurement, "from_environment", reject_default_store)
     from utility_mcp.tools import provider_tools
 
     tools = provider_tools(git_root=checkout)
@@ -171,7 +177,11 @@ def test_catalog_opt_in(checkout):
             a = t.manifest()["annotations"]
             assert a["readOnlyHint"] == (t.behavior.access.value == "read")
             assert a["openWorldHint"] is False
-    assert build_server(git_root=checkout)
+    measurement = Measurement(checkout.parent / "catalog-measurement.sqlite3")
+    try:
+        assert build_server(git_root=checkout, measurement=measurement)
+    finally:
+        measurement.close()
 
 
 def test_pagination_stale_and_foreign(checkout, tmp_path):

@@ -1,0 +1,623 @@
+{
+  "source_commit": "5f526db43c7f6334ffe20176c0652bf879c4f2ec",
+  "raw_result": "lab/performance/.asv/git-operations-2026-12-07-final/results/GitMVP-WSL/5f526db4-env-6a74039bd664279135a712bfe7186b4e.json",
+  "unit": "seconds",
+  "samples_per_case": 5,
+  "number": 1,
+  "rounds": 1,
+  "warmup_time": 0,
+  "rows": [
+    {
+      "workload": "time_diff_hunk_metadata",
+      "backend": "pygit2",
+      "changed_files": 1,
+      "median_seconds": 0.001602297998033464,
+      "min_seconds": 0.0014854229957563803,
+      "max_seconds": 0.0019584900001063943,
+      "sample_cv": 0.09597490424981515,
+      "samples_seconds": [
+        0.0019584900001063943,
+        0.0016699429979780689,
+        0.001602297998033464,
+        0.0014854229957563803,
+        0.0015946909988997504
+      ],
+      "asv_reported_seconds": 0.001602297998033464
+    },
+    {
+      "workload": "time_diff_hunk_metadata",
+      "backend": "pygit2",
+      "changed_files": 16,
+      "median_seconds": 0.04158414600533433,
+      "min_seconds": 0.03991179900185671,
+      "max_seconds": 0.04245182400336489,
+      "sample_cv": 0.023379063597085813,
+      "samples_seconds": [
+        0.04245182400336489,
+        0.04158414600533433,
+        0.04018169199116528,
+        0.04167613200843334,
+        0.03991179900185671
+      ],
+      "asv_reported_seconds": 0.04158414600533433
+    },
+    {
+      "workload": "time_diff_hunk_metadata",
+      "backend": "pygit2",
+      "changed_files": 64,
+      "median_seconds": 0.5034258689993294,
+      "min_seconds": 0.49826831099926494,
+      "max_seconds": 0.5151357160066254,
+      "sample_cv": 0.012221716436706045,
+      "samples_seconds": [
+        0.5151357160066254,
+        0.5117991250008345,
+        0.5034258689993294,
+        0.5030738929926883,
+        0.49826831099926494
+      ],
+      "asv_reported_seconds": 0.5034258689993294
+    },
+    {
+      "workload": "time_diff_hunk_metadata",
+      "backend": "cli",
+      "changed_files": 1,
+      "median_seconds": 0.0015385209990199655,
+      "min_seconds": 0.001461214997107163,
+      "max_seconds": 0.0017727920057950541,
+      "sample_cv": 0.07088170945359537,
+      "samples_seconds": [
+        0.0015846699971007183,
+        0.0014827220002189279,
+        0.0017727920057950541,
+        0.0015385209990199655,
+        0.001461214997107163
+      ],
+      "asv_reported_seconds": 0.0015385209990199655
+    },
+    {
+      "workload": "time_diff_hunk_metadata",
+      "backend": "cli",
+      "changed_files": 16,
+      "median_seconds": 0.0034724699944490567,
+      "min_seconds": 0.0034042089973809198,
+      "max_seconds": 0.003667181998025626,
+      "sample_cv": 0.0268336484908176,
+      "samples_seconds": [
+        0.0035887929989257827,
+        0.00346942400210537,
+        0.0034724699944490567,
+        0.003667181998025626,
+        0.0034042089973809198
+      ],
+      "asv_reported_seconds": 0.0034724699944490567
+    },
+    {
+      "workload": "time_diff_hunk_metadata",
+      "backend": "cli",
+      "changed_files": 64,
+      "median_seconds": 0.00878926100267563,
+      "min_seconds": 0.00857076799729839,
+      "max_seconds": 0.009851797003648244,
+      "sample_cv": 0.05846315998349398,
+      "samples_seconds": [
+        0.009851797003648244,
+        0.00878926100267563,
+        0.00857076799729839,
+        0.009534764001728036,
+        0.008571168000344187
+      ],
+      "asv_reported_seconds": 0.00878926100267563
+    },
+    {
+      "workload": "time_inspect_hunk",
+      "backend": "pygit2",
+      "changed_files": 1,
+      "median_seconds": 0.0009033740061568096,
+      "min_seconds": 0.0008521879935869947,
+      "max_seconds": 0.0010083169909194112,
+      "sample_cv": 0.06126172507081626,
+      "samples_seconds": [
+        0.0010083169909194112,
+        0.0008608759962953627,
+        0.0009033740061568096,
+        0.0008521879935869947,
+        0.0009149799880106002
+      ],
+      "asv_reported_seconds": 0.0009033740061568096
+    },
+    {
+      "workload": "time_inspect_hunk",
+      "backend": "pygit2",
+      "changed_files": 16,
+      "median_seconds": 0.0016088499978650361,
+      "min_seconds": 0.0015417189861182123,
+      "max_seconds": 0.001830512992455624,
+      "sample_cv": 0.060179127735789935,
+      "samples_seconds": [
+        0.001830512992455624,
+        0.0015417189861182123,
+        0.001655697007663548,
+        0.0015942500031087548,
+        0.0016088499978650361
+      ],
+      "asv_reported_seconds": 0.0016088499978650361
+    },
+    {
+      "workload": "time_inspect_hunk",
+      "backend": "pygit2",
+      "changed_files": 64,
+      "median_seconds": 0.003780535000259988,
+      "min_seconds": 0.0034324610023759305,
+      "max_seconds": 0.003863774996716529,
+      "sample_cv": 0.04861532288752957,
+      "samples_seconds": [
+        0.003863774996716529,
+        0.003780535000259988,
+        0.0034820660075638443,
+        0.0038038140046410263,
+        0.0034324610023759305
+      ],
+      "asv_reported_seconds": 0.003780535000259988
+    },
+    {
+      "workload": "time_inspect_hunk",
+      "backend": "cli",
+      "changed_files": 1,
+      "median_seconds": 0.0014905610005371273,
+      "min_seconds": 0.0014469930029008538,
+      "max_seconds": 0.0018742800020845607,
+      "sample_cv": 0.11906385254946439,
+      "samples_seconds": [
+        0.0018666719988686964,
+        0.0018742800020845607,
+        0.0014469930029008538,
+        0.0014869439910398796,
+        0.0014905610005371273
+      ],
+      "asv_reported_seconds": 0.0014905610005371273
+    },
+    {
+      "workload": "time_inspect_hunk",
+      "backend": "cli",
+      "changed_files": 16,
+      "median_seconds": 0.0018910600047092885,
+      "min_seconds": 0.0018038709968095645,
+      "max_seconds": 0.0022322529985103756,
+      "sample_cv": 0.07791500899153009,
+      "samples_seconds": [
+        0.001847696999902837,
+        0.0022322529985103756,
+        0.0018910600047092885,
+        0.0018038709968095645,
+        0.001950605001184158
+      ],
+      "asv_reported_seconds": 0.0018910600047092885
+    },
+    {
+      "workload": "time_inspect_hunk",
+      "backend": "cli",
+      "changed_files": 64,
+      "median_seconds": 0.0020006049890071154,
+      "min_seconds": 0.0018691209988901392,
+      "max_seconds": 0.002075985001283698,
+      "sample_cv": 0.043587633522233514,
+      "samples_seconds": [
+        0.0020579590054694563,
+        0.001884237994090654,
+        0.0020006049890071154,
+        0.0018691209988901392,
+        0.002075985001283698
+      ],
+      "asv_reported_seconds": 0.0020006049890071154
+    },
+    {
+      "workload": "time_repo_open",
+      "backend": "pygit2",
+      "changed_files": 1,
+      "median_seconds": 0.00017278899031225592,
+      "min_seconds": 0.00016194699855986983,
+      "max_seconds": 0.0001925959950312972,
+      "sample_cv": 0.058475317389933584,
+      "samples_seconds": [
+        0.00017278899031225592,
+        0.0001711229997454211,
+        0.0001925959950312972,
+        0.00016194699855986983,
+        0.00018065499898511916
+      ],
+      "asv_reported_seconds": 0.00017278899031225592
+    },
+    {
+      "workload": "time_repo_open",
+      "backend": "pygit2",
+      "changed_files": 16,
+      "median_seconds": 0.00020608300110325217,
+      "min_seconds": 0.000164183002198115,
+      "max_seconds": 0.00022504899243358523,
+      "sample_cv": 0.11245693304374024,
+      "samples_seconds": [
+        0.00020917200890835375,
+        0.000164183002198115,
+        0.00017830199794843793,
+        0.00022504899243358523,
+        0.00020608300110325217
+      ],
+      "asv_reported_seconds": 0.00020608300110325217
+    },
+    {
+      "workload": "time_repo_open",
+      "backend": "pygit2",
+      "changed_files": 64,
+      "median_seconds": 0.00021200500486884266,
+      "min_seconds": 0.0001954320032382384,
+      "max_seconds": 0.00024241599021479487,
+      "sample_cv": 0.07217338798099014,
+      "samples_seconds": [
+        0.00022323599841911346,
+        0.00021200500486884266,
+        0.00021007400937378407,
+        0.0001954320032382384,
+        0.00024241599021479487
+      ],
+      "asv_reported_seconds": 0.00021200500486884266
+    },
+    {
+      "workload": "time_repo_open",
+      "backend": "cli",
+      "changed_files": 1,
+      "median_seconds": 0.0013358180003706366,
+      "min_seconds": 0.0011356350005371496,
+      "max_seconds": 0.0013492339930962771,
+      "sample_cv": 0.08006893071187973,
+      "samples_seconds": [
+        0.0013358180003706366,
+        0.0013466800010064617,
+        0.0011356350005371496,
+        0.0013492339930962771,
+        0.0011402719974284992
+      ],
+      "asv_reported_seconds": 0.0013358180003706366
+    },
+    {
+      "workload": "time_repo_open",
+      "backend": "cli",
+      "changed_files": 16,
+      "median_seconds": 0.001509597001131624,
+      "min_seconds": 0.0014903650007909164,
+      "max_seconds": 0.0017032100004144013,
+      "sample_cv": 0.05072852007948244,
+      "samples_seconds": [
+        0.0017032100004144013,
+        0.0015046140033518896,
+        0.0015374539943877608,
+        0.0014903650007909164,
+        0.001509597001131624
+      ],
+      "asv_reported_seconds": 0.001509597001131624
+    },
+    {
+      "workload": "time_repo_open",
+      "backend": "cli",
+      "changed_files": 64,
+      "median_seconds": 0.0015517909923801199,
+      "min_seconds": 0.0014690429961774498,
+      "max_seconds": 0.0016164569969987497,
+      "sample_cv": 0.03570537232431921,
+      "samples_seconds": [
+        0.0014690429961774498,
+        0.0016164569969987497,
+        0.0015726169949630275,
+        0.001485051994677633,
+        0.0015517909923801199
+      ],
+      "asv_reported_seconds": 0.0015517909923801199
+    },
+    {
+      "workload": "time_stage_hunks",
+      "backend": "pygit2",
+      "changed_files": 1,
+      "median_seconds": 0.0025780810101423413,
+      "min_seconds": 0.0024310770095326006,
+      "max_seconds": 0.00305006600683555,
+      "sample_cv": 0.08017572086439885,
+      "samples_seconds": [
+        0.0025564589886926115,
+        0.0025780810101423413,
+        0.0024310770095326006,
+        0.00305006600683555,
+        0.002596952996100299
+      ],
+      "asv_reported_seconds": 0.0025780810101423413
+    },
+    {
+      "workload": "time_stage_hunks",
+      "backend": "pygit2",
+      "changed_files": 16,
+      "median_seconds": 0.003995393999502994,
+      "min_seconds": 0.0038193270011106506,
+      "max_seconds": 0.004758497001603246,
+      "sample_cv": 0.08503547297658325,
+      "samples_seconds": [
+        0.0038351510011125356,
+        0.004280897002900019,
+        0.004758497001603246,
+        0.0038193270011106506,
+        0.003995393999502994
+      ],
+      "asv_reported_seconds": 0.003995393999502994
+    },
+    {
+      "workload": "time_stage_hunks",
+      "backend": "pygit2",
+      "changed_files": 64,
+      "median_seconds": 0.008098430000245571,
+      "min_seconds": 0.00783359000342898,
+      "max_seconds": 0.008976202996564098,
+      "sample_cv": 0.049726727983687005,
+      "samples_seconds": [
+        0.00783359000342898,
+        0.008098430000245571,
+        0.008117680001305416,
+        0.007924361998448148,
+        0.008976202996564098
+      ],
+      "asv_reported_seconds": 0.008098430000245571
+    },
+    {
+      "workload": "time_stage_hunks",
+      "backend": "cli",
+      "changed_files": 1,
+      "median_seconds": 0.006385116997989826,
+      "min_seconds": 0.006044521011062898,
+      "max_seconds": 0.007298500000615604,
+      "sample_cv": 0.0690082500782452,
+      "samples_seconds": [
+        0.006044521011062898,
+        0.006385116997989826,
+        0.007298500000615604,
+        0.006122561986558139,
+        0.006475717993453145
+      ],
+      "asv_reported_seconds": 0.006385116997989826
+    },
+    {
+      "workload": "time_stage_hunks",
+      "backend": "cli",
+      "changed_files": 16,
+      "median_seconds": 0.007285219995537773,
+      "min_seconds": 0.006939651007996872,
+      "max_seconds": 0.008385616005398333,
+      "sample_cv": 0.072023511066371,
+      "samples_seconds": [
+        0.007285219995537773,
+        0.008000518006156199,
+        0.006939651007996872,
+        0.008385616005398333,
+        0.00717848700878676
+      ],
+      "asv_reported_seconds": 0.007285219995537773
+    },
+    {
+      "workload": "time_stage_hunks",
+      "backend": "cli",
+      "changed_files": 64,
+      "median_seconds": 0.007469711999874562,
+      "min_seconds": 0.00709040199581068,
+      "max_seconds": 0.008996352989925072,
+      "sample_cv": 0.08812315043809983,
+      "samples_seconds": [
+        0.007685645003220998,
+        0.00709040199581068,
+        0.008996352989925072,
+        0.007256598008098081,
+        0.007469711999874562
+      ],
+      "asv_reported_seconds": 0.007469711999874562
+    },
+    {
+      "workload": "time_status",
+      "backend": "pygit2",
+      "changed_files": 1,
+      "median_seconds": 0.0006163439975352958,
+      "min_seconds": 0.0005981169961160049,
+      "max_seconds": 0.000879995001014322,
+      "sample_cv": 0.15713800021906424,
+      "samples_seconds": [
+        0.000879995001014322,
+        0.0006163439975352958,
+        0.0005981169961160049,
+        0.0006585350056411698,
+        0.0006099310121499002
+      ],
+      "asv_reported_seconds": 0.0006163439975352958
+    },
+    {
+      "workload": "time_status",
+      "backend": "pygit2",
+      "changed_files": 16,
+      "median_seconds": 0.0016207330045290291,
+      "min_seconds": 0.0014738919999217615,
+      "max_seconds": 0.0017471429891884327,
+      "sample_cv": 0.05511140246928176,
+      "samples_seconds": [
+        0.0016207330045290291,
+        0.0014738919999217615,
+        0.0015914200048428029,
+        0.0016581380041316152,
+        0.0017471429891884327
+      ],
+      "asv_reported_seconds": 0.0016207330045290291
+    },
+    {
+      "workload": "time_status",
+      "backend": "pygit2",
+      "changed_files": 64,
+      "median_seconds": 0.005492650001542643,
+      "min_seconds": 0.005280192999634892,
+      "max_seconds": 0.006584670001757331,
+      "sample_cv": 0.08479323428177275,
+      "samples_seconds": [
+        0.0053036589961266145,
+        0.005280192999634892,
+        0.005492650001542643,
+        0.006584670001757331,
+        0.005763173001469113
+      ],
+      "asv_reported_seconds": 0.005492650001542643
+    },
+    {
+      "workload": "time_status",
+      "backend": "cli",
+      "changed_files": 1,
+      "median_seconds": 0.001512417002231814,
+      "min_seconds": 0.0014491199981421232,
+      "max_seconds": 0.0017729879909893498,
+      "sample_cv": 0.0763723480446069,
+      "samples_seconds": [
+        0.001512417002231814,
+        0.0014491199981421232,
+        0.0014623160095652565,
+        0.0017729879909893498,
+        0.0015234530001180246
+      ],
+      "asv_reported_seconds": 0.001512417002231814
+    },
+    {
+      "workload": "time_status",
+      "backend": "cli",
+      "changed_files": 16,
+      "median_seconds": 0.0019889569957740605,
+      "min_seconds": 0.0018934219988295808,
+      "max_seconds": 0.0021564390044659376,
+      "sample_cv": 0.045442880230051746,
+      "samples_seconds": [
+        0.0019889569957740605,
+        0.001973964986973442,
+        0.0021564390044659376,
+        0.002086360997054726,
+        0.0018934219988295808
+      ],
+      "asv_reported_seconds": 0.0019889569957740605
+    },
+    {
+      "workload": "time_status",
+      "backend": "cli",
+      "changed_files": 64,
+      "median_seconds": 0.0021981600002618507,
+      "min_seconds": 0.002077376004308462,
+      "max_seconds": 0.0024162509944289923,
+      "sample_cv": 0.053967932364616715,
+      "samples_seconds": [
+        0.0021981600002618507,
+        0.0024162509944289923,
+        0.002077376004308462,
+        0.002109313994878903,
+        0.0022338999988278374
+      ],
+      "asv_reported_seconds": 0.0021981600002618507
+    },
+    {
+      "workload": "time_task",
+      "backend": "pygit2",
+      "changed_files": 1,
+      "median_seconds": 0.00999263601261191,
+      "min_seconds": 0.00924487499287352,
+      "max_seconds": 0.010456675998284481,
+      "sample_cv": 0.04381125799169358,
+      "samples_seconds": [
+        0.00999263601261191,
+        0.009484826005063951,
+        0.01005665899720043,
+        0.010456675998284481,
+        0.00924487499287352
+      ],
+      "asv_reported_seconds": 0.00999263601261191
+    },
+    {
+      "workload": "time_task",
+      "backend": "pygit2",
+      "changed_files": 16,
+      "median_seconds": 0.052674035003292374,
+      "min_seconds": 0.05103623900504317,
+      "max_seconds": 0.05406307699740864,
+      "sample_cv": 0.019767821580242186,
+      "samples_seconds": [
+        0.052674035003292374,
+        0.05406307699740864,
+        0.051791677993605845,
+        0.05302204399777111,
+        0.05103623900504317
+      ],
+      "asv_reported_seconds": 0.052674035003292374
+    },
+    {
+      "workload": "time_task",
+      "backend": "pygit2",
+      "changed_files": 64,
+      "median_seconds": 0.5377054770069662,
+      "min_seconds": 0.5266664100054186,
+      "max_seconds": 0.5424942200043006,
+      "sample_cv": 0.01178168233197016,
+      "samples_seconds": [
+        0.5424942200043006,
+        0.5377054770069662,
+        0.5273853410035372,
+        0.5379768990096636,
+        0.5266664100054186
+      ],
+      "asv_reported_seconds": 0.5377054770069662
+    },
+    {
+      "workload": "time_task",
+      "backend": "cli",
+      "changed_files": 1,
+      "median_seconds": 0.01494770600402262,
+      "min_seconds": 0.014198076009051874,
+      "max_seconds": 0.015989100997103378,
+      "sample_cv": 0.042990077898456186,
+      "samples_seconds": [
+        0.015989100997103378,
+        0.014198076009051874,
+        0.014587009995011613,
+        0.01494770600402262,
+        0.015562535991193727
+      ],
+      "asv_reported_seconds": 0.01494770600402262
+    },
+    {
+      "workload": "time_task",
+      "backend": "cli",
+      "changed_files": 16,
+      "median_seconds": 0.017718033996061422,
+      "min_seconds": 0.016633557999739423,
+      "max_seconds": 0.018783335006446578,
+      "sample_cv": 0.040928744780724384,
+      "samples_seconds": [
+        0.016633557999739423,
+        0.018328356003621593,
+        0.017718033996061422,
+        0.018783335006446578,
+        0.017589950002729893
+      ],
+      "asv_reported_seconds": 0.017718033996061422
+    },
+    {
+      "workload": "time_task",
+      "backend": "cli",
+      "changed_files": 64,
+      "median_seconds": 0.022725034010363743,
+      "min_seconds": 0.02235314300924074,
+      "max_seconds": 0.024215144003392197,
+      "sample_cv": 0.029374340225043448,
+      "samples_seconds": [
+        0.024215144003392197,
+        0.02355603799514938,
+        0.022706230010953732,
+        0.02235314300924074,
+        0.022725034010363743
+      ],
+      "asv_reported_seconds": 0.022725034010363743
+    }
+  ]
+}

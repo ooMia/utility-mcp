@@ -30,3 +30,23 @@ Pilot fixture: reproduced empty CLI patch immediately after setup/reset. Changed
 fixture edits to length-changing `changed`; added reset/repeated-stage regression
 and post-reset oracle parity. Initial draft fixture results are invalid, not a
 performance comparison. Final rounds1/repeat5/number1/warmup0 records five samples.
+
+Completed: source5f526db43c7f6334ffe20176c0652bf879c4f2ec signed and verified.
+Final full suite322 passed,6 skipped; unit218/3,integration104/3. Project recipes
+lint/unit/integration passed with verified source/checkout identity.
+Final ASV check and all36 parameter cases passed,5 raw samples each,number1.
+Source/product/harness hashes unchanged across timing. Dedicated locked environment
+and explicit --set-commit-hash used. Curated raw JSON/log/sample report retained.
+Actual stdio workflows checked independently twice; every result<=32768 bytes.
+Measured64-file metadata503.426ms vsCLI8.789ms, E2E537.705ms vs22.725ms.
+No broad optimization: full-diff/page/ref cost is now a measurable follow-up target.
+No merge,push,original checkout mutation or worktree deletion performed.
+
+Final isolation correction: catalog unit test had invoked Measurement.from_environment
+and registered four Git tool names in /home/mia/.local/state/utility-mcp/measurement.sqlite3.
+No default-path Git fixture or benchmark data was used, but this catalog metadata
+write violated the intended test isolation. A factory-rejection guard reproduced
+the failure; explicit temporary Measurement with finally-close fixes the test.
+Existing DB metadata was inspected read-only and left untouched afterward; no
+unsolicited deletion/rollback of that store. ASV product/harness source remains5f526db;
+only this test isolation and evidence/helper/docs change after measurement.

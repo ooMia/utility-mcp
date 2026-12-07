@@ -1,0 +1,40 @@
+{
+  "asv_source_commit": "5f526db43c7f6334ffe20176c0652bf879c4f2ec",
+  "source_hashes_verified_unchanged": true,
+  "asv_check_exit": 0,
+  "asv_run_exit": 0,
+  "cases": 36,
+  "raw_samples": 180,
+  "unit": {
+    "passed": 218,
+    "skipped": 3
+  },
+  "integration": {
+    "passed": 104,
+    "skipped": 3
+  },
+  "recipe_jobs": {
+    "lint": "19Fn9MHI4ZXpAU5GtsXrr-rk0nb-JCdp",
+    "unit": "-qmMWKJLkxv9k0Er661USu0e5h3lls57",
+    "integration": "O_tJcUJ6oip_pqKOcPwvFA2uvHyTHhkA"
+  },
+  "artifacts": {
+    "lab/performance/git-operations-2026-12-07-final/asv.conf.json": "ce054062069ca7e75dc01dae56c2c423a01ad19a5a648daba73fd617ff679f86",
+    "lab/performance/git-operations-2026-12-07-final/summary.json": "92bb961801dcee1b376c391b8179a517af068e015d0a585e011631af18a20134",
+    "lab/performance/git-operations-2026-12-07-final/stdio-costs.json": "62d74eca8dc830bb6a604b5ecb370d8653aa08bb7f3ff75c56729ae5c2f2253d",
+    "lab/performance/git-operations-2026-12-07-final/environment.json": "c6540dce4e665a8a5805efa73c8e449dda991b0084513e66e6526938a3094e39",
+    "lab/performance/git-operations-2026-12-07-final/raw-results.tar.gz": "8ea4fdf163ab5749e754db7407740c0d94142f1579f734947528bd6c573cd033",
+    "lab/performance/git-operations-2026-12-07-final/run.log.gz": "88c07d002cf0238e8092ef23ba44d0a0d2a8a4d59204f1fd2001c5ff0cf5739d",
+    "lab/performance/measure_git_stdio.py": "9e5a1f710495c9cfe40d6dbe2a1ac793f90985550e5be2a8c70dd8e5cba287fd"
+  },
+  "git_cli_role": "fixtures, independent oracle, CLI reference and checkout/commit management only; no runtime subprocess",
+  "source_hashes_verification_scope": "verified at ASV completion before later test-only telemetry isolation correction",
+  "post_measurement_changes": {
+    "tests/test_git_operations.py": "explicit temporary Measurement + reject default factory; product/ASV harness unchanged"
+  },
+  "default_store_incident": {
+    "path": "/home/mia/.local/state/utility-mcp/measurement.sqlite3",
+    "effect": "registered four Git catalog tool-name metadata rows",
+    "correction": "test uses explicit temporary Measurement; existing store not deleted or rolled back"
+  }
+}

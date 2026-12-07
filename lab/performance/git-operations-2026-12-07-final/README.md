@@ -25,3 +25,19 @@ Do not label a changed dirty source with another commit SHA or compare the faile
 pilot as if it were an earlier implementation baseline. Product source and harness
 hashes in environment.json allow checking source drift. MCP stdio latency is not
 measured by these in-process API workloads.
+
+Actual stdio response cost (use a new output file; overwrite is refused):
+
+```sh
+$PY lab/performance/measure_git_stdio.py lab/performance/.asv/NEW-stdio-costs.json
+```
+
+The retained stdio-costs.json is one observed run. Opaque ref expiry strings can
+change serialized sizes by a few bytes; a second run retained under ignored
+`.asv/git-operations-2026-12-07-final/stdio-repeat.json` also passed all oracles.
+No tokenizer was used. `evidence.json` records curated artifact hashes.
+
+The captured config intentionally records the absolute interpreter used by this
+run. In another checkout, update `pythons` to that checkout's locked Python (or
+select `-E existing:/absolute/new/python`). Never label the old environment as a
+new revision. Update unique result/env/html paths before starting another run.
