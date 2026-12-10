@@ -6,6 +6,7 @@ Owns: persistent identity, alias/rename history, durability, drain and migration
 """
 
 import sqlite3
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
@@ -182,6 +183,36 @@ def test_v1_migration_rolls_back_failed_copy(v1_database: Path) -> None:
             ).fetchall()
             == []
         )
+
+
+def test_v1_migration_rolls_back_failed_registration(v1_database: Path) -> None:
+    """A failure after conversion leaves the v1 history intact and retryable."""
+    with closing(sqlite3.connect(v1_database)) as connection:
+        before = list(connection.iterdump())
+
+    failure = "name inventory interrupted"
+
+    def interrupted_names() -> Iterator[str]:
+        yield "fixture.new"
+        raise RuntimeError(failure)
+
+    with (
+        closing(Measurement(v1_database)) as store,
+        pytest.raises(RuntimeError, match=failure),
+    ):
+        store.register_names(interrupted_names())
+
+    with closing(sqlite3.connect(v1_database)) as connection:
+        assert connection.execute("PRAGMA user_version").fetchone() == (1,)
+        assert list(connection.iterdump()) == before
+
+    with closing(Measurement(v1_database)) as retry:
+        retry.register_names(("fixture.new",))
+        assert retry.query_calls("a.alias", "run-1")["calls"][0]["call_id"] == "call-1"
+
+    with closing(sqlite3.connect(v1_database)) as connection:
+        assert connection.execute("PRAGMA user_version").fetchone() == (2,)
+        assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
 
 
 def test_renamed_identity_preserves_persisted_history(tmp_path: Path) -> None:
