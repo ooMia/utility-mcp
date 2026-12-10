@@ -106,3 +106,19 @@ wire 전송과 SQLite commit은 포함하지 않는다. 과거 duration_ns와 �
 
 SQLite schema, writer, queue, sqlite_utils 및 config.toml은 이 전환에서 바꾸지 않았다.
 Proposed 완료 observation/새 endpoint ADR은 별도 작업이며 이번 변경으로 구현하지 않는다.
+
+## 계측 비교 가이드
+
+- **경계와 단위** — DB의 `duration_ns`는 요청별 나노초다. 과거 `observe_call`은 내부 실행과 오류 정규화를, 현재 middleware는 FastMCP 결과 변환까지 포함한다. 전환 전후에는 동일한 `server.call_tool` 경계에서 다시 측정한다. [Middleware benchmark](../../lab/performance/benchmarks/measurement_middleware.py)의 지연 시간은 32회 호출 한 묶음의 시간이다. 보고서의 묶음당 ms와 DB의 요청당 ns를 구분한다. 준비, priming, 종료 시 drain, wire 전송은 ASV 지연 시간 밖에 있다. 포화 workload의 누락 수는 지연 시간과 별도로 보고한다.
+- **실행 조건** — 기준과 후보의 전체 Git SHA, harness SHA 또는 해시, workload와 fixture(입력·endpoint, 순차/동시, 호출 수, 계측 활성 여부, DB 초기 상태), 반복·round·warmup·실행 순서를 남긴다. 양쪽의 Python 버전과 free-threaded 여부, lock 및 실제 설치 의존성, ASV·SQLite 버전, OS·CPU·임시 DB 파일시스템과 실행 조건을 맞추고 차이는 기록한다.
+- **실행 식별자** — `UTILITY_MCP_RUN_ID`가 없거나 빈 문자열이면 환경에서 시작한 서버의 `run_id`는 SQL `NULL`이다. 이는 실행 라벨이 없다는 뜻이며 같은 실행이나 특정 리비전을 가리키지 않는다. 조회에서 `run_id` 인자를 생략하면 전체 실행이 대상이고, 문자열을 지정하면 그 값과 일치하는 행으로 좁힌다. 실행별로 식별 가능한 라벨을 부여하고 기존 `NULL` 행은 별도로 취급한다.
+- **증거 보존** — 원본 ASV JSON과 samples, stdout/stderr, 사용한 설정과 benchmark, 환경 정보, 명령·종료 코드 및 파일 SHA-256을 같은 실행 ID의 manifest로 연결한다. 고유 경로에 보관하고 요약에서 상대 경로와 해시로 원본을 가리킨다. [기존 middleware 기록](../../lab/performance/measurement-middleware-2026-12-07/README.md)의 `raw/`, `metadata.json`, `summary.json`이 예다. [고정 profile runner](../../lab/performance/run_asv.py)는 `lab/performance/.asv/runs/<run_id>/manifest.json`을 쓰고 `lab/performance/archive/runs/<run_id>/`에 증거를 보존한다. 직접 ASV를 실행할 때는 manifest와 원본 보존을 별도로 준비한다.
+
+[활성 ASV 설정](../../lab/performance/asv.conf.jsonc)의 `benchmark_dir`에는
+`measurement_middleware`가 있다. 고정 runner의 `check`는 suite 전체의 발견·설정을
+검사한다. `baseline*`, `target*`, `sdk-*` 실행 profile의 선택식에는
+`measurement_middleware`가 없으므로 이 suite의 실행에는 ASV CLI의
+`--bench '^measurement_middleware[.]'`를 명시한다.
+
+- **Smoke** — 지원되는 `asv run` 옵션인 `--quick --dry-run --show-stderr`로 실행 가능 여부를 확인한다. 최소 실행은 `--bench '^measurement_middleware[.]MiddlewareCalls[.]time_sequential_calls'`로 한 benchmark method를 선택한다. 이미 대상 제품을 설치한 환경은 `-E existing:<python>`으로 지정할 수 있다. smoke 출력은 성능 비교 자료로 사용하지 않는다.
+- **정식 측정** — 양쪽 리비전에 동일한 harness와 조건을 적용하고 실제 import 대상을 확인한다. 고유 결과 경로에서 smoke 옵션을 빼고 `--record-samples`를 사용한다. 기존 환경을 사용한 [과거 recipe](../../lab/performance/measurement-middleware-2026-12-07/README.md#asv-method)는 검증한 전체 SHA를 `--set-commit-hash`로 연결하고 기준–후보–후보–기준 순서로 반복했다. 비교에는 같은 단위의 sample 수, 중앙값과 사분위수 및 기록 누락 여부를 함께 제시한다.
