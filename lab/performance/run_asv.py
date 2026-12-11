@@ -75,6 +75,7 @@ class Profile(NamedTuple):
 
 PROFILES = {
     "check": Profile("check"),
+    "measurement-smoke": Profile("smoke", r"^measurement_middleware\."),
     "baseline-smoke": Profile("smoke", BASELINE_SUITE, BASELINE_SHA),
     "baseline": Profile("formal", BASELINE_SUITE, BASELINE_SHA),
     "sdk-baseline-smoke": Profile("smoke", SDK_SUITE, BASELINE_SHA),
@@ -276,15 +277,36 @@ def _asv_commands(profile: Profile, config: Path, source_sha: str) -> list[list[
     ]
 
 
-def _execute_asv(argv: list[str], cwd: Path, stdout: BinaryIO, stderr: BinaryIO) -> int:
-    return subprocess.run(  # noqa: S603
-        argv,
-        cwd=cwd,
-        stdin=subprocess.DEVNULL,
-        stdout=stdout,
-        stderr=stderr,
-        check=False,
-    ).returncode
+def _isolated_asv_executor(run_dir: Path) -> ASVExecutor:
+    """Keep ASV machine state per run without relocating uv's Unix storage."""
+    original_home = Path.home()
+    env = os.environ.copy()
+    for key, suffix in (
+        ("XDG_CACHE_HOME", ".cache"),
+        ("XDG_DATA_HOME", ".local/share"),
+        ("XDG_CONFIG_HOME", ".config"),
+    ):
+        if not env.get(key):
+            env[key] = str(original_home / suffix)
+
+    home = run_dir / "home"
+    home.mkdir(mode=0o700)
+    env["HOME"] = str(home.resolve())
+
+    def execute(
+        argv: list[str], cwd: Path, stdout: BinaryIO, stderr: BinaryIO
+    ) -> int:
+        return subprocess.run(  # noqa: S603
+            argv,
+            cwd=cwd,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=stdout,
+            stderr=stderr,
+            check=False,
+        ).returncode
+
+    return execute
 
 
 def _inventory_environments(run_dir: Path) -> str:
@@ -430,7 +452,7 @@ def _capture_harness(
 
 
 def run_profile(
-    name: str, root: Path, *, execute_asv: ASVExecutor = _execute_asv
+    name: str, root: Path, *, execute_asv: ASVExecutor | None = None
 ) -> int:
     """Run a profile, returning an ASV failure or a setup/archive failure code."""
     profile = PROFILES[name]
@@ -481,6 +503,8 @@ def run_profile(
         shutil.copyfile(trial, trial_snapshot)
         hashes["results/trial-config.json"] = _sha256(trial_snapshot)
 
+        if execute_asv is None:
+            execute_asv = _isolated_asv_executor(run_dir)
         exit_status = _run_commands(
             _asv_commands(profile, trial, source_sha),
             root,

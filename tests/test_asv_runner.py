@@ -4,6 +4,7 @@ import runpy
 import shutil
 import subprocess
 import sys
+import tomllib
 import venv
 from collections.abc import Callable
 from pathlib import Path
@@ -103,6 +104,7 @@ def local_runs(root: Path) -> list[Path]:
     ("profile", "selector", "baseline", "mode"),
     [
         ("check", None, False, "check"),
+        ("measurement-smoke", r"^measurement_middleware\.", False, "smoke"),
         (
             "baseline-smoke",
             "sqlite_writer|catalog_reads|integration_tests",
@@ -143,6 +145,7 @@ def test_runs_only_fixed_profile_at_selected_commit(
     source = BASELINE if baseline else harness_head
     assert manifest["profile"] == profile
     assert manifest["mode"] == mode
+    assert manifest["selector"] == selector
     assert manifest["source_sha"] == source
     assert manifest["harness_head"] == harness_head
     assert config["branches"] == [source]
@@ -208,7 +211,30 @@ def test_separate_runs_preserve_existing_results_and_verify_archive(
     assert all(a != b for a, b in zip(*outputs, strict=True))
 
 
-def test_asv_failure_is_archived_and_propagated(checkout: tuple[Path, str]) -> None:
+def test_measurement_smoke_job_uses_fixed_argv() -> None:
+    with (RUNNER.parents[2] / "config.toml").open("rb") as config_file:
+        job = tomllib.load(config_file)["jobs"]["asv_measurement_smoke"]
+    assert job == {
+        "kind": "lint",
+        "permission": "uv.run.asv",
+        "argv": [
+            "uv",
+            "run",
+            "--locked",
+            "--group",
+            "benchmark",
+            "python",
+            "lab/performance/run_asv.py",
+            "measurement-smoke",
+        ],
+        "timeout_seconds": 900,
+    }
+
+
+@pytest.mark.parametrize("profile", ["sdk-baseline-smoke", "measurement-smoke"])
+def test_asv_failure_is_archived_and_propagated(
+    checkout: tuple[Path, str], profile: str
+) -> None:
     root, _ = checkout
 
     def fail_run(argv: list[str], cwd: Path, stdout: BinaryIO, stderr: BinaryIO) -> int:
@@ -216,10 +242,7 @@ def test_asv_failure_is_archived_and_propagated(checkout: tuple[Path, str]) -> N
         return 2 if argv[3] == "run" else 0
 
     expected_exit_status = 2
-    assert (
-        run_profile("sdk-baseline-smoke", root, execute_asv=fail_run)
-        == expected_exit_status
-    )
+    assert run_profile(profile, root, execute_asv=fail_run) == expected_exit_status
     (run_dir,) = local_runs(root)
     archive = root / PERFORMANCE / "archive/runs" / run_dir.name
     manifest = read_json(archive / "manifest.json")
