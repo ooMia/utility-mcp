@@ -7,6 +7,7 @@
 | 문서 | 내용 |
 | --- | --- |
 | [프로젝트 실행 안내](../README.md) | 설치, stdio 실행, 현재 네 MCP endpoint, 관리 CLI |
+| [운영 참조](reference/operations.md) | 도구 계약, 관리 명령어, 테스트·성능·계측·Git operations |
 | [파일 읽기·쓰기 provider 계약](reference/independent-read-write.md) | 활성화, 현재 alias와 API, 관찰 참조·편집의 보장과 한계 |
 | [호출 계측 v2](reference/measurement.md) | 현재 요청/응답 이벤트, SQLite writer, 누락·종료·v1 업그레이드 |
 | [통합 테스트 요구사항](reference/integration-tests.md) | 현재 7개 경계 파일·51개 함수, unit 소유권, fixture와 실행 CLI |
