@@ -189,6 +189,99 @@ def test_trail_graph_and_adapter(tmp_path: Path, graph_response: GraphResponse) 
         graph.related(nodes[0]["id"])
 
 
+TRAIL_SOURCE = "# 한글😀\r\ndef caller(): return target(2)\r\n\r\ndef target(x):\r\n    return x + 1"
+
+
+def _graph_for_path(path: str) -> dict:
+    return json.loads(json.dumps(TRAIL_FINAL_SPAN).replace("sample.py", path))
+
+
+def test_trail_inspect_uses_one_generation_across_rebuild(
+    tmp_path: Path, graph_response: GraphResponse, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "sample.py").write_text(TRAIL_SOURCE)
+    (tmp_path / "other.py").write_text(TRAIL_SOURCE.replace("x + 1", "x + 2"))
+    graph_response.graph = _graph_for_path("sample.py")
+    workspace = Workspace(tmp_path)
+    adapter = TrailGraph(workspace, graph_response.executable)
+    first = adapter.build(["sample.py"])
+    previous = next(node["id"] for node in first["nodes"] if node["name"] == "target")
+    read = workspace.read
+    reads = 0
+    check_read = 2
+
+    def rebuild_before_returning_source(path: str) -> tuple[bytes, str]:
+        nonlocal reads
+        observed = read(path)
+        if path == "sample.py":
+            reads += 1
+            if reads == check_read:  # freshness observation, then source read
+                graph_response.graph = _graph_for_path("other.py")
+                adapter.build(["other.py"])
+        return observed
+
+    monkeypatch.setattr(workspace, "read", rebuild_before_returning_source)
+    observed = adapter.inspect(previous)
+    assert observed["path"] == "sample.py"
+    assert "x + 1" in observed["source"]
+    assert reads == check_read
+    with pytest.raises(RWError, match="unknown"):
+        adapter.related(previous)
+    with pytest.raises(RWError, match="unknown"):
+        adapter.replace_span(observed["span_ref"], "pass")
+    assert (tmp_path / "sample.py").read_text() == TRAIL_SOURCE.replace("\r\n", "\n")
+
+
+def test_trail_build_that_fails_freshness_keeps_old_generation(
+    tmp_path: Path, graph_response: GraphResponse, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "sample.py").write_text(TRAIL_SOURCE)
+    target = tmp_path / "other.py"
+    target.write_text(TRAIL_SOURCE)
+    graph_response.graph = _graph_for_path("sample.py")
+    workspace = Workspace(tmp_path)
+    adapter = TrailGraph(workspace, graph_response.executable)
+    first = adapter.build(["sample.py"])
+    previous = next(node["id"] for node in first["nodes"] if node["name"] == "target")
+    before = adapter.inspect(previous)
+    read = workspace.read
+    reads = 0
+    check_read = 2
+
+    def change_during_final_source_check(path: str) -> tuple[bytes, str]:
+        nonlocal reads
+        if path == "other.py":
+            reads += 1
+            if reads == check_read:
+                target.write_text(TRAIL_SOURCE.replace("x + 1", "x + 2"))
+        return read(path)
+
+    graph_response.graph = _graph_for_path("other.py")
+    monkeypatch.setattr(workspace, "read", change_during_final_source_check)
+    with pytest.raises(RWError, match="stale_index"):
+        adapter.build(["other.py"])
+    assert reads == check_read
+    assert adapter.inspect(previous)["source"] == before["source"]
+    receipt = adapter.replace_span(before["span_ref"], "def target(x): return x")
+    assert receipt["verified"]
+
+
+@pytest.mark.parametrize("malformed", [{}, {"nodes": [], "edges": [{}]}])
+def test_trail_malformed_candidate_preserves_previous_publication(
+    tmp_path: Path, graph_response: GraphResponse, malformed: dict
+) -> None:
+    (tmp_path / "sample.py").write_text(TRAIL_SOURCE)
+    graph_response.graph = _graph_for_path("sample.py")
+    adapter = TrailGraph(Workspace(tmp_path), graph_response.executable)
+    initial = adapter.build(["sample.py"])
+    previous = next(node["id"] for node in initial["nodes"] if node["name"] == "target")
+    existing = adapter.inspect(previous)["source"]
+    graph_response.graph = malformed
+    with pytest.raises(RWError, match="invalid_trail_graph"):
+        adapter.build(["sample.py"])
+    assert adapter.inspect(previous)["source"] == existing
+
+
 def test_cli_nodes_scan_markdown_and_overlap(
     tmp_path: Path, cli_responses: CLIResponses
 ) -> None:

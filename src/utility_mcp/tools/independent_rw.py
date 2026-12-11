@@ -10,8 +10,10 @@ import json
 import os
 import re
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Lock
 from time import perf_counter_ns
 from uuid import uuid4
 
@@ -297,15 +299,42 @@ class AstGrepCLI:
         return self.workspace.apply(path, version, edits)
 
 
+def _checked_trail_graph(graph: object) -> Object:
+    if not isinstance(graph, dict):
+        raise RWError("invalid_trail_graph")
+    nodes, edges = graph.get("nodes"), graph.get("edges")
+    if not isinstance(nodes, list) or not isinstance(edges, list):
+        raise RWError("invalid_trail_graph")
+    if any(
+        not isinstance(node, dict) or not isinstance(node.get("id"), str)
+        for node in nodes
+    ):
+        raise RWError("invalid_trail_graph")
+    if any(
+        not isinstance(edge, dict)
+        or not isinstance(edge.get("source"), str)
+        or not isinstance(edge.get("target"), str)
+        for edge in edges
+    ):
+        raise RWError("invalid_trail_graph")
+    return graph
+
+
+@dataclass(frozen=True, slots=True)
+class _TrailSnapshot:
+    graph: Object
+    versions: dict[str, str]
+    lines: NativeFiles
+
+
 class TrailGraph:
     """Upstream graph over an explicit isolated Python scope with adapter writes."""
 
     def __init__(self, workspace: Workspace, executable: str) -> None:
         self.workspace = workspace
         self.executable = str(Path(executable).absolute())
-        self.graph: Object = {"nodes": [], "edges": []}
-        self.versions: dict[str, str] = {}
-        self.lines = NativeFiles(workspace)
+        self._snapshot: _TrailSnapshot | None = None
+        self._publication_lock = Lock()
 
     def build(self, paths: list[str]) -> Object:
         """Build only the explicit Python scope in a temporary copy; no deep/LLM pass."""
@@ -342,18 +371,21 @@ class TrailGraph:
                 raise RWError(
                     "trail_build_failed:" + result.stderr.decode(errors="replace")[:500]
                 )
-            graph = json.loads(
-                (Path(isolated) / "graft/.graph/wiring.json").read_bytes()
+            graph = _checked_trail_graph(
+                json.loads((Path(isolated) / "graft/.graph/wiring.json").read_bytes())
             )
             generated = [
                 {"path": p.relative_to(isolated).as_posix(), "bytes": p.stat().st_size}
                 for p in Path(isolated).rglob("*")
                 if p.is_file() and p.relative_to(isolated).as_posix() not in snapshots
             ]
-        self.lines = NativeFiles(self.workspace)
-        self.graph = graph
-        self.versions = {path: version for path, (_, version) in snapshots.items()}
-        self._fresh()
+        candidate = _TrailSnapshot(
+            graph=graph,
+            versions={path: version for path, (_, version) in snapshots.items()},
+            lines=NativeFiles(self.workspace),
+        )
+        with self._publication_lock:
+            self._snapshot = self._fresh(candidate)
         return {
             **graph,
             "scope": paths,
@@ -363,50 +395,57 @@ class TrailGraph:
             "write_api": "adapter line replacement",
         }
 
-    def _fresh(self) -> None:
-        if not self.versions:
+    def _fresh(self, snapshot: _TrailSnapshot | None) -> _TrailSnapshot:
+        if snapshot is None:
             raise RWError("missing_index")
         if any(
             self.workspace.read(path)[1] != version
-            for path, version in self.versions.items()
+            for path, version in snapshot.versions.items()
         ):
             raise RWError("stale_index")
+        return snapshot
 
     def related(self, symbol_id: str, direction: str = "in") -> Object:
         """Return typed raw edges with confidence; no individual call-site offsets."""
-        self._fresh()
+        snapshot = self._fresh(self._snapshot)
         if direction not in ("in", "out"):
             raise RWError("invalid_direction")
-        if sum(node["id"] == symbol_id for node in self.graph["nodes"]) != 1:
+        if sum(node["id"] == symbol_id for node in snapshot.graph["nodes"]) != 1:
             raise RWError("ambiguous_or_unknown_symbol")
         key = "target" if direction == "in" else "source"
-        edges = [edge for edge in self.graph["edges"] if edge[key] == symbol_id]
+        edges = [edge for edge in snapshot.graph["edges"] if edge[key] == symbol_id]
         return {"symbol_id": symbol_id, "edges": edges}
 
     def inspect(self, symbol_id: str, start: int = 0, end: int = 0) -> Object:
         """Observe original inclusive source lines, never graph body_text."""
-        self._fresh()
-        nodes = [node for node in self.graph["nodes"] if node["id"] == symbol_id]
+        snapshot = self._fresh(self._snapshot)
+        nodes = [node for node in snapshot.graph["nodes"] if node["id"] == symbol_id]
         if len(nodes) != 1:
             raise RWError("ambiguous_or_unknown_symbol")
         node = nodes[0]
-        span = re.fullmatch(r"L(\d+)-L(\d+)", node["span"])
-        if span is None or node["path"] not in self.versions:
+        span_text, path = node.get("span"), node.get("path")
+        span = (
+            re.fullmatch(r"L(\d+)-L(\d+)", span_text)
+            if isinstance(span_text, str)
+            else None
+        )
+        if span is None or not isinstance(path, str) or path not in snapshot.versions:
             raise RWError("invalid_graph_span")
         first, last = map(int, span.groups())
         start, end = start or first, end or last
         if not first <= start <= end <= last:
             raise RWError("outside_symbol_span")
-        observed = self.lines.read_lines(node["path"], start, end)
-        if observed["version"] != self.versions[node["path"]]:
+        observed = snapshot.lines.read_lines(path, start, end)
+        if observed["version"] != snapshot.versions[path]:
             raise RWError("stale_index")
         reference = observed.pop("read_ref")
         return {**observed, "span_ref": reference, "node": node}
 
     def replace_span(self, span_ref: str, replacement: str) -> Object:
         """Adapter-owned replacement of inspected source lines; invalidates graph."""
-        self._fresh()
-        return self.lines.replace_lines(span_ref, replacement)
+        with self._publication_lock:
+            snapshot = self._fresh(self._snapshot)
+            return snapshot.lines.replace_lines(span_ref, replacement)
 
 
 def independent_tools(
