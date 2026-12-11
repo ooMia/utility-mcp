@@ -20,12 +20,15 @@ from provider_test_assets import (
     GraphResponse,
 )
 
+from utility_mcp.execution import dispatch
+from utility_mcp.registry import AccessMode, Catalog
 from utility_mcp.tools.independent_rw import (
     AstGrepCLI,
     NativeFiles,
     RWError,
     TrailGraph,
     Workspace,
+    independent_tools,
 )
 
 pytestmark = pytest.mark.unit
@@ -256,6 +259,120 @@ def test_cli_multiple_pattern_rewrite(
     receipt = cli.apply_candidate(candidate["candidate_ref"])
     assert receipt["edit_count"] == 2  # noqa: PLR2004 - two matches
     assert target.read_bytes() == original.replace("f(", "g(").encode()
+
+
+@pytest.mark.parametrize("payload", [{}, (), None], ids=["object", "tuple", "null"])
+def test_cli_rejects_non_array_response(
+    tmp_path: Path, cli_responses: CLIResponses, payload: object
+) -> None:
+    (tmp_path / "sample.py").write_text("f(1)", encoding="utf-8")
+    cli_responses.replies.append(payload)
+    cli = AstGrepCLI(Workspace(tmp_path), cli_responses.executable)
+
+    with pytest.raises(RWError, match=r"^invalid_cli_json:expected_match_array$"):
+        cli.query("sample.py", "f($A)")
+    assert not cli.nodes
+    assert not cli.candidates
+
+
+@pytest.mark.parametrize(
+    ("fields", "error"),
+    [
+        pytest.param(None, "invalid_cli_json", id="null-row"),
+        pytest.param({"text": None}, "invalid_cli_json", id="non-string-text"),
+        pytest.param({"range": []}, "invalid_cli_json", id="non-object-range"),
+        pytest.param({"range": {}}, "invalid_cli_json", id="missing-byte-offset"),
+        pytest.param(
+            {"range": {"byteOffset": {"start": 28.0, "end": 32}}},
+            "invalid_cli_json",
+            id="float-offset",
+        ),
+        pytest.param(
+            {"text": "", "range": {"byteOffset": {"start": 32, "end": 100}}},
+            "offset_contract_mismatch",
+            id="slice-would-clamp",
+        ),
+        pytest.param(
+            {"text": "", "range": {"byteOffset": {"start": 3, "end": 3}}},
+            "offset_contract_mismatch",
+            id="empty-span-inside-utf8",
+        ),
+        pytest.param({"text": "wrong"}, "offset_contract_mismatch", id="text-mismatch"),
+        pytest.param({"replacement": 42}, "invalid_cli_json", id="non-string-fix"),
+        pytest.param({"replacement": "\ud800"}, "invalid_cli_json", id="surrogate-fix"),
+        pytest.param(
+            {"replacementOffsets": []}, "invalid_cli_json", id="non-object-fix-range"
+        ),
+        pytest.param(
+            {"replacementOffsets": {"start": False, "end": 32}},
+            "invalid_cli_json",
+            id="boolean-fix-offset",
+        ),
+        pytest.param(
+            {"replacementOffsets": {"start": 28}},
+            "invalid_cli_json",
+            id="missing-fix-end",
+        ),
+        pytest.param(
+            {"replacementOffsets": {"start": -1, "end": 32}},
+            "offset_contract_mismatch",
+            id="negative-fix-offset",
+        ),
+        pytest.param(
+            {"replacementOffsets": {"start": 32, "end": 28}},
+            "offset_contract_mismatch",
+            id="reversed-fix-offsets",
+        ),
+        pytest.param(
+            {"replacementOffsets": {"start": 2, "end": 3}},
+            "offset_contract_mismatch",
+            id="fix-ends-inside-utf8",
+        ),
+    ],
+)
+def test_cli_invalid_later_row_preserves_reference_tables(
+    tmp_path: Path,
+    cli_responses: CLIResponses,
+    fields: dict[str, object] | None,
+    error: str,
+) -> None:
+    target = tmp_path / "sample.py"
+    original = "# 한글😀\r\na = f(1); b = f(2)".encode()
+    target.write_bytes(original)
+    first, second = CLI_MULTIPLE
+    invalid = None if fields is None else second | fields
+    cli_responses.replies.extend(([first], [first, invalid]))
+    cli = AstGrepCLI(Workspace(tmp_path), cli_responses.executable)
+    cli.query("sample.py", "f($A)", "g($A)")
+    nodes, candidates = cli.nodes.copy(), cli.candidates.copy()
+
+    with pytest.raises(RWError, match=error):
+        cli.query("sample.py", "f($A)", "g($A)")
+
+    assert cli.nodes == nodes
+    assert cli.candidates == candidates
+    assert target.read_bytes() == original
+
+
+def test_cli_scan_with_missing_fix_uses_provider_error(
+    tmp_path: Path, cli_responses: CLIResponses
+) -> None:
+    (tmp_path / "sample.py").write_bytes(SOURCE.encode())
+    [valid] = CLI_REWRITE
+    cli_responses.replies.append(
+        [valid, {"text": valid["text"], "range": valid["range"]}]
+    )
+    catalog = Catalog(None, independent_tools(tmp_path, cli_responses.executable))
+
+    response = dispatch(
+        catalog,
+        "sg_scan",
+        {"path": "sample.py", "rule": {"pattern": "x + 1"}, "fix": "x + 2"},
+        AccessMode.READ,
+    )
+
+    assert response.is_error
+    assert response.structured_content == {"error": "invalid_cli_json:expected_rewrite"}
 
 
 def test_cross_file_calls_and_scope_freshness(

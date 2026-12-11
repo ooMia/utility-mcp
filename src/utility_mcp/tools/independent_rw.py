@@ -23,6 +23,7 @@ from utility_mcp.tools.workspace import RWError, Workspace, line_offsets
 
 MAX_DISCOVERY = 1000
 MAX_TRAIL_SCOPE = 100
+UTF8_CONTINUATION_BYTES = range(0x80, 0xC0)
 
 
 class NativeFiles:
@@ -136,6 +137,35 @@ def run_json(
     return value, perf_counter_ns() - start
 
 
+def _cli_byte_range(value: object, data: bytes) -> tuple[int, int]:
+    if not isinstance(value, dict):
+        raise RWError("invalid_cli_json:expected_byte_range")
+    start, end = value.get("start"), value.get("end")
+    if type(start) is not int or type(end) is not int:
+        raise RWError("invalid_cli_json:expected_byte_range")
+    if not 0 <= start <= end <= len(data):
+        raise RWError("offset_contract_mismatch")
+    # Workspace.read validated UTF-8, so continuation bytes cannot start a span
+    # or immediately follow its last byte.
+    if any(
+        offset < len(data) and data[offset] in UTF8_CONTINUATION_BYTES
+        for offset in (start, end)
+    ):
+        raise RWError("offset_contract_mismatch")
+    return start, end
+
+
+def _cli_rewrite(match: Object, data: bytes) -> tuple[int, int, bytes]:
+    replacement = match.get("replacement")
+    if not isinstance(replacement, str):
+        raise RWError("invalid_cli_json:expected_rewrite")
+    start, end = _cli_byte_range(match.get("replacementOffsets"), data)
+    try:
+        return start, end, replacement.encode()
+    except UnicodeEncodeError:
+        raise RWError("invalid_cli_json:expected_rewrite") from None
+
+
 class AstGrepCLI:
     """Upstream stdin JSON node ranges and rewrite candidates, not Symbol API."""
 
@@ -213,37 +243,42 @@ class AstGrepCLI:
         path: str,
         version: str,
         data: bytes,
-        matches: list[Object],
+        matches: object,
         duration: int,
         *,
         rewrite: bool,
     ) -> Object:
-        edits = []
+        if not isinstance(matches, list):
+            raise RWError("invalid_cli_json:expected_match_array")
+        validated: list[tuple[Object, int, int]] = []
+        edits: list[tuple[int, int, bytes]] = []
         for match in matches:
-            offsets = match["range"]["byteOffset"]
-            start, end = offsets["start"], offsets["end"]
-            if data[start:end].decode() != match["text"]:
+            if not isinstance(match, dict):
+                raise RWError("invalid_cli_json:expected_match")
+            text, location = match.get("text"), match.get("range")
+            if not isinstance(text, str) or not isinstance(location, dict):
+                raise RWError("invalid_cli_json:expected_match")
+            start, end = _cli_byte_range(location.get("byteOffset"), data)
+            if data[start:end].decode() != text:
                 raise RWError("offset_contract_mismatch")
+            validated.append((match, start, end))
+            if rewrite:
+                edits.append(_cli_rewrite(match, data))
+
+        captured = []
+        for match, start, end in validated:
             reference = uuid4().hex
             self.nodes[reference] = (path, version, start, end)
-            match["node_ref"] = reference
-            if rewrite:
-                replacement = match["replacementOffsets"]
-                edits.append(
-                    (
-                        replacement["start"],
-                        replacement["end"],
-                        match["replacement"].encode(),
-                    )
-                )
-        candidate = uuid4().hex
+            captured.append({**match, "node_ref": reference})
+        candidate = None
         if rewrite:
+            candidate = uuid4().hex
             self.candidates[candidate] = (path, version, edits)
         return {
             "path": path,
             "version": version,
-            "matches": matches,
-            "candidate_ref": candidate if rewrite else None,
+            "matches": captured,
+            "candidate_ref": candidate,
             "cli_ns": duration,
         }
 
