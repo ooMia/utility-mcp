@@ -14,9 +14,11 @@
 | [0004](0004-bounded-observation-writer.md) | 실패를 격리하는 배치 writer와 제한된 수명주기 | W03 |
 | [0005](0005-opt-in-request-cas.md) | 허용한 요청의 JCS·Zstandard·CAS 저장 | W04 |
 | [0006](0006-observation-query-and-bounded-expansion.md) | 관측 중심 조회와 선택적·제한된 관련 데이터 확장 | W05 |
+| [0007](0007-lab-structured-results.md) | Lab 구조화 결과의 JSONL 보존 | Lab |
+| [0008](0008-git-native-preservation-and-scoped-verification.md) | Git 기반 소스 보존과 변경 단위 검증·통합 | 개발·통합 |
 | [테스트 정책 이관표](test-policy-transition.md) | 기존 테스트의 삭제·이관·유지 이유와 빠졌을 때의 실패 상황 | 각 단계 |
 
-각 ADR의 상태는 **Proposed: 기존 합의를 구체화한 명세 검토본**이다. 본문의 표기는 다음과 같다.
+ADR 0001–0006의 상태는 **Proposed: 기존 합의를 구체화한 명세 검토본**이다. 본문의 표기는 다음과 같다.
 
 - **합의:** 대화에서 선택한 제품 계약. 이후 근거가 바뀌면 후속 ADR로 개정한다.
 - **설계 기본값:** 이 명세에서 구체화한 표현·초기 설정. 작성자의 선택이며, 사용자가 개별 값까지 확정했다고 해석하지 않는다.
