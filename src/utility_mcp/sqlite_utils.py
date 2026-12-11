@@ -15,6 +15,7 @@ JOURNAL_MODE_SQL = "PRAGMA journal_mode"
 WAL_MODE = "wal"
 WAL_REQUIRED_MESSAGE = "WAL journal mode is required"
 FULL_SYNC_SQL = "PRAGMA synchronous=FULL"
+NORMAL_SYNC_SQL = "PRAGMA synchronous=NORMAL"
 ENABLE_FOREIGN_KEYS_SQL = "PRAGMA foreign_keys=ON"
 DISABLE_FOREIGN_KEYS_SQL = "PRAGMA foreign_keys=OFF"
 BEGIN_SQL = "BEGIN"
@@ -35,18 +36,29 @@ class WalMode(Enum):
     REQUIRE = auto()
 
 
+class SyncMode(Enum):
+    """Select the SQLite synchronous mode explicitly when needed."""
+
+    PRESERVE = auto()
+    NORMAL = auto()
+    FULL = auto()
+
+
 class SQLiteConfigurationError(sqlite3.OperationalError):
     """The connection cannot satisfy the requested SQLite configuration."""
 
 
 @contextmanager
-def transaction(
+def transaction(  # noqa: PLR0913 - explicit backwards-compatible SQLite options
     database: str | Path,
     *,
     wal: WalMode = WalMode.PRESERVE,
     full_sync: bool = False,
     foreign_keys: bool = True,
     immediate: bool = False,
+    sync: SyncMode | None = None,
+    timeout: float = 5.0,
+    uri: bool = False,
 ) -> Generator[sqlite3.Connection]:
     """Open a connection and manage one explicit transaction.
 
@@ -61,6 +73,9 @@ def transaction(
         full_sync: Explicitly request FULL synchronous mode when true.
         foreign_keys: Whether to enforce foreign key constraints.
         immediate: Acquire the write reservation with BEGIN IMMEDIATE.
+        sync: Explicit synchronous mode. Mutually exclusive with full_sync=True.
+        timeout: SQLite lock timeout in seconds.
+        uri: Interpret the database parameter as a SQLite URI.
 
     Yields:
         The configured connection with an active transaction.
@@ -72,7 +87,13 @@ def transaction(
     """
     with (
         configured_connection(
-            database, wal=wal, full_sync=full_sync, foreign_keys=foreign_keys
+            database,
+            wal=wal,
+            full_sync=full_sync,
+            foreign_keys=foreign_keys,
+            sync=sync,
+            timeout=timeout,
+            uri=uri,
         ) as connection,
         connection,
     ):
@@ -81,27 +102,36 @@ def transaction(
 
 
 @contextmanager
-def configured_connection(
+def configured_connection(  # noqa: PLR0913 - explicit SQLite connection options
     database: str | Path,
     *,
     wal: WalMode,
-    full_sync: bool,
+    full_sync: bool = False,
     foreign_keys: bool,
+    sync: SyncMode | None = None,
+    timeout: float = 5.0,
+    uri: bool = False,
 ) -> Generator[sqlite3.Connection]:
     """Open a configured connection with no transaction in progress."""
+    if full_sync and sync is not None:
+        raise ValueError("full_sync and sync cannot both be set")
     with closing(
         sqlite3.connect(
             database,
             autocommit=sqlite3.LEGACY_TRANSACTION_CONTROL,
             isolation_level=None,
+            timeout=timeout,
+            uri=uri,
         )
     ) as connection:
         if wal is not WalMode.PRESERVE:
             pragma = ENABLE_WAL_SQL if wal is WalMode.ENABLE else JOURNAL_MODE_SQL
             if connection.execute(pragma).fetchone() != (WAL_MODE,):
                 raise SQLiteConfigurationError(WAL_REQUIRED_MESSAGE)
-        if full_sync:
+        if full_sync or sync is SyncMode.FULL:
             connection.execute(FULL_SYNC_SQL)
+        elif sync is SyncMode.NORMAL:
+            connection.execute(NORMAL_SYNC_SQL)
         connection.execute(
             ENABLE_FOREIGN_KEYS_SQL if foreign_keys else DISABLE_FOREIGN_KEYS_SQL,
         )
