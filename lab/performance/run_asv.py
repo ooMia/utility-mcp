@@ -14,6 +14,7 @@ import subprocess
 import sys
 import sysconfig
 import tempfile
+import tomllib
 from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -247,7 +248,12 @@ def _snapshot_inputs(
 
 
 def _trial_config(
-    original: Path, performance: Path, run_dir: Path, source_sha: str
+    original: Path,
+    performance: Path,
+    run_dir: Path,
+    source_sha: str,
+    *,
+    profile: Profile,
 ) -> bytes:
     # The repository's original config uses JSON syntax with the .jsonc extension.
     config = json.loads(original.read_bytes())
@@ -261,6 +267,14 @@ def _trial_config(
     )
     for kind in ("env", "results", "html"):
         config[f"{kind}_dir"] = (run_dir.relative_to(performance) / kind).as_posix()
+    if profile.source_sha is None:
+        with (run_dir / "snapshot" / "uv.lock").open("rb") as lockfile:
+            packages = tomllib.load(lockfile).get("package", [])
+        for package in packages:
+            if package["name"] == "ast-grep-py":
+                requirements = config.setdefault("matrix", {}).setdefault("req", {})
+                requirements["ast-grep-py"] = [package["version"]]
+                break
     return (json.dumps(config, indent=2, sort_keys=True) + "\n").encode()
 
 
@@ -290,13 +304,15 @@ def _asv_commands(profile: Profile, config: Path, source_sha: str) -> list[list[
 
 
 def _isolated_asv_executor(run_dir: Path) -> ASVExecutor:
-    """Keep ASV machine state per run without relocating uv's Unix storage."""
+    """Keep per-run ASV machine state isolated from shared toolchain storage."""
     original_home = Path.home()
     env = os.environ.copy()
     for key, suffix in (
         ("XDG_CACHE_HOME", ".cache"),
         ("XDG_DATA_HOME", ".local/share"),
         ("XDG_CONFIG_HOME", ".config"),
+        ("CARGO_HOME", ".cargo"),
+        ("RUSTUP_HOME", ".rustup"),
     ):
         if not env.get(key):
             env[key] = str(original_home / suffix)
@@ -672,7 +688,11 @@ def run_profile(  # noqa: PLR0915
         results = run_dir / "results"
         results.mkdir()
         config = _trial_config(
-            run_dir / "snapshot" / ORIGINAL_CONFIG, performance, run_dir, source_sha
+            run_dir / "snapshot" / ORIGINAL_CONFIG,
+            performance,
+            run_dir,
+            source_sha,
+            profile=profile,
         )
         with tempfile.NamedTemporaryFile(
             dir=performance, prefix=".asv-trial-", suffix=".json", delete=False

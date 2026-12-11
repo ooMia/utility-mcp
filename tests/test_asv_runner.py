@@ -17,6 +17,7 @@ pytestmark = pytest.mark.unit
 RUNNER = Path(__file__).resolve().parents[1] / "lab/performance/run_asv.py"
 PERFORMANCE = Path("lab/performance")
 BASELINE = "71c835aa0414efe40afdcf46525e9a1cd17a72ee"
+FIXTURE_BINDING_VERSION = "0.51.4"
 
 
 def git(root: Path, *args: str) -> str:
@@ -37,7 +38,11 @@ def checkout(tmp_path: Path) -> tuple[Path, str]:
     (harness / "benchmarks").mkdir(parents=True)
     (tmp_path / "src").mkdir()
     (tmp_path / "src/product.py").write_text("VALUE = 1\n", encoding="utf-8")
-    (tmp_path / "uv.lock").write_text("version = 1\n", encoding="utf-8")
+    (tmp_path / "uv.lock").write_text(
+        'version = 1\n[[package]]\nname = "ast-grep-py"\n'
+        f'version = "{FIXTURE_BINDING_VERSION}"\n',
+        encoding="utf-8",
+    )
     (harness / "benchmarks/sample.py").write_text("VALUE = 1\n", encoding="utf-8")
     (harness / "run_asv.py").write_text("# fixture harness\n", encoding="utf-8")
     write_json(
@@ -150,6 +155,11 @@ def test_runs_only_fixed_profile_at_selected_commit(
     assert manifest["harness_head"] == harness_head
     assert config["branches"] == [source]
     assert config["repo"] == "../.."
+    requirements = config.get("matrix", {}).get("req", {})
+    if baseline:
+        assert "ast-grep-py" not in requirements
+    else:
+        assert requirements["ast-grep-py"] == [FIXTURE_BINDING_VERSION]
     machine, measure = [command["argv"] for command in manifest["commands"]]
     assert machine[3] == "machine"
     assert "--yes" in machine
