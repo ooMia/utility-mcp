@@ -1,5 +1,9 @@
 # Git backend selection and implementation — 2026-12-07
 
+## Evidence retention note
+
+Under [ADR 0007](../../../docs/adr/0007-lab-structured-results.md), the 15 standalone console logs in the selection evidence directory are retired from the current tree. Their original bytes and the matching historical checksum inventory are recoverable from local commit `00a2b182ca6dab4e3af561fbc4d87656a2e46c36` at the original paths. Receipt `log` fields refer to that historical snapshot. Structured measurement data and the raw ASV archive remain in place; do not interpret the original checksum inventory as a list of current files.
+
 ## Decision
 
 Select **pygit2 1.21.0** for the product. Retain Dulwich1.2.22 in the optional
