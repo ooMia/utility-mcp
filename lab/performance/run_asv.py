@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -22,6 +23,14 @@ PERFORMANCE = Path("lab/performance")
 ORIGINAL_CONFIG = PERFORMANCE / "asv.conf.jsonc"
 BENCHMARKS = PERFORMANCE / "benchmarks"
 RUNNER = PERFORMANCE / "run_asv.py"
+PUBLICATION_INPUTS = tuple(
+    PERFORMANCE / name
+    for name in (
+        "publish_asv_record.py",
+        "collect_asv_results.py",
+        "append_run_record.py",
+    )
+)
 BASELINE_SHA = "71c835aa0414efe40afdcf46525e9a1cd17a72ee"
 BASELINE_SUITE = "sqlite_writer|catalog_reads|integration_tests"
 TARGET_SUITE = "observation_writer.CompletedWriter|request_payloads|observation_query|integration_tests"
@@ -39,6 +48,7 @@ PRODUCT_PATHS = (
 HARNESS_PATHS = ("config.toml", str(ORIGINAL_CONFIG), str(BENCHMARKS), str(RUNNER))
 ENV_METADATA = ("*/asv-env-info.json", "*/asv-install-status.json")
 UNAVAILABLE = "unavailable"
+PUBLICATION_OUTPUT_LIMIT = 4096
 PROBE_LIMIT = 65_536
 
 ENV_INVENTORY_SCRIPT = """
@@ -220,8 +230,10 @@ def _snapshot_files(root: Path) -> Iterable[Path]:
                 yield path
 
 
-def _snapshot_inputs(root: Path, snapshot_dir: Path) -> dict[str, str]:
-    paths = [Path("uv.lock"), ORIGINAL_CONFIG, RUNNER]
+def _snapshot_inputs(
+    root: Path, snapshot_dir: Path, publication_inputs: tuple[Path, ...] = ()
+) -> dict[str, str]:
+    paths = [Path("uv.lock"), ORIGINAL_CONFIG, RUNNER, *publication_inputs]
     paths.extend(path.relative_to(root) for path in _snapshot_files(root / BENCHMARKS))
     if (root / "config.toml").is_file():
         paths.append(Path("config.toml"))
@@ -293,9 +305,7 @@ def _isolated_asv_executor(run_dir: Path) -> ASVExecutor:
     home.mkdir(mode=0o700)
     env["HOME"] = str(home.resolve())
 
-    def execute(
-        argv: list[str], cwd: Path, stdout: BinaryIO, stderr: BinaryIO
-    ) -> int:
+    def execute(argv: list[str], cwd: Path, stdout: BinaryIO, stderr: BinaryIO) -> int:
         return subprocess.run(  # noqa: S603
             argv,
             cwd=cwd,
@@ -423,7 +433,12 @@ def _run_commands(
 
 
 def _capture_harness(
-    root: Path, run_dir: Path, profile: Profile, manifest: dict[str, object]
+    root: Path,
+    run_dir: Path,
+    profile: Profile,
+    manifest: dict[str, object],
+    *,
+    publication_inputs: tuple[Path, ...] = (),
 ) -> tuple[str, dict[str, str]]:
     head = _git(root, "rev-parse", "--verify", "HEAD^{commit}")
     source_sha = profile.source_sha or head
@@ -435,14 +450,16 @@ def _capture_harness(
         benchmark_snapshot=(run_dir / "snapshot" / BENCHMARKS)
         .relative_to(root)
         .as_posix(),
-        harness_dirty_status=_dirty_status(root, "all", *HARNESS_PATHS),
+        harness_dirty_status=_dirty_status(
+            root, "all", *HARNESS_PATHS, *map(str, publication_inputs)
+        ),
         product_dirty_status=product_status,
         checkout_tracked_dirty_status=_dirty_status(root, "no"),
         host=_host_evidence(root, run_dir),
     )
 
     snapshot_dir = run_dir / "snapshot"
-    hashes = _snapshot_inputs(root, snapshot_dir)
+    hashes = _snapshot_inputs(root, snapshot_dir, publication_inputs)
     manifest["sha256"] = hashes
     if profile.mode == "formal" and profile.source_sha is None and product_status:
         raise RuntimeError(
@@ -451,8 +468,164 @@ def _capture_harness(
     return source_sha, hashes
 
 
-def run_profile(
-    name: str, root: Path, *, execute_asv: ASVExecutor | None = None
+def _publication_failure(
+    recovery: Path,
+    code: str,
+    *,
+    stage: str = "publication",
+    may_have_appended: bool = False,
+) -> dict[str, object]:
+    return {
+        "status": "failed",
+        "stage": stage,
+        "code": code,
+        "recovery_path": str(recovery),
+        "may_have_appended": may_have_appended,
+    }
+
+
+def _valid_publication_success(  # noqa: PLR0911
+    result: dict[str, object], manifest: dict[str, object]
+) -> bool:
+    """Validate the child receipt contract, not the already verified store bytes."""
+    if set(result) != {
+        "status",
+        "mode",
+        "process_exit_code",
+        "measurement_state",
+        "measurement_succeeded",
+        "case_counts",
+        "receipt",
+    }:
+        return False
+    if (
+        result["status"] != "persisted"
+        or type(result["process_exit_code"]) is not int
+        or result["process_exit_code"] != manifest["exit_status"]
+        or result["mode"] != manifest["mode"]
+    ):
+        return False
+    receipt = result["receipt"]
+    if not isinstance(receipt, dict) or set(receipt) != {
+        "status",
+        "run_id",
+        "offset",
+        "bytes_written",
+        "sha256",
+    }:
+        return False
+    if (
+        receipt["status"] != "appended"
+        or receipt["run_id"] != manifest["run_id"]
+        or type(receipt["offset"]) is not int
+        or receipt["offset"] < 0
+        or type(receipt["bytes_written"]) is not int
+        or receipt["bytes_written"] <= 0
+        or not isinstance(receipt["sha256"], str)
+        or re.fullmatch(r"[0-9a-f]{64}", receipt["sha256"]) is None
+    ):
+        return False
+    counts = result["case_counts"]
+    if not isinstance(counts, dict) or set(counts) != {
+        "measured",
+        "failed",
+        "skipped",
+        "missing",
+        "unselected",
+    }:
+        return False
+    if any(type(count) is not int or count < 0 for count in counts.values()):
+        return False
+    state = result["measurement_state"]
+    if manifest["mode"] != "formal":
+        return state == "not_recorded" and result["measurement_succeeded"] is None
+    if state not in ("complete", "incomplete"):
+        return False
+    if state == "complete" and counts["missing"]:
+        return False
+    expected = (
+        manifest["exit_status"] == 0
+        and state == "complete"
+        and counts["measured"] > 0
+        and counts["failed"] == 0
+    )
+    return result["measurement_succeeded"] is expected
+
+
+def _publish_structured_record(  # noqa: C901, PLR0911
+    archive: Path, store: Path, manifest: dict[str, object]
+) -> dict[str, object]:
+    """Use the captured adapter generation, without modifying the archive."""
+    hashes = manifest.get("sha256")
+    try:
+        if not isinstance(hashes, dict) or any(
+            hashes.get(path.as_posix()) != _sha256(archive / "snapshot" / path)
+            for path in PUBLICATION_INPUTS
+        ):
+            return _publication_failure(archive, "publication_sources_unavailable")
+    except OSError:
+        return _publication_failure(archive, "publication_sources_unavailable")
+
+    try:
+        child = subprocess.run(  # noqa: S603
+            [
+                sys.executable,
+                "-E",
+                "-B",
+                str((archive / "snapshot" / PUBLICATION_INPUTS[0]).absolute()),
+                str(archive.absolute()),
+                str(store.absolute()),
+            ],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            check=False,
+            timeout=60,
+        )
+    except OSError, subprocess.SubprocessError:
+        return _publication_failure(
+            archive, "publication_outcome_unknown", may_have_appended=True
+        )
+
+    try:
+        if child.stderr or len(child.stdout) > PUBLICATION_OUTPUT_LIMIT:
+            raise ValueError("Invalid publication output")  # noqa: TRY301
+        result = json.loads(child.stdout)
+        if not isinstance(result, dict):
+            raise TypeError("Invalid publication receipt")  # noqa: TRY301
+        if child.returncode == 1 and result.get("status") == "failed":
+            if (
+                set(result)
+                != {
+                    "status",
+                    "stage",
+                    "code",
+                    "recovery_path",
+                    "may_have_appended",
+                }
+                or not isinstance(result.get("stage"), str)
+                or not isinstance(result.get("code"), str)
+                or result.get("recovery_path") != str(archive.absolute())
+                or type(result.get("may_have_appended")) is not bool
+            ):
+                raise ValueError("Invalid publication failure receipt")  # noqa: TRY301
+            return result
+        if child.returncode != 0 or not _valid_publication_success(result, manifest):
+            raise ValueError("Invalid publication success receipt")  # noqa: TRY301
+        return result
+    except ValueError, TypeError:
+        return _publication_failure(
+            archive, "invalid_publication_receipt", may_have_appended=True
+        )
+    else:
+        return result
+
+
+def run_profile(  # noqa: PLR0915
+    name: str,
+    root: Path,
+    *,
+    execute_asv: ASVExecutor | None = None,
+    result_store: Path | None = None,
 ) -> int:
     """Run a profile, returning an ASV failure or a setup/archive failure code."""
     profile = PROFILES[name]
@@ -486,8 +659,15 @@ def run_profile(
 
     trial = None
     exit_status = 1
+    archive_ready = False
     try:
-        source_sha, hashes = _capture_harness(root, run_dir, profile, manifest)
+        source_sha, hashes = _capture_harness(
+            root,
+            run_dir,
+            profile,
+            manifest,
+            publication_inputs=PUBLICATION_INPUTS if result_store is not None else (),
+        )
 
         results = run_dir / "results"
         results.mkdir()
@@ -536,10 +716,28 @@ def run_profile(
         _write_json(manifest_path, manifest)
         try:
             _archive_run(run_dir, archive)
+            archive_ready = True
         except OSError as error:
             exit_status = exit_status or 1
             manifest.update(exit_status=exit_status, archive_error=str(error))
             _write_json(manifest_path, manifest)
+
+    if result_store is not None:
+        store = result_store if result_store.is_absolute() else root / result_store
+        publication = (
+            _publish_structured_record(archive, store, manifest)
+            if archive_ready
+            else _publication_failure(run_dir, "archive_failed", stage="archive")
+        )
+        print(  # noqa: T201
+            "ASV_PUBLICATION "
+            + json.dumps(publication, allow_nan=False, sort_keys=True)
+        )
+        if (
+            publication["status"] != "persisted"
+            or publication.get("measurement_succeeded") is False
+        ):
+            exit_status = exit_status or 1
 
     print(f"ASV {name}: exit {exit_status}; evidence {manifest_path}")  # noqa: T201
     return exit_status
@@ -549,8 +747,17 @@ def main() -> int:
     """Accept only a named profile and run it from the repository root."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profile", choices=PROFILES)
+    parser.add_argument(
+        "--result-store",
+        type=Path,
+        help="Opt in to JSONL publication; existing parent, trusted local POSIX path",
+    )
     args = parser.parse_args()
-    return run_profile(args.profile, Path(__file__).resolve().parents[2])
+    return run_profile(
+        args.profile,
+        Path(__file__).resolve().parents[2],
+        result_store=args.result_store,
+    )
 
 
 if __name__ == "__main__":
