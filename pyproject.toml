@@ -6,6 +6,7 @@ readme = "README.md"
 authors = [{ name = "Hyeon-hak Kim", email = "dev@oomia.click" }]
 requires-python = '>=3.15, <3.16'
 dependencies = [
+    "ast-grep-py>=0.51.3",
     "fastmcp>=4.2.7,<5",
     "pygit2==1.21.0",
 ]

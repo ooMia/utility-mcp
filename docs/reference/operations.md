@@ -21,6 +21,8 @@ MCP의 `tools/list`는 아래 네 도구를 노출합니다. 카탈로그에 등
 
 ## 관리 명령어
 
+WSL Linux x86-64의 CPython 3.15 free-threaded 환경에서 잠긴 `ast-grep-py` 0.51.3을 설치할 때 호환 wheel이 없으면 uv가 소스 배포본을 빌드합니다. 신규 환경에는 Rust 및 C 빌드 도구와 빌드 의존성을 내려받을 수 있는 환경이 필요합니다. Python provider 활성화 조건은 [파일 읽기·쓰기 provider 계약](independent-read-write.md)을 따릅니다.
+
 ```sh
 # 의존성 동기화
 uv sync --locked

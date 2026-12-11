@@ -1,4 +1,4 @@
-"""Opt-in real-engine exchanges and literal transport/coordinate assets."""
+"""Real binding and opt-in CLI exchanges with literal coordinate assets."""
 
 import os
 from collections.abc import Callable
@@ -84,8 +84,7 @@ def artifact_exchange(
 def binding_exchange(
     request: pytest.FixtureRequest, tmp_path: Path
 ) -> ExternalExchange:
-    if os.environ.get("UTILITY_MCP_SG_PY") != "1":
-        pytest.skip("UTILITY_MCP_SG_PY is not enabled")
+    # Required installation is independent of operator-controlled registration.
     (tmp_path / "sample.py").write_bytes("# 한글😀\r\nx = 1 + 2\r\n".encode())
     adapter = SgPython(Workspace(tmp_path))
 

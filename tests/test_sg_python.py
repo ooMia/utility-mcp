@@ -9,7 +9,6 @@ pytestmark = pytest.mark.unit
 
 
 def test_binding_character_offsets_traversal_and_literal_edit(tmp_path: Path) -> None:
-    pytest.importorskip("ast_grep_py")
     original = "# 한글😀\r\ndef target(x):\r\n    return x + 1"
     target = tmp_path / "sample.py"
     target.write_bytes(original.encode())
@@ -28,7 +27,6 @@ def test_binding_character_offsets_traversal_and_literal_edit(tmp_path: Path) ->
 
 
 def test_binding_body_subtree_and_overlap_rejection(tmp_path: Path) -> None:
-    pytest.importorskip("ast_grep_py")
     original = "# 한글😀\r\ndef target(x):\r\n    return f(g(x))"
     target = tmp_path / "sample.py"
     target.write_bytes(original.encode())
@@ -51,7 +49,6 @@ def test_binding_body_subtree_and_overlap_rejection(tmp_path: Path) -> None:
 
 
 def test_binding_root_leading_trivia_preserved(tmp_path: Path) -> None:
-    pytest.importorskip("ast_grep_py")
     original = "\n\n# 한글😀\ndef f(): return 1 + 2\n\n"
     target = tmp_path / "sample.py"
     target.write_bytes(original.encode())

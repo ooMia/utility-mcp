@@ -257,3 +257,75 @@ def test_mixed_catalog_annotation_aggregation(neutral_tool: Tool) -> None:
     assert mixed.destructive_hint is True
     assert mixed.idempotent_hint is False
     assert mixed.open_world_hint is True
+
+
+@pytest.mark.parametrize(
+    ("flag", "with_root"),
+    [(None, True), ("0", True), ("true", True), ("1", False)],
+)
+def test_sgpy_disabled_does_not_import_binding(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    flag: str | None,
+    *,
+    with_root: bool,
+) -> None:
+    """Disabled registration must not load the native dependency."""
+    if flag is None:
+        monkeypatch.delenv("UTILITY_MCP_SG_PY", raising=False)
+    else:
+        monkeypatch.setenv("UTILITY_MCP_SG_PY", flag)
+
+    def unexpected_import(name: str) -> object:
+        pytest.fail(f"Disabled provider attempted to import {name}")
+
+    monkeypatch.setattr("utility_mcp.tools.sg_python.import_module", unexpected_import)
+    tools = provider_tools(tools=(), rw_root=tmp_path if with_root else None)
+    assert not any(".sgpy." in tool.tid for tool in tools)
+
+
+def test_sgpy_enabled_missing_binding_fails_visibly(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An explicitly requested provider cannot silently disappear."""
+    monkeypatch.setenv("UTILITY_MCP_SG_PY", "1")
+
+    def missing_binding(name: str) -> object:
+        raise ModuleNotFoundError(name=name)
+
+    monkeypatch.setattr("utility_mcp.tools.sg_python.import_module", missing_binding)
+    with pytest.raises(ModuleNotFoundError) as error:
+        provider_tools(tools=(), rw_root=tmp_path)
+    assert error.value.name == "ast_grep_py"
+
+
+def test_sgpy_enabled_real_binding_catalog(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The registered read handlers share actual native node references."""
+    monkeypatch.setenv("UTILITY_MCP_SG_PY", "1")
+    target = tmp_path / "sample.py"
+    source = "def f(x):\n    return x + 1\n"
+    target.write_text(source, encoding="utf-8")
+    tools = {
+        tool.tid: tool
+        for tool in provider_tools(tools=(), rw_root=tmp_path)
+        if ".sgpy." in tool.tid
+    }
+    assert [
+        (tool.tid, tool.aliases, tool.behavior.effect) for tool in tools.values()
+    ] == [
+        ("fs.read.sgpy.query", ("sgpy_query",), Effect.READ),
+        ("fs.read.sgpy.inspect_node", ("sgpy_inspect_node",), Effect.READ),
+        ("fs.write.sgpy.replace_nodes", ("sgpy_replace_nodes",), Effect.MUTATE),
+    ]
+    assert all(tool.behavior.world is World.CLOSED for tool in tools.values())
+    found = tools["fs.read.sgpy.query"].run(
+        path="sample.py", rule={"kind": "function_definition"}
+    )
+    (node,) = found["nodes"]
+    body = tools["fs.read.sgpy.inspect_node"].run(
+        node_ref=node["node_ref"], field="body"
+    )
+    assert body["text"] == "return x + 1"
+    assert target.read_text(encoding="utf-8") == source
