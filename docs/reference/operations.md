@@ -73,6 +73,10 @@ ASV 실행 방법 및 결과 관리 정책은 [벤치마크 실행 안내](../..
 
 요청·응답 기록 흐름과 누락 및 종료 정책은 [호출 계측 문서](measurement.md)를 참고합니다. 현재는 식별자·시각·결과·직렬화 크기 등 메타데이터를 기록하며 요청·응답 원문은 저장하지 않습니다. 허용한 요청 원문 저장은 [목표 설계 ADR 0005](../adr/0005-opt-in-request-cas.md)의 제안입니다.
 
+### Observer UI 운영
+
+저장소 루트에서 제품 환경을 준비한 뒤 `npm --prefix apps/observer-ui ci`와 `npm --prefix apps/observer-ui run start:local`을 실행합니다. 로컬 대시보드에서 계측 DB 검사와 호출 통계를 확인합니다. 서버에 별도 계측 경로를 지정했다면 앱에도 동일한 절대 경로를 전달합니다. MCP와 터널의 health 또는 readiness 주소를 직접 등록하려면 [앱 설정과 복구 안내](../../apps/observer-ui/README.md)를 참고하세요.
+
 ## SQLite 벤치마크 baseline
 
 과거 통합 테스트 및 SQLite 실험의 원시 자료와 검증 결과는 [성능 아카이브 인덱스](../../lab/performance/archive/README.md)를 참고합니다. 서로 다른 지연 정의와 실행 환경의 측정은 분리합니다.
