@@ -81,7 +81,7 @@ def shared_registry(
 async def shared_client(
     shared_registry: Path,
     stdio_params_factory: Callable[[Path], StdioServerParameters],
-    anyio_backend: str,  # noqa: ARG001 (async fixture on AnyIO test backend)
+    anyio_backend: str,  # (async fixture on AnyIO test backend)
 ) -> AsyncGenerator[ClientSession]:
     async with connect(stdio_params_factory(shared_registry)) as session:
         yield session
@@ -101,7 +101,7 @@ def mutable_registry_path(
 async def mutable_client(
     mutable_registry_path: Path,
     stdio_params_factory: Callable[[Path], StdioServerParameters],
-    anyio_backend: str,  # noqa: ARG001 (async fixture on AnyIO test backend)
+    anyio_backend: str,  # (async fixture on AnyIO test backend)
 ) -> AsyncGenerator[ClientSession]:
     async with connect(stdio_params_factory(mutable_registry_path)) as session:
         yield session

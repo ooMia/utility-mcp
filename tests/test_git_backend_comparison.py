@@ -1,6 +1,5 @@
 """Library comparison correctness gates, independent of measured timings."""
 
-# ruff: noqa: ANN001, ANN201
 import importlib.util
 from pathlib import Path
 
@@ -15,6 +14,7 @@ def module():
         / "lab/performance/benchmarks/git_backend_comparison.py"
     )
     spec = importlib.util.spec_from_file_location("git_backend_comparison", path)
+    assert spec is not None and spec.loader is not None
     result = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(result)
     return result

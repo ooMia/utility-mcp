@@ -1,4 +1,4 @@
-# ruff: noqa: INP001, T201, PERF401, S603, S607
+# ruff: noqa: S603, S607
 # Standalone measurement CLI; retain ordered per-repeat observations.
 """Preserve one unique structural PoC observation, including real MCP calls."""
 

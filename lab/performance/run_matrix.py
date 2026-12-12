@@ -1,6 +1,6 @@
 """Compare four scheduling cells using independent concurrent requests on one stdio session."""
 
-# ruff: noqa: INP001, S101, ASYNC240, S607, T201 - standalone experiment with byte and telemetry oracles
+# ruff: noqa: S607 - standalone experiment with byte and telemetry oracles
 
 import asyncio
 import hashlib
@@ -48,7 +48,9 @@ def provenance() -> dict:
     }
 
 
-async def trial(cell: str, index: int, destination: Path) -> dict:  # noqa: C901, PLR0915 - one isolated client/server lifecycle
+async def trial(
+    cell: str, index: int, destination: Path
+) -> dict:  # one isolated client/server lifecycle
     """Time verified independent reads, then exercise conflicting writes out of band."""
     dense = os.environ.get("UTILITY_LAB_DENSE") == "1"
     source = (b"# fixture\r\n# needle\r\n" * 2048) if dense else SOURCE
@@ -240,7 +242,7 @@ async def main(destination: Path) -> None:
         "seed": SEED,
         "versions": {n: version(n) for n in ("mcp", "fastmcp", "asv")},
         "python": sys.version,
-        "gil": sys._is_gil_enabled(),  # noqa: SLF001 - CPython runtime probe
+        "gil": sys._is_gil_enabled(),  # CPython runtime probe
         "kernel": platform.release(),
         "fixture_sha256": hashlib.sha256(
             (b"# fixture\r\n# needle\r\n" * 2048)

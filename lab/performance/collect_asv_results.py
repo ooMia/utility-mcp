@@ -1,4 +1,3 @@
-# ruff: noqa: INP001
 """Read published ASV archives without altering source evidence."""
 
 import hashlib
@@ -16,14 +15,14 @@ class ArchiveValidationError(ValueError):
     """The archive is not a verifiable input to the collector."""
 
 
-def _require(condition: bool, message: str) -> None:  # noqa: FBT001
+def _require(condition: bool, message: str) -> None:
     if not condition:
         raise ArchiveValidationError(message)
 
 
 def _object(value: object, label: str) -> dict[str, Any]:
     _require(isinstance(value, dict), f"Expected object: {label}")
-    assert isinstance(value, dict)  # noqa: S101
+    assert isinstance(value, dict)
     return value
 
 
@@ -168,7 +167,7 @@ _COLUMNS = {
 
 def _text(value: object, label: str) -> str:
     _require(isinstance(value, str) and bool(value), f"Invalid {label}")
-    assert isinstance(value, str)  # noqa: S101
+    assert isinstance(value, str)
     return value
 
 
@@ -183,7 +182,7 @@ def _sha(value: object, label: str) -> str:
 
 def _number(value: object, label: str) -> int | float:
     _require(type(value) in (int, float), f"Invalid numeric {label}")
-    assert isinstance(value, (int, float))  # noqa: S101
+    assert isinstance(value, (int, float))
     _require(not isinstance(value, float) or math.isfinite(value), f"Nonfinite {label}")
     return value
 
@@ -203,7 +202,7 @@ def _timestamp(value: object, label: str) -> datetime:
 
 def _axes(value: object, label: str) -> list[list[str]]:
     _require(isinstance(value, list), f"Invalid axes: {label}")
-    assert isinstance(value, list)  # noqa: S101
+    assert isinstance(value, list)
     for axis in value:
         _require(
             isinstance(axis, list)
@@ -265,7 +264,7 @@ def _vector(value: object, length: int, label: str) -> list[Any] | None:
         isinstance(value, list) and len(value) == length,
         f"Invalid vector length: {label}",
     )
-    assert isinstance(value, list)  # noqa: S101
+    assert isinstance(value, list)
     return value
 
 
@@ -283,7 +282,7 @@ def _sample_values(value: object) -> list[int | float] | None:
     if value is None:
         return None
     _require(isinstance(value, list), "Invalid samples")
-    assert isinstance(value, list)  # noqa: S101
+    assert isinstance(value, list)
     return [_number(item, "sample") for item in value]
 
 
@@ -368,7 +367,7 @@ def _machine_info(
     return info
 
 
-def _environment(  # noqa: PLR0913, PLR0917
+def _environment(
     data: dict[str, Any],
     definitions: dict[str, dict[str, Any]],
     selector: re.Pattern[str] | None,
@@ -394,23 +393,21 @@ def _environment(  # noqa: PLR0913, PLR0917
         "Invalid requirements",
     )
     columns = data.get("result_columns")
-    _require(
+    if not (
         isinstance(columns, list)
         and all(isinstance(column, str) and column in _COLUMNS for column in columns)
-        and len(set(columns)) == len(columns),
-        "Invalid result columns",
-    )
+        and len(set(columns)) == len(columns)
+    ):
+        raise ArchiveValidationError("Invalid result columns")
     rows = _object(data.get("results"), "native results")
     _require(set(rows) <= set(definitions), "Unknown benchmark in native results")
     counts = dict.fromkeys(_STATES, 0)
     benchmarks = {}
     for name, definition in definitions.items():
         values = rows.get(name, [])
-        _require(
-            isinstance(values, list) and len(values) <= len(columns),
-            "Invalid native result row",
-        )
-        row = dict(zip(columns, values, strict=False))
+        if not (isinstance(values, list) and len(values) <= len(columns)):
+            raise ArchiveValidationError("Invalid native result row")
+        row: dict[str, Any] = dict(zip(columns, values, strict=False))
         benchmark = _benchmark(name, definition, row, selector)
         benchmarks[name] = benchmark
         for case in benchmark["cases"]:
@@ -485,7 +482,7 @@ def _known_environment_coverage(
     return {"installed": installed, "missing": missing} if installed else None
 
 
-def collect_asv_record(archive_dir: Path) -> dict[str, object]:  # noqa: C901, PLR0915
+def collect_asv_record(archive_dir: Path) -> dict[str, object]:
     """Return one offline record, without appending or changing the archive."""
     try:
         root = _root(archive_dir)
@@ -551,7 +548,7 @@ def collect_asv_record(archive_dir: Path) -> dict[str, object]:  # noqa: C901, P
             ):
                 continue
             _require(definitions is not None, "Native results lack discovery metadata")
-            assert definitions is not None  # noqa: S101
+            assert definitions is not None
             env = _environment(
                 _verified_json(root, inventory, path),
                 definitions,

@@ -151,4 +151,4 @@ def test_git_best_archive_replay_matches_every_native_case(
         "strict_json_bytes": len(encoded.encode("utf-8")),
     }
     with capsys.disabled():
-        print("ASV_ARCHIVE_REPLAY " + json.dumps(summary, sort_keys=True))  # noqa: T201
+        print("ASV_ARCHIVE_REPLAY " + json.dumps(summary, sort_keys=True))

@@ -48,6 +48,21 @@ uv build
 
 통합 테스트는 함수마다 하나의 요구사항을 검증합니다. [통합 테스트 요구사항과 공식 근거](integration-tests.md)에 함수별 계약, 격리 방식과 선택적 provider의 실행 조건을 관리합니다.
 
+### 정적 타입 검사
+
+저장소 루트에서 제품·테스트·benchmark의 공통 분석 환경을 준비하고, 확인한 Pyright 버전을 명시하여 실행합니다.
+
+```sh
+uv sync --locked --group benchmark --group git-experimental
+uvx --from 'pyright==1.1.414' pyright --pythonpath "$PWD/.venv/bin/python" --outputjson
+```
+
+`pyproject.toml`의 `[tool.pyright]`가 분석 범위 및 execution environment를 정의합니다. `src`, `tests`, `lab/performance`의 현재 코드를 분석하며, 생성된 `.asv`, `runs`, `archive/runs`는 분석 대상에서 제외합니다. 기준 분석 모드는 standard입니다. 종료 코드와 JSON의 파일 수·진단 수를 함께 확인하며, 분석 파일이 0개인 결과는 성공으로 인정하지 않습니다.
+
+제품 의존성은 기존 lock을 사용합니다. `uvx`의 Pyright 배포 버전은 명시적으로 고정하지만, 격리 도구 환경의 전체 전이 의존성까지 제품 lock으로 고정하는 방식은 아닙니다. 현재 등록된 `typecheck` recipe는 `uv run --locked pyright`를 사용하므로 별도 Pyright 설치가 없는 환경에서 실행이 보장되지 않습니다. 위 native 명령을 사용하고, recipe 및 의존성 정책 변경은 승인된 유지보수 시점에 별도로 검증합니다.
+
+의도적인 예외는 해당 행에 사유와 규칙을 남깁니다. `src/utility_mcp/sqlite_utils.py`의 SQLite `LEGACY_TRANSACTION_CONTROL`은 Pyright 1.1.414의 bool 전용 stub과 실제 허용되는 값이 달라 `reportArgumentType`만 제외합니다. SQLite 실행 의미를 바꾸지 않으며, stub 갱신 시 재현 검사 후 예외 제거를 검토합니다. `tests/test_sqlite_utils.py`의 잘못된 인자 전달은 런타임 입력 검증을 확인하는 음성 테스트이므로 같은 규칙만 해당 호출에서 제외합니다. 광범위한 진단 비활성화는 이 두 예외의 대안이 아닙니다.
+
 ## 테스트 성능 관리
 
 ASV 실행 방법 및 결과 관리 정책은 [벤치마크 실행 안내](../../lab/performance/benchmarks/README.md)를 참고합니다.

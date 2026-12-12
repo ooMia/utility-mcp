@@ -90,9 +90,13 @@ def test_sgpy_installed_native_artifact_matches_interpreter(
     suffix = sysconfig.get_config_var("EXT_SUFFIX")
     assert isinstance(suffix, str)
     assert suffix
-    files = [
-        Path(installed.locate_file(file)).resolve() for file in installed.files or ()
-    ]
+    files = []
+    for file in installed.files or ():
+        location = installed.locate_file(file)
+        assert isinstance(location, Path), (
+            "Native distribution must reside on the filesystem"
+        )
+        files.append(location.resolve())
     native = [file for file in files if file.name.endswith(suffix)]
     assert native
     assert all(file.is_file() for file in native)
@@ -101,7 +105,7 @@ def test_sgpy_installed_native_artifact_matches_interpreter(
     assert spec.origin is not None
     assert Path(spec.origin).resolve() in files
     with capsys.disabled():
-        print(  # noqa: T201 - verification evidence
+        print(  # verification evidence
             "INT061_ENV "
             + json.dumps(
                 {
@@ -112,7 +116,7 @@ def test_sgpy_installed_native_artifact_matches_interpreter(
                     "executable": sys.executable,
                     "prefix": sys.prefix,
                     "py_gil_disabled": sysconfig.get_config_var("Py_GIL_DISABLED"),
-                    "gil_enabled_at_observation": sys._is_gil_enabled(),  # noqa: SLF001 - CPython diagnostic
+                    "gil_enabled_at_observation": sys._is_gil_enabled(),  # CPython diagnostic
                     "soabi": sysconfig.get_config_var("SOABI"),
                     "extension_suffix": suffix,
                     "installed_distribution": installed.version,
@@ -170,7 +174,7 @@ print(json.dumps({
     assert process.returncode == 0, process.stdout + process.stderr
     observed = json.loads(process.stdout)
     with capsys.disabled():
-        print("INT061_GIL " + json.dumps(observed, sort_keys=True))  # noqa: T201
+        print("INT061_GIL " + json.dumps(observed, sort_keys=True))
     assert observed["python_major_minor"] == [3, 15]
     assert observed["py_gil_disabled"] == 1
     assert observed["gil_override"] is False

@@ -8,13 +8,14 @@ import importlib.util
 import json
 import os
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter_ns
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 HAS_RW = importlib.util.find_spec("utility_mcp.tools.independent_rw") is not None
-if HAS_RW:
+if TYPE_CHECKING or HAS_RW:
     from utility_mcp.tools.independent_rw import (
         AstGrepCLI,
         NativeFiles,
@@ -79,7 +80,7 @@ class Scenario:
         else:
             self.api = AstGrepCLI(workspace, os.environ["UTILITY_MCP_AST_GREP"])
 
-    def call(self, handler: object, **args: object) -> dict:
+    def call(self, handler: Callable[..., dict], **args: object) -> dict:
         """Record actual JSON payload bytes at the adapter boundary, not wire bytes."""
         request_bytes = len(json.dumps(args, ensure_ascii=False).encode())
         start = perf_counter_ns()
@@ -97,13 +98,14 @@ class Scenario:
         )
         return response
 
-    def run(self, task: str) -> dict:  # noqa: PLR0915 - explicit provider-native tasks
+    def run(self, task: str) -> dict:  # explicit provider-native tasks
         """Discover, inspect, edit and read back; verify an independent byte oracle."""
         self.target.write_bytes(SOURCE.encode())
         self.calls = []
         start = perf_counter_ns()
         self.call(self.native.discover)
         if self.provider == "native":
+            assert isinstance(self.api, NativeFiles)
             self.call(
                 self.native.literal_search, path="sample.py", text="def target(x)"
             )
@@ -124,6 +126,7 @@ class Scenario:
                 replacement=replacement,
             )
         elif self.provider == "trail":
+            assert isinstance(self.api, TrailGraph)
             # Raw graph lookup; unlike skeleton, preserves symbol IDs and typed edges.
             matches = [
                 node
@@ -148,6 +151,7 @@ class Scenario:
                 replacement=replacement,
             )
         elif self.provider == "ast-grep-py":
+            assert isinstance(self.api, SgPython)
             found = self.call(
                 self.api.query, path="sample.py", rule={"kind": "function_definition"}
             )
@@ -179,6 +183,7 @@ class Scenario:
                 replacements=[replacement],
             )
         else:
+            assert isinstance(self.api, AstGrepCLI)
             self.call(self.api.outline, path="sample.py")
             if task == "function":
                 found = self.call(
@@ -328,6 +333,7 @@ class MarkdownTask:
             )
             receipt = self.native.replace_lines(observation["read_ref"], replacement)
         else:
+            assert isinstance(self.api, AstGrepCLI)
             found = self.api.query(
                 "doc.md",
                 "",
@@ -445,9 +451,11 @@ class MultiplePatterns:
         """Rewrite all matches and verify no unintended bytes changed."""
         self.target.write_bytes(self.original.encode())
         if provider == "ast-grep-cli":
+            assert isinstance(self.api, AstGrepCLI)
             found = self.api.query("sample.py", "f($A)", "g($A)")
             self.api.apply_candidate(found["candidate_ref"])
         else:
+            assert isinstance(self.api, SgPython)
             found = self.api.query("sample.py", {"pattern": "f($A)"})
             self.api.replace_nodes(
                 [node["node_ref"] for node in found["nodes"]],

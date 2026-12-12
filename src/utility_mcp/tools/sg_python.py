@@ -1,11 +1,15 @@
 """Optional ast-grep Python binding: immutable CST nodes and literal node edits."""
 
 from importlib import import_module
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from utility_mcp.registry import MUTATE, READ, Object, Tool
 from utility_mcp.tools.registration import entry
 from utility_mcp.tools.workspace import RWError, Workspace
+
+if TYPE_CHECKING:
+    from ast_grep_py import SgNode, SgRoot
 
 
 class SgPython:
@@ -13,11 +17,11 @@ class SgPython:
 
     def __init__(self, workspace: Workspace) -> None:
         self.workspace = workspace
-        self.sg_root = import_module("ast_grep_py").SgRoot
-        self.refs: dict[str, tuple[str, str, object, object, str]] = {}
+        self.sg_root: type[SgRoot] = import_module("ast_grep_py").SgRoot
+        self.refs: dict[str, tuple[str, str, SgNode, SgNode, str]] = {}
 
     def _retain(
-        self, path: str, version: str, root: object, node: object, source: str
+        self, path: str, version: str, root: SgNode, node: SgNode, source: str
     ) -> Object:
         reference = uuid4().hex
         self.refs[reference] = (path, version, root, node, source)
@@ -42,7 +46,7 @@ class SgPython:
             ],
         }
 
-    def _location(self, reference: str) -> tuple[str, str, object, object, str]:
+    def _location(self, reference: str) -> tuple[str, str, SgNode, SgNode, str]:
         if reference not in self.refs:
             raise RWError("unknown_node_ref")
         path, version, root, node, source = self.refs[reference]

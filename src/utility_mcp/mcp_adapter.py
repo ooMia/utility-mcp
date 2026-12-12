@@ -58,6 +58,8 @@ def catalog_tool(
     tool = CatalogFunctionTool.from_function(
         handler, annotations=annotations, run_in_thread=False
     )
+    if not isinstance(tool, CatalogFunctionTool):
+        raise TypeError("Catalog tool factory must return CatalogFunctionTool")
     tool.parameters.pop("additionalProperties", None)
     tool.parameters["title"] = f"{tool.name}Arguments"
     for name, schema in tool.parameters["properties"].items():

@@ -1,6 +1,6 @@
 """Force one graph rebuild/read interleaving with genuine Trail scope outputs."""
 
-# ruff: noqa: INP001 - standalone lab probe
+# Standalone lab probe.
 
 import json
 import os
@@ -47,6 +47,7 @@ def main(destination: Path) -> None:
                 graph.build(["b.py"])
             finally:
                 resume.set()
+            outcome: dict[str, str | bool | None]
             try:
                 call.result(timeout=15)
             except (KeyError, RWError) as exc:

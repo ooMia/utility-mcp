@@ -5,11 +5,16 @@ from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter_ns
-from typing import ClassVar
+from typing import ClassVar, TypedDict
 
 from utility_mcp.tools.independent_rw import NativeFiles
 from utility_mcp.tools.verify_structure import _evaluate
 from utility_mcp.tools.workspace import Workspace
+
+
+class _ReadArgs(TypedDict):
+    path: str
+
 
 CHECKS = [
     {"id": "syntax", "kind": "python.compiles", "expected": True},
@@ -69,7 +74,7 @@ class Scenario:
             initial = sha256(self.path.read_bytes()).hexdigest()
             data = self.data
         else:
-            args = {"path": "sample.py"}
+            args: _ReadArgs = {"path": "sample.py"}
             response = NativeFiles(Workspace(self.path.parent)).read_lines(**args)
             initial = response["version"]
             data = response["source"].encode()
@@ -135,15 +140,15 @@ class VerifyStructure:
     number = 1
     rounds = 1
 
-    def setup(self, size: int, workload: str, method: str) -> None:  # noqa: ARG002 - ASV signature
+    def setup(self, size: int, workload: str, method: str) -> None:  # ASV signature
         """Create a fresh exact fixture outside timed calls."""
         self.temporary = TemporaryDirectory()
         self.scenario = Scenario(Path(self.temporary.name), size)
 
-    def time_task(self, size: int, workload: str, method: str) -> None:  # noqa: ARG002 - ASV signature
+    def time_task(self, size: int, workload: str, method: str) -> None:  # ASV signature
         """Include evaluator and version observations at adapter boundary."""
         self.scenario.run(workload, method)
 
-    def teardown(self, size: int, workload: str, method: str) -> None:  # noqa: ARG002 - ASV signature
+    def teardown(self, size: int, workload: str, method: str) -> None:  # ASV signature
         """Remove only the suite-owned temporary fixture."""
         self.temporary.cleanup()

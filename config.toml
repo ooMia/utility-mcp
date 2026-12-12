@@ -254,3 +254,100 @@ permission = "uv.run.pytest.integration"
 argv = ["uv", "run", "--locked", "pytest", "-n", "0", "-m", "integration", "--durations=0", "--durations-min=0", "-ra"]
 default_targets = ["tests"]
 timeout_seconds = 900
+
+[jobs.git_best_lint]
+kind = "lint"
+permission = "uv.run.ruff.lint"
+argv = [
+    "uv",
+    "run",
+    "--locked",
+    "ruff",
+    "check",
+    "--output-format",
+    "concise",
+    "lab/performance/benchmarks/git_best_diff.py",
+    "tests/test_git_best_diff.py",
+]
+timeout_seconds = 300
+
+[jobs.git_best_format_check]
+kind = "lint"
+permission = "uv.run.ruff.format_check"
+argv = [
+    "uv",
+    "run",
+    "--locked",
+    "ruff",
+    "format",
+    "--check",
+    "lab/performance/benchmarks/git_best_diff.py",
+    "tests/test_git_best_diff.py",
+]
+timeout_seconds = 300
+
+[jobs.git_best_unit]
+kind = "test"
+level = "unit"
+permission = "uv.run.pytest.unit"
+argv = [
+    "uv",
+    "run",
+    "--locked",
+    "--group",
+    "git-experimental",
+    "pytest",
+    "-n",
+    "0",
+    "-m",
+    "unit",
+    "-ra",
+    "--tb=short",
+]
+default_targets = ["tests/test_git_best_diff.py"]
+timeout_seconds = 600
+
+[jobs.asv_git_best_smoke]
+kind = "lint"
+permission = "uv.run.asv"
+argv = [
+    "uv",
+    "run",
+    "--locked",
+    "--group",
+    "benchmark",
+    "python",
+    "lab/performance/run_asv.py",
+    "git-best-smoke",
+]
+timeout_seconds = 900
+
+[jobs.asv_git_best]
+kind = "lint"
+permission = "uv.run.asv"
+argv = [
+    "uv",
+    "run",
+    "--locked",
+    "--group",
+    "benchmark",
+    "python",
+    "lab/performance/run_asv.py",
+    "git-best",
+]
+timeout_seconds = 3600
+
+[jobs.asv_rf01_formal]
+kind = "lint"
+permission = "uv.run.asv"
+argv = [
+    "uv",
+    "run",
+    "--locked",
+    "--group",
+    "benchmark",
+    "python",
+    "lab/performance/run_asv.py",
+    "rf01-formal",
+]
+timeout_seconds = 900

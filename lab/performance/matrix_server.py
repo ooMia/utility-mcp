@@ -1,19 +1,25 @@
 """Lab-only production stdio surface and handler interval capture."""
 
-# ruff: noqa: INP001 - standalone lab executable
+# Standalone lab executable.
 
 import json
 import sys
 from pathlib import Path
 from threading import Lock
 from time import perf_counter_ns
+from typing import TypedDict, Unpack
 from unittest.mock import patch
 
 from fastmcp import FastMCP
-from fastmcp.tools import Tool
+from fastmcp.tools import FunctionTool, Tool
 
 from utility_mcp import server
-from utility_mcp.registry import Catalog, Object
+from utility_mcp.registry import AccessMode, Catalog, Object, World
+
+
+class _CatalogPolicy(TypedDict, total=False):
+    access: AccessMode | None
+    world: World | None
 
 
 def serve(cell: str, root: Path, trace: Path) -> None:
@@ -24,7 +30,9 @@ def serve(cell: str, root: Path, trace: Path) -> None:
     add_tool = FastMCP.add_tool
     lock = Lock()
 
-    def timed(catalog: Catalog, tid: str, args: Object, **policy: object) -> Object:
+    def timed(
+        catalog: Catalog, tid: str, args: Object, **policy: Unpack[_CatalogPolicy]
+    ) -> Object:
         start = perf_counter_ns()
         try:
             return execute(catalog, tid, args, **policy)
@@ -36,6 +44,7 @@ def serve(cell: str, root: Path, trace: Path) -> None:
     def register(instance: FastMCP, tool: Tool) -> Tool:
         if tool.name != "list_tools" and (tool.name == "exec_tool") == split:
             return tool
+        assert isinstance(tool, FunctionTool)
         tool.run_in_thread = threaded
         return add_tool(instance, tool)
 

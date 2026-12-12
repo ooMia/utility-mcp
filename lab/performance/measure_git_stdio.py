@@ -4,7 +4,7 @@ Initialization/discovery and JSON-RPC framing are excluded; all diff pages and
 post-stage status are included. Run with the locked benchmark environment.
 """
 
-# ruff: noqa: ANN001, ANN201, D103, E402, INP001, PLR2004, S101, T201
+# ruff: noqa: E402
 import asyncio
 import json
 import sys

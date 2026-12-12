@@ -1,6 +1,6 @@
 """Scoped reads and publication failure contracts for the selected provider."""
 
-# ruff: noqa: ANN001, ANN201, ANN202, PLC0415, SLF001, F811, PT018, PLR2004
+# ruff: noqa: F811
 import pytest
 from integration.fixtures.git_checkout import change, checkout, git  # noqa: F401
 

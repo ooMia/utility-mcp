@@ -1,4 +1,3 @@
-# ruff: noqa: INP001
 """Durable append for trusted local POSIX lab-result stores.
 
 Cooperating writers lock the same stable destination inode. The caller must
@@ -247,7 +246,7 @@ def append_run_record(
             + b"\n"
         )
         if not math.isfinite(lock_timeout) or lock_timeout < 0:
-            raise ValueError("Invalid lock timeout")  # noqa: TRY301
+            raise ValueError("Invalid lock timeout")
     except (TypeError, ValueError, RecursionError) as error:
         raise RunStoreError("invalid_record", recovery_path) from error
 
@@ -275,7 +274,7 @@ def append_run_record(
             if run_id in seen:
                 raise RunStoreError("duplicate_run_id", recovery_path)
             if offset != original_size:
-                raise OSError(errno.EIO, "Store length changed during scan")  # noqa: TRY301
+                raise OSError(errno.EIO, "Store length changed during scan")
             _verify_inode(fd, directory, path.name, offset)
             attempted = True
             _write_all(fd, payload)
@@ -283,7 +282,7 @@ def append_run_record(
             os.fsync(directory)
             _verify_inode(fd, directory, path.name, offset + len(payload))
             if os.pread(fd, len(payload), offset) != payload:
-                raise OSError(errno.EIO, "Append readback mismatch")  # noqa: TRY301
+                raise OSError(errno.EIO, "Append readback mismatch")
     except _LockTimeoutError as error:
         raise RunStoreError("lock_timeout", recovery_path) from error
     except OSError as error:

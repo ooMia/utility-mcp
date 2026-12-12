@@ -118,7 +118,10 @@ def configured_connection(  # noqa: PLR0913 - explicit SQLite connection options
     with closing(
         sqlite3.connect(
             database,
-            autocommit=sqlite3.LEGACY_TRANSACTION_CONTROL,
+            # CPython 3.15 supports this documented sentinel; the pinned Pyright
+            # stub accepts only bool. Preserve explicit BEGIN and context-manager
+            # commit/rollback semantics until the stub is corrected.
+            autocommit=sqlite3.LEGACY_TRANSACTION_CONTROL,  # pyright: ignore[reportArgumentType]
             isolation_level=None,
             timeout=timeout,
             uri=uri,

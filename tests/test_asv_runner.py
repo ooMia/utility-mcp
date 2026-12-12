@@ -1,5 +1,6 @@
 import hashlib
 import json
+import re
 import runpy
 import shutil
 import subprocess
@@ -44,6 +45,13 @@ def checkout(tmp_path: Path) -> tuple[Path, str]:
         encoding="utf-8",
     )
     (harness / "benchmarks/sample.py").write_text("VALUE = 1\n", encoding="utf-8")
+    for name in (
+        "__init__.py",
+        "sqlite_writer.py",
+        "catalog_reads.py",
+        "integration_tests.py",
+    ):
+        (harness / "benchmarks" / name).write_text("VALUE = 1\n", encoding="utf-8")
     (harness / "run_asv.py").write_text("# fixture harness\n", encoding="utf-8")
     write_json(
         harness / "asv.conf.jsonc",
@@ -70,7 +78,7 @@ def checkout(tmp_path: Path) -> tuple[Path, str]:
     return tmp_path, git(tmp_path, "rev-parse", "HEAD")
 
 
-def write_json(path: Path, data: dict[str, object]) -> None:
+def write_json(path: Path, data: object) -> None:
     path.write_text(json.dumps(data), encoding="utf-8")
 
 
@@ -92,6 +100,16 @@ def simulate_asv(argv: list[str], cwd: Path, stdout: BinaryIO, stderr: BinaryIO)
     if argv[3] == "run":
         result_dir = path.parent / str(config["results_dir"])
         write_json(result_dir / "observed.json", {"commit": config["branches"][0]})
+        selector = argv[argv.index("--bench") + 1]
+        if selector == r"^measurement_middleware\.":
+            name = "measurement_middleware.Sample.time_measure"
+            write_json(
+                result_dir / "benchmarks.json",
+                {
+                    "version": 2,
+                    name: {"name": name, "params": [[str(i) for i in range(9)]]},
+                },
+            )
     return 0
 
 
@@ -103,6 +121,12 @@ def run_profile(profile: str, root: Path, *, execute_asv: Callable[..., int]) ->
 
 def local_runs(root: Path) -> list[Path]:
     return sorted((root / PERFORMANCE / ".asv/runs").iterdir())
+
+
+def prepare_measurement_suite(root: Path) -> None:
+    suite = root / PERFORMANCE / "benchmarks"
+    for name in ("__init__.py", "measurement_middleware.py"):
+        (suite / name).write_text("VALUE = 1\n", encoding="utf-8")
 
 
 @pytest.mark.parametrize(
@@ -139,10 +163,12 @@ def test_runs_only_fixed_profile_at_selected_commit(
     checkout: tuple[Path, str],
     profile: str,
     selector: str | None,
-    baseline: bool,  # noqa: FBT001
+    baseline: bool,
     mode: str,
 ) -> None:
     root, harness_head = checkout
+    if profile == "measurement-smoke":
+        prepare_measurement_suite(root)
     assert run_profile(profile, root, execute_asv=simulate_asv) == 0
     (run_dir,) = local_runs(root)
     manifest = read_json(run_dir / "manifest.json")
@@ -246,6 +272,8 @@ def test_asv_failure_is_archived_and_propagated(
     checkout: tuple[Path, str], profile: str
 ) -> None:
     root, _ = checkout
+    if profile == "measurement-smoke":
+        prepare_measurement_suite(root)
 
     def fail_run(argv: list[str], cwd: Path, stdout: BinaryIO, stderr: BinaryIO) -> int:
         simulate_asv(argv, cwd, stdout, stderr)
@@ -355,7 +383,7 @@ def test_asv_runs_frozen_suite_after_live_benchmark_changes(
         argv: list[str], cwd: Path, stdout: BinaryIO, stderr: BinaryIO
     ) -> int:
         if argv[3] == "run":
-            (live_suite / "sample.py").write_bytes(b"VALUE = 2\n")
+            (live_suite / "sqlite_writer.py").write_bytes(b"VALUE = 2\n")
             (live_suite / "workload.json").unlink()
             (live_suite / "extra.py").write_bytes(b"VALUE = 3\n")
             path, config = asv_config(argv)
@@ -373,7 +401,10 @@ def test_asv_runs_frozen_suite_after_live_benchmark_changes(
     (run_dir,) = local_runs(root)
     archive = root / PERFORMANCE / "archive/runs" / run_dir.name
     assert read_json(archive / "results/executed-suite.json") == {
-        "sample.py": "VALUE = 1\n",
+        "__init__.py": "VALUE = 1\n",
+        "sqlite_writer.py": "VALUE = 1\n",
+        "catalog_reads.py": "VALUE = 1\n",
+        "integration_tests.py": "VALUE = 1\n",
         "workload.json": '{"input": 1}',
     }
     manifest = read_json(archive / "manifest.json")
@@ -415,3 +446,488 @@ def test_failed_checksum_publication_leaves_no_success_manifest(
     assert (archive / "results/observed.json").is_file()
     assert not (archive / "manifest.json").exists()
     assert not (archive / "SHA256SUMS.json").exists()
+
+
+L03_GIT_BENCHMARK = "git_best_diff.GitBestDiff.time_metadata"
+L03_GIT_VARIANTS = (
+    "pygit2-buffer",
+    "pygit2-blob",
+    "dulwich-roundtrip",
+    "dulwich-stream",
+    "cli-per-file",
+    "cli-batch",
+)
+L03_LEGACY_PROFILES = {
+    "check",
+    "measurement-smoke",
+    "baseline-smoke",
+    "baseline",
+    "sdk-baseline-smoke",
+    "sdk-baseline",
+    "target-smoke",
+    "target",
+    "sdk-target-smoke",
+    "sdk-target",
+}
+L03_NEW_PROFILES = {"git-best-smoke", "git-best", "rf01-formal"}
+
+
+def _l03_git_discovery() -> dict[str, Any]:
+    return {
+        "version": 2,
+        L03_GIT_BENCHMARK: {
+            "name": L03_GIT_BENCHMARK,
+            "params": [
+                [repr(variant) for variant in L03_GIT_VARIANTS],
+                [str(size) for size in range(1, 65)],
+                ["'single'", "'all'"],
+            ],
+            "param_names": ["variant", "changed_files", "selection"],
+        },
+    }
+
+
+def _l03_profile(name: str) -> tuple[dict[str, Any], Any]:
+    runner = runpy.run_path(str(RUNNER))
+    assert name in runner["PROFILES"], f"missing required profile: {name}"
+    return runner, runner["PROFILES"][name]
+
+
+def test_l03_profiles_preserve_legacy_contracts() -> None:
+    runner = runpy.run_path(str(RUNNER))
+    assert set(runner["PROFILES"]) == L03_LEGACY_PROFILES | L03_NEW_PROFILES
+    # The existing parametrized profile test pins each legacy mode, selector and SHA.
+    with (RUNNER.parents[2] / "config.toml").open("rb") as stream:
+        jobs = tomllib.load(stream)["jobs"]
+    expected = {
+        "git_best_lint",
+        "git_best_format_check",
+        "git_best_unit",
+        "asv_git_best_smoke",
+        "asv_git_best",
+        "asv_rf01_formal",
+    }
+    assert expected <= jobs.keys()
+    for job in jobs.values():
+        argv = job.get("argv", [])
+        if "lab/performance/run_asv.py" in argv:
+            name = argv[argv.index("lab/performance/run_asv.py") + 1]
+            assert name in runner["PROFILES"]
+
+
+@pytest.mark.parametrize(
+    ("name", "expected_count"), [("git-best-smoke", 18), ("git-best", 768)]
+)
+def test_l03_git_best_profile_selects_intended_cases(
+    tmp_path: Path, name: str, expected_count: int
+) -> None:
+    runner, profile = _l03_profile(name)
+    pairs = (
+        ((1, "all"), (16, "single"), (64, "all"))
+        if name == "git-best-smoke"
+        else tuple(
+            (size, selection)
+            for size in range(1, 65)
+            for selection in ("single", "all")
+        )
+    )
+    expected = {
+        (variant, size, selection)
+        for variant in L03_GIT_VARIANTS
+        for size, selection in pairs
+    }
+    actual = {
+        (variant, size, selection)
+        for variant in L03_GIT_VARIANTS
+        for size in range(1, 65)
+        for selection in ("single", "all")
+        if re.search(
+            profile.selector,
+            f"{L03_GIT_BENCHMARK}({variant!r}, {size}, {selection!r})",
+        )
+    }
+    assert actual == expected
+    assert len(actual) == expected_count
+    write_json(tmp_path / "benchmarks.json", _l03_git_discovery())
+    assert runner["_validate_discovery"](profile, tmp_path) == {
+        "selected_cases": expected_count
+    }
+
+
+@pytest.mark.parametrize(
+    "scenario",
+    [
+        "missing",
+        "invalid_json",
+        "invalid_version",
+        "invalid_params",
+        "missing_variant",
+        "duplicate_axis",
+        "same_count_wrong_size",
+        "same_count_wrong_selection",
+    ],
+)
+def test_l03_git_best_rejects_invalid_discovery(tmp_path: Path, scenario: str) -> None:
+    runner, profile = _l03_profile("git-best")
+    catalog = _l03_git_discovery()
+    axes = catalog[L03_GIT_BENCHMARK]["params"]
+    path = tmp_path / "benchmarks.json"
+    if scenario == "invalid_version":
+        catalog["version"] = 99
+    elif scenario == "invalid_params":
+        catalog[L03_GIT_BENCHMARK]["params"] = "invalid"
+    elif scenario == "missing_variant":
+        axes[0].remove("'dulwich-stream'")
+    elif scenario == "duplicate_axis":
+        axes[1].append("64")
+    elif scenario == "same_count_wrong_size":
+        axes[1][-1] = "65"
+    elif scenario == "same_count_wrong_selection":
+        axes[2][-1] = "'other'"
+    if scenario == "invalid_json":
+        path.write_text("{", encoding="utf-8")
+    elif scenario != "missing":
+        write_json(path, catalog)
+    with pytest.raises((OSError, ValueError)):
+        runner["_validate_discovery"](profile, tmp_path)
+
+
+@pytest.mark.parametrize(
+    "scenario",
+    [
+        "missing_dulwich",
+        "wrong_dulwich",
+        "missing_pygit2",
+        "wrong_pygit2",
+        "unavailable",
+        "empty",
+        "malformed",
+        "second_env_mismatch",
+    ],
+)
+def test_l03_git_best_requires_actual_pinned_dependencies(
+    tmp_path: Path, scenario: str
+) -> None:
+    runner, profile = _l03_profile("git-best-smoke")
+    valid = [
+        ["dulwich", "1.2.22"],
+        ["pygit2", "1.21.0"],
+        ["ast-grep-py", "0.51.3"],
+    ]
+    inventory = {"env-a": {"runtime": {"distributions": valid}}}
+    write_json(tmp_path / "inventory.json", inventory)
+    runner["_validate_dependencies"](profile, tmp_path, "inventory.json")
+    path = "inventory.json"
+    if scenario == "missing_dulwich":
+        valid[:] = [item for item in valid if item[0] != "dulwich"]
+    elif scenario == "wrong_dulwich":
+        valid[0][1] = "0.0.0"
+    elif scenario == "missing_pygit2":
+        valid[:] = [item for item in valid if item[0] != "pygit2"]
+    elif scenario == "wrong_pygit2":
+        valid[1][1] = "0.0.0"
+    elif scenario == "unavailable":
+        path = runner["UNAVAILABLE"]
+    elif scenario == "empty":
+        inventory.clear()
+    elif scenario == "malformed":
+        inventory["env-a"]["runtime"]["distributions"] = [["dulwich"]]
+    elif scenario == "second_env_mismatch":
+        inventory["env-b"] = {
+            "runtime": {"distributions": [["dulwich", "0.0.0"], ["pygit2", "1.21.0"]]}
+        }
+    write_json(tmp_path / "inventory.json", inventory)
+    expected_message = {
+        "missing_dulwich": r"env-a requires dulwich==1\.2\.22; found missing\.",
+        "wrong_dulwich": r"env-a requires dulwich==1\.2\.22; found 0\.0\.0\.",
+        "missing_pygit2": r"env-a requires pygit2==1\.21\.0; found missing\.",
+        "wrong_pygit2": r"env-a requires pygit2==1\.21\.0; found 0\.0\.0\.",
+        "unavailable": "Required ASV environment inventory unavailable",
+        "empty": "Invalid or empty ASV environment inventory",
+        "malformed": "Invalid ASV distribution inventory: env-a",
+        "second_env_mismatch": r"env-b requires dulwich==1\.2\.22; found 0\.0\.0\.",
+    }[scenario]
+    with pytest.raises(ValueError, match=expected_message):
+        runner["_validate_dependencies"](profile, tmp_path, path)
+
+
+def test_l03_git_best_trial_matrix_is_profile_local(tmp_path: Path) -> None:
+    runner, profile = _l03_profile("git-best-smoke")
+    original = RUNNER.parent / "asv.conf.jsonc"
+    before = original.read_bytes()
+    performance = tmp_path / PERFORMANCE
+    run_dir = performance / ".asv/runs/fixture"
+    snapshot = performance / ".asv/runs/fixture/snapshot"
+    snapshot.mkdir(parents=True)
+    shutil.copyfile(RUNNER.parents[2] / "uv.lock", snapshot / "uv.lock")
+    trial = json.loads(
+        runner["_trial_config"](
+            original, performance, run_dir, BASELINE, profile=profile
+        )
+    )
+    required = dict(json.loads(before)["matrix"]["req"])
+    required["dulwich"] = ["1.2.22"]
+    required["pygit2"] = ["1.21.0"]
+    required["ast-grep-py"] = ["0.51.3"]
+    assert trial["matrix"]["req"] == required
+    assert original.read_bytes() == before
+
+
+def test_l03_git_best_snapshot_requires_helpers(checkout: tuple[Path, str]) -> None:
+    runner, profile = _l03_profile("git-best-smoke")
+    root, _ = checkout
+    suite = root / PERFORMANCE / "benchmarks"
+    (suite / "__init__.py").write_text("", encoding="utf-8")
+    (suite / "git_best_diff.py").write_text("VALUE = 1\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="git_backend_comparison"):
+        runner["_snapshot_inputs"](root, root / "snapshot", profile=profile)
+    (suite / "git_backend_comparison.py").write_text("VALUE = 1\n", encoding="utf-8")
+    (suite / "fixture.txt").write_text("fixture\n", encoding="utf-8")
+    hashes = runner["_snapshot_inputs"](root, root / "snapshot", profile=profile)
+    expected = {
+        "__init__.py",
+        "git_best_diff.py",
+        "git_backend_comparison.py",
+        "fixture.txt",
+    }
+    assert {
+        p.name for p in (root / "snapshot" / PERFORMANCE / "benchmarks").iterdir()
+    } == expected
+    for name in expected:
+        assert (PERFORMANCE / "benchmarks" / name).as_posix() in hashes
+
+
+@pytest.mark.parametrize(
+    ("name", "expected_count"), [("measurement-smoke", 9), ("rf01-formal", 11)]
+)
+def test_l03_measurement_and_rf01_discovery(
+    tmp_path: Path, name: str, expected_count: int
+) -> None:
+    runner, profile = _l03_profile(name)
+    measurement = "measurement_middleware.Sample.time_measure"
+    catalog = "catalog_reads.Sample.time_read"
+    discovery = {
+        "version": 2,
+        measurement: {"name": measurement, "params": [[str(i) for i in range(9)]]},
+        catalog: {"name": catalog, "params": [["1", "2"]]},
+    }
+    path = tmp_path / "benchmarks.json"
+    write_json(path, discovery)
+    assert runner["_validate_discovery"](profile, tmp_path) == {
+        "selected_cases": expected_count
+    }
+    del discovery[catalog if name == "rf01-formal" else measurement]
+    write_json(path, discovery)
+    with pytest.raises(ValueError, match="Required ASV selector matched no cases:"):
+        runner["_validate_discovery"](profile, tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("scenario", "expected_exit"),
+    [("valid", 0), ("missing_variant", 1), ("wrong_pin", 1)],
+)
+def test_l03_git_best_run_guards_and_archive(
+    checkout: tuple[Path, str], scenario: str, expected_exit: int
+) -> None:
+    root, head = checkout
+    suite = root / PERFORMANCE / "benchmarks"
+    for name in ("__init__.py", "git_best_diff.py", "git_backend_comparison.py"):
+        (suite / name).write_text("VALUE = 1\n", encoding="utf-8")
+
+    def execute(argv: list[str], cwd: Path, stdout: BinaryIO, stderr: BinaryIO) -> int:
+        code = simulate_asv(argv, cwd, stdout, stderr)
+        if argv[3] != "run":
+            return code
+        path, config = asv_config(argv)
+        catalog = _l03_git_discovery()
+        if scenario == "missing_variant":
+            catalog[L03_GIT_BENCHMARK]["params"][0].remove("'dulwich-stream'")
+        write_json(path.parent / config["results_dir"] / "benchmarks.json", catalog)
+        env = path.parent / config["env_dir"] / "fixture"
+        venv.EnvBuilder(with_pip=False).create(env)
+        (site_packages,) = env.glob("lib/python*/site-packages")
+        packages = {
+            "pygit2": "1.21.0",
+            "dulwich": "0.0.0" if scenario == "wrong_pin" else "1.2.22",
+            "ast-grep-py": "0.51.3",
+        }
+        for name, version in packages.items():
+            metadata = site_packages / f"{name}-{version}.dist-info"
+            metadata.mkdir()
+            (metadata / "METADATA").write_text(
+                f"Name: {name}\nVersion: {version}\n", encoding="utf-8"
+            )
+        return code
+
+    assert run_profile("git-best-smoke", root, execute_asv=execute) == expected_exit
+    (run_dir,) = local_runs(root)
+    archive = root / PERFORMANCE / "archive/runs" / run_dir.name
+    manifest = read_json(archive / "manifest.json")
+    assert manifest["source_sha"] == head
+    assert manifest["exit_status"] == expected_exit
+    assert manifest["commands"][-1]["exit_status"] == 0
+    assert "--quick" in manifest["commands"][-1]["argv"]
+    assert "--dry-run" in manifest["commands"][-1]["argv"]
+    assert (archive / "SHA256SUMS.json").is_file()
+    assert not (root / "lab/results/runs.jsonl").exists()
+    if scenario == "valid":
+        assert manifest["discovery"] == {"selected_cases": 18}
+        assert "error" not in manifest
+    else:
+        assert "error" in manifest
+
+
+@pytest.mark.parametrize("name", ["baseline-smoke", "baseline"])
+def test_l03_baseline_snapshot_excludes_unselected_imports(
+    checkout: tuple[Path, str], name: str
+) -> None:
+    root, _ = checkout
+    suite = root / PERFORMANCE / "benchmarks"
+    (suite / "git_workloads.py").write_text(
+        "from utility_mcp.tools.git_operations import GitOperations\n",
+        encoding="utf-8",
+    )
+    (suite / "fixture.json").write_text("{}", encoding="utf-8")
+    runner, profile = _l03_profile(name)
+    hashes = runner["_snapshot_inputs"](root, root / "snapshot", profile=profile)
+    expected = {
+        "__init__.py",
+        "sqlite_writer.py",
+        "catalog_reads.py",
+        "integration_tests.py",
+        "fixture.json",
+    }
+    snapshot = root / "snapshot" / PERFORMANCE / "benchmarks"
+    assert {path.name for path in snapshot.iterdir()} == expected
+    assert profile.selector == "sqlite_writer|catalog_reads|integration_tests"
+    assert profile.source_sha == BASELINE
+    for filename in expected:
+        assert (PERFORMANCE / "benchmarks" / filename).as_posix() in hashes
+
+
+@pytest.mark.parametrize("name", ["baseline-smoke", "baseline"])
+def test_l03_baseline_snapshot_requires_selected_modules(
+    checkout: tuple[Path, str], name: str
+) -> None:
+    root, _ = checkout
+    (root / PERFORMANCE / "benchmarks/sqlite_writer.py").unlink()
+    runner, profile = _l03_profile(name)
+    with pytest.raises(
+        ValueError, match=r"Required ASV discovery files missing:.*sqlite_writer"
+    ):
+        runner["_snapshot_inputs"](root, root / "snapshot", profile=profile)
+
+
+@pytest.mark.parametrize(
+    ("name", "requires_binding"),
+    [
+        ("check", True),
+        ("measurement-smoke", True),
+        ("rf01-formal", True),
+        ("git-best-smoke", True),
+        ("git-best", True),
+        ("target-smoke", True),
+        ("target", True),
+        ("sdk-target-smoke", True),
+        ("sdk-target", True),
+        ("baseline-smoke", False),
+        ("baseline", False),
+        ("sdk-baseline-smoke", False),
+        ("sdk-baseline", False),
+    ],
+)
+def test_adoption_trial_matrix(
+    tmp_path: Path, name: str, *, requires_binding: bool
+) -> None:
+    runner, profile = _l03_profile(name)
+    original = RUNNER.parent / "asv.conf.jsonc"
+    performance = tmp_path / PERFORMANCE
+    snapshot = performance / ".asv/runs/fixture/snapshot"
+    snapshot.mkdir(parents=True)
+    shutil.copyfile(RUNNER.parents[2] / "uv.lock", snapshot / "uv.lock")
+    trial = json.loads(
+        runner["_trial_config"](
+            original,
+            performance,
+            performance / ".asv/runs/fixture",
+            profile.source_sha or "0" * 40,
+            profile=profile,
+        )
+    )
+    requirements = trial["matrix"]["req"]
+    if requires_binding:
+        with (RUNNER.parents[2] / "uv.lock").open("rb") as stream:
+            lock = tomllib.load(stream)
+        (locked,) = (
+            item["version"] for item in lock["package"] if item["name"] == "ast-grep-py"
+        )
+        assert requirements["ast-grep-py"] == [locked]
+    else:
+        assert "ast-grep-py" not in requirements
+
+
+@pytest.mark.parametrize("binding", [None, "0.0.0"])
+def test_adoption_binding_inventory(tmp_path: Path, binding: str | None) -> None:
+    runner, profile = _l03_profile("git-best-smoke")
+    distributions = [
+        ["dulwich", "1.2.22"],
+        ["pygit2", "1.21.0"],
+    ]
+    if binding is not None:
+        distributions.append(["ast-grep-py", binding])
+    write_json(
+        tmp_path / "inventory.json",
+        {"env-a": {"runtime": {"distributions": distributions}}},
+    )
+    with pytest.raises(ValueError, match="ast-grep-py"):
+        runner["_validate_dependencies"](profile, tmp_path, "inventory.json")
+
+
+@pytest.mark.parametrize("mode", ["default", "explicit"])
+def test_adoption_isolated_rust_home(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mode: str
+) -> None:
+    original_home = tmp_path / "operator"
+    original_home.mkdir()
+    monkeypatch.setenv("HOME", str(original_home))
+
+    expected = {}
+    for name, suffix in (
+        ("CARGO_HOME", ".cargo"),
+        ("RUSTUP_HOME", ".rustup"),
+    ):
+        monkeypatch.delenv(name, raising=False)
+        value = original_home / suffix
+        if mode == "explicit":
+            value = tmp_path / name
+            monkeypatch.setenv(name, str(value))
+        expected[name] = str(value)
+
+    run_dir = tmp_path / "run"
+    run_dir.mkdir()
+    runner = runpy.run_path(str(RUNNER))
+    execute = runner["_isolated_asv_executor"](run_dir)
+    output = tmp_path / "child.json"
+    errors = tmp_path / "child.stderr"
+
+    with output.open("wb") as stdout, errors.open("wb") as stderr:
+        code = execute(
+            [
+                sys.executable,
+                "-c",
+                (
+                    "import os,json; print(json.dumps({k:os.environ.get(k) "
+                    "for k in ('HOME','CARGO_HOME','RUSTUP_HOME')}))"
+                ),
+            ],
+            tmp_path,
+            stdout,
+            stderr,
+        )
+
+    assert code == 0
+    assert read_json(output) == {
+        "HOME": str((run_dir / "home").resolve()),
+        **expected,
+    }
+    assert Path.home() == original_home

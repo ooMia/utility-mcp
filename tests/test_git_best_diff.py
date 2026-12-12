@@ -33,7 +33,7 @@ def test_diff_metadata_and_read_only(
         pytest.skip("optional git-experimental dependency not installed")
     monkeypatch.syspath_prepend(str(Path(__file__).parents[1] / "lab/performance"))
     # Import the benchmark only after selecting the local ASV suite.
-    from benchmarks.git_best_diff import DiffScenario  # noqa: PLC0415
+    from benchmarks.git_best_diff import DiffScenario
 
     scenario = DiffScenario(tmp_path / "repo", changed, selection)
     before = scenario.git_snapshot()

@@ -1,7 +1,5 @@
 """Run one fixed ASV profile and retain evidence for its exact source and harness."""
 
-# ruff: noqa: INP001
-
 import argparse
 import hashlib
 import json
@@ -17,6 +15,7 @@ import tempfile
 import tomllib
 from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
+from itertools import product
 from pathlib import Path
 from typing import BinaryIO, NamedTuple
 
@@ -34,8 +33,48 @@ PUBLICATION_INPUTS = tuple(
 )
 BASELINE_SHA = "71c835aa0414efe40afdcf46525e9a1cd17a72ee"
 BASELINE_SUITE = "sqlite_writer|catalog_reads|integration_tests"
+BASELINE_MODULES = ("sqlite_writer.py", "catalog_reads.py", "integration_tests.py")
 TARGET_SUITE = "observation_writer.CompletedWriter|request_payloads|observation_query|integration_tests"
 SDK_SUITE = "observation_writer.SDKRequests"
+DISCOVERY_VERSION = 2
+DISTRIBUTION_ENTRY_SIZE = 2
+MEASUREMENT_SELECTOR = r"^measurement_middleware\."
+CATALOG_SELECTOR = r"^catalog_reads\."
+GIT_BEST_NAME = "git_best_diff.GitBestDiff.time_metadata"
+GIT_BEST_MODULES = ("git_best_diff.py", "git_backend_comparison.py")
+GIT_BEST_VARIANTS = (
+    "pygit2-buffer",
+    "pygit2-blob",
+    "dulwich-roundtrip",
+    "dulwich-stream",
+    "cli-per-file",
+    "cli-batch",
+)
+HEAD_AST_GREP_DEPENDENCY = ("ast-grep-py", "0.51.3")
+GIT_BEST_DEPENDENCIES = (
+    ("dulwich", "1.2.22"),
+    ("pygit2", "1.21.0"),
+    HEAD_AST_GREP_DEPENDENCY,
+)
+GIT_BEST_PREFIX = rf"^{re.escape(GIT_BEST_NAME)}\("
+GIT_BEST_FORMAL = tuple(
+    rf"{GIT_BEST_PREFIX}{variant!r}, " for variant in GIT_BEST_VARIANTS
+)
+GIT_BEST_SMOKE = tuple(
+    rf"{GIT_BEST_PREFIX}{variant!r}, (?:1, 'all'|16, 'single'|64, 'all')\)$"
+    for variant in GIT_BEST_VARIANTS
+)
+GIT_BEST_SMOKE_CASES = frozenset(
+    f"{GIT_BEST_NAME}({variant!r}, {size}, {selection!r})"
+    for variant in GIT_BEST_VARIANTS
+    for size, selection in ((1, "all"), (16, "single"), (64, "all"))
+)
+GIT_BEST_FORMAL_CASES = frozenset(
+    f"{GIT_BEST_NAME}({variant!r}, {size}, {selection!r})"
+    for variant in GIT_BEST_VARIANTS
+    for size in range(1, 65)
+    for selection in ("single", "all")
+)
 
 PRODUCT_PATHS = (
     "src",
@@ -82,13 +121,53 @@ class Profile(NamedTuple):
     mode: str
     selector: str | None = None
     source_sha: str | None = None
+    required_selectors: tuple[str, ...] = ()
+    expected_cases: int | None = None
+    required_dependencies: tuple[tuple[str, str], ...] = ()
+    discovery_modules: tuple[str, ...] = ()
+    expected_case_names: frozenset[str] = frozenset()
 
 
 PROFILES = {
     "check": Profile("check"),
-    "measurement-smoke": Profile("smoke", r"^measurement_middleware\."),
-    "baseline-smoke": Profile("smoke", BASELINE_SUITE, BASELINE_SHA),
-    "baseline": Profile("formal", BASELINE_SUITE, BASELINE_SHA),
+    "measurement-smoke": Profile(
+        "smoke",
+        MEASUREMENT_SELECTOR,
+        required_selectors=(MEASUREMENT_SELECTOR,),
+        expected_cases=9,
+        discovery_modules=("measurement_middleware.py",),
+    ),
+    "rf01-formal": Profile(
+        "formal",
+        f"{MEASUREMENT_SELECTOR}|{CATALOG_SELECTOR}",
+        required_selectors=(MEASUREMENT_SELECTOR, CATALOG_SELECTOR),
+        expected_cases=11,
+        discovery_modules=("measurement_middleware.py", "catalog_reads.py"),
+    ),
+    "git-best-smoke": Profile(
+        "smoke",
+        "|".join(GIT_BEST_SMOKE),
+        required_selectors=GIT_BEST_SMOKE,
+        expected_cases=18,
+        required_dependencies=GIT_BEST_DEPENDENCIES,
+        discovery_modules=GIT_BEST_MODULES,
+        expected_case_names=GIT_BEST_SMOKE_CASES,
+    ),
+    "git-best": Profile(
+        "formal",
+        "|".join(GIT_BEST_FORMAL),
+        required_selectors=GIT_BEST_FORMAL,
+        expected_cases=768,
+        required_dependencies=GIT_BEST_DEPENDENCIES,
+        discovery_modules=GIT_BEST_MODULES,
+        expected_case_names=GIT_BEST_FORMAL_CASES,
+    ),
+    "baseline-smoke": Profile(
+        "smoke", BASELINE_SUITE, BASELINE_SHA, discovery_modules=BASELINE_MODULES
+    ),
+    "baseline": Profile(
+        "formal", BASELINE_SUITE, BASELINE_SHA, discovery_modules=BASELINE_MODULES
+    ),
     "sdk-baseline-smoke": Profile("smoke", SDK_SUITE, BASELINE_SHA),
     "sdk-baseline": Profile("formal", SDK_SUITE, BASELINE_SHA),
     "target-smoke": Profile("smoke", TARGET_SUITE),
@@ -232,10 +311,30 @@ def _snapshot_files(root: Path) -> Iterable[Path]:
 
 
 def _snapshot_inputs(
-    root: Path, snapshot_dir: Path, publication_inputs: tuple[Path, ...] = ()
+    root: Path,
+    snapshot_dir: Path,
+    publication_inputs: tuple[Path, ...] = (),
+    *,
+    profile: Profile | None = None,
 ) -> dict[str, str]:
     paths = [Path("uv.lock"), ORIGINAL_CONFIG, RUNNER, *publication_inputs]
-    paths.extend(path.relative_to(root) for path in _snapshot_files(root / BENCHMARKS))
+    suite = [path.relative_to(root) for path in _snapshot_files(root / BENCHMARKS)]
+    if profile is not None and profile.discovery_modules:
+        required = {
+            BENCHMARKS / "__init__.py",
+            *(BENCHMARKS / name for name in profile.discovery_modules),
+        }
+        missing = required.difference(suite)
+        if missing:
+            names = ", ".join(path.as_posix() for path in sorted(missing))
+            raise ValueError(f"Required ASV discovery files missing: {names}")
+        # ASV imports modules before applying selectors. Keep required code and data.
+        suite = [
+            path
+            for path in suite
+            if path in required or path.suffix not in {".py", ".so", ".pyd"}
+        ]
+    paths.extend(suite)
     if (root / "config.toml").is_file():
         paths.append(Path("config.toml"))
     hashes = {}
@@ -253,7 +352,7 @@ def _trial_config(
     run_dir: Path,
     source_sha: str,
     *,
-    profile: Profile,
+    profile: Profile | None = None,
 ) -> bytes:
     # The repository's original config uses JSON syntax with the .jsonc extension.
     config = json.loads(original.read_bytes())
@@ -267,14 +366,19 @@ def _trial_config(
     )
     for kind in ("env", "results", "html"):
         config[f"{kind}_dir"] = (run_dir.relative_to(performance) / kind).as_posix()
-    if profile.source_sha is None:
-        with (run_dir / "snapshot" / "uv.lock").open("rb") as lockfile:
-            packages = tomllib.load(lockfile).get("package", [])
-        for package in packages:
-            if package["name"] == "ast-grep-py":
-                requirements = config.setdefault("matrix", {}).setdefault("req", {})
-                requirements["ast-grep-py"] = [package["version"]]
-                break
+    if profile is not None:
+        dependencies = dict(profile.required_dependencies)
+        if profile.source_sha is None and "ast-grep-py" not in dependencies:
+            with (run_dir / "snapshot" / "uv.lock").open("rb") as lockfile:
+                packages = tomllib.load(lockfile).get("package", [])
+            for package in packages:
+                if package["name"] == "ast-grep-py":
+                    dependencies["ast-grep-py"] = package["version"]
+                    break
+        if dependencies:
+            requirements = config.setdefault("matrix", {}).setdefault("req", {})
+            for name, version in dependencies.items():
+                requirements[name] = [version]
     return (json.dumps(config, indent=2, sort_keys=True) + "\n").encode()
 
 
@@ -303,8 +407,70 @@ def _asv_commands(profile: Profile, config: Path, source_sha: str) -> list[list[
     ]
 
 
+def _unique_json_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
+def _discovered_cases(metadata: object) -> set[str]:
+    if not isinstance(metadata, dict) or metadata.get("version") != DISCOVERY_VERSION:
+        raise ValueError("Invalid benchmarks.json version or structure.")
+    cases: set[str] = set()
+    for name, benchmark in metadata.items():
+        if name == "version":
+            continue
+        if not isinstance(benchmark, dict) or benchmark.get("name") != name:
+            raise ValueError(f"Invalid benchmarks.json entry: {name}")
+        params = benchmark.get("params")
+        if not isinstance(params, list) or any(
+            not isinstance(axis, list)
+            or not axis
+            or not all(isinstance(value, str) for value in axis)
+            or len(set(axis)) != len(axis)
+            for axis in params
+        ):
+            raise ValueError(f"Invalid or duplicate benchmarks.json params: {name}")
+        generated = (
+            [f"{name}({', '.join(values)})" for values in product(*params)]
+            if params
+            else [name]
+        )
+        if len(set(generated)) != len(generated) or cases.intersection(generated):
+            raise ValueError(f"Duplicate ASV cases: {name}")
+        cases.update(generated)
+    return cases
+
+
+def _validate_discovery(profile: Profile, results: Path) -> dict[str, int]:
+    metadata = json.loads(
+        (results / "benchmarks.json").read_bytes(),
+        object_pairs_hook=_unique_json_object,
+    )
+    cases = _discovered_cases(metadata)
+    selected = set()
+    for selector in profile.required_selectors:
+        matches = {case for case in cases if re.search(selector, case)}
+        if not matches:
+            raise ValueError(f"Required ASV selector matched no cases: {selector}")
+        selected.update(matches)
+    actual = {case for case in cases if re.search(profile.selector or "", case)}
+    if selected != actual:
+        raise ValueError("Required ASV selectors disagree with the CLI selector.")
+    if profile.expected_cases is not None and len(selected) != profile.expected_cases:
+        raise ValueError(
+            f"Expected {profile.expected_cases} ASV cases, found {len(selected)}."
+        )
+    if profile.expected_case_names and selected != profile.expected_case_names:
+        raise ValueError("Discovered Git Best case set differs from the expected set.")
+    return {"selected_cases": len(selected)}
+
+
 def _isolated_asv_executor(run_dir: Path) -> ASVExecutor:
-    """Keep per-run ASV machine state isolated from shared toolchain storage."""
+    """Keep ASV machine state isolated without relocating toolchain storage."""
     original_home = Path.home()
     env = os.environ.copy()
     for key, suffix in (
@@ -360,6 +526,56 @@ def _inventory_environments(run_dir: Path) -> str:
     path = "results/asv-environments.json"
     _write_json(run_dir / path, inventories)
     return path
+
+
+class ASVInventoryError(ValueError):
+    """Reject missing, malformed or incompatible ASV environment evidence."""
+
+
+def _installed_distributions(details: object, env_name: str) -> dict[str, str]:
+    runtime = details.get("runtime") if isinstance(details, dict) else None
+    if not isinstance(runtime, dict):
+        raise ASVInventoryError(f"ASV environment inventory unavailable: {env_name}")
+    distributions = runtime.get("distributions")
+    if not isinstance(distributions, list):
+        raise ASVInventoryError(f"Invalid ASV distribution inventory: {env_name}")
+    installed = {}
+    for entry in distributions:
+        if (
+            not isinstance(entry, list)
+            or len(entry) != DISTRIBUTION_ENTRY_SIZE
+            or not all(isinstance(value, str) and value for value in entry)
+        ):
+            raise ASVInventoryError(f"Invalid ASV distribution inventory: {env_name}")
+        name, version = entry
+        normalized = re.sub(r"[-_.]+", "-", name).lower()
+        if normalized in installed:
+            raise ASVInventoryError(
+                f"Duplicate ASV distribution: {env_name}/{normalized}"
+            )
+        installed[normalized] = version
+    return installed
+
+
+def _validate_dependencies(
+    profile: Profile, run_dir: Path, inventory_path: str
+) -> None:
+    if inventory_path == UNAVAILABLE:
+        raise ASVInventoryError("Required ASV environment inventory unavailable.")
+    inventory = json.loads(
+        (run_dir / inventory_path).read_bytes(), object_pairs_hook=_unique_json_object
+    )
+    if not isinstance(inventory, dict) or not inventory:
+        raise ASVInventoryError("Invalid or empty ASV environment inventory.")
+    for env_name, details in inventory.items():
+        installed = _installed_distributions(details, env_name)
+        for name, version in profile.required_dependencies:
+            actual = installed.get(name)
+            if actual != version:
+                raise ASVInventoryError(
+                    f"ASV environment {env_name} requires {name}=={version}; "
+                    f"found {actual or 'missing'}."
+                )
 
 
 def _archive_files(run_dir: Path) -> Iterable[Path]:
@@ -475,7 +691,7 @@ def _capture_harness(
     )
 
     snapshot_dir = run_dir / "snapshot"
-    hashes = _snapshot_inputs(root, snapshot_dir, publication_inputs)
+    hashes = _snapshot_inputs(root, snapshot_dir, publication_inputs, profile=profile)
     manifest["sha256"] = hashes
     if profile.mode == "formal" and profile.source_sha is None and product_status:
         raise RuntimeError(
@@ -500,7 +716,7 @@ def _publication_failure(
     }
 
 
-def _valid_publication_success(  # noqa: PLR0911
+def _valid_publication_success(
     result: dict[str, object], manifest: dict[str, object]
 ) -> bool:
     """Validate the child receipt contract, not the already verified store bytes."""
@@ -568,7 +784,7 @@ def _valid_publication_success(  # noqa: PLR0911
     return result["measurement_succeeded"] is expected
 
 
-def _publish_structured_record(  # noqa: C901, PLR0911
+def _publish_structured_record(
     archive: Path, store: Path, manifest: dict[str, object]
 ) -> dict[str, object]:
     """Use the captured adapter generation, without modifying the archive."""
@@ -604,10 +820,10 @@ def _publish_structured_record(  # noqa: C901, PLR0911
 
     try:
         if child.stderr or len(child.stdout) > PUBLICATION_OUTPUT_LIMIT:
-            raise ValueError("Invalid publication output")  # noqa: TRY301
+            raise ValueError("Invalid publication output")
         result = json.loads(child.stdout)
         if not isinstance(result, dict):
-            raise TypeError("Invalid publication receipt")  # noqa: TRY301
+            raise TypeError("Invalid publication receipt")
         if child.returncode == 1 and result.get("status") == "failed":
             if (
                 set(result)
@@ -623,10 +839,10 @@ def _publish_structured_record(  # noqa: C901, PLR0911
                 or result.get("recovery_path") != str(archive.absolute())
                 or type(result.get("may_have_appended")) is not bool
             ):
-                raise ValueError("Invalid publication failure receipt")  # noqa: TRY301
+                raise ValueError("Invalid publication failure receipt")
             return result
         if child.returncode != 0 or not _valid_publication_success(result, manifest):
-            raise ValueError("Invalid publication success receipt")  # noqa: TRY301
+            raise ValueError("Invalid publication success receipt")
         return result
     except ValueError, TypeError:
         return _publication_failure(
@@ -636,7 +852,31 @@ def _publish_structured_record(  # noqa: C901, PLR0911
         return result
 
 
-def run_profile(  # noqa: PLR0915
+def _finalize_environment_inventory(
+    profile: Profile,
+    run_dir: Path,
+    manifest: dict[str, object],
+    exit_status: int,
+) -> int:
+    """Capture runtime evidence without overriding an existing command failure."""
+    try:
+        manifest["asv_environment_inventory"] = _inventory_environments(run_dir)
+    except OSError as error:
+        manifest["asv_environment_inventory_error"] = str(error)
+        if exit_status == 0 and profile.required_dependencies:
+            return 1
+    if exit_status == 0 and profile.required_dependencies:
+        try:
+            _validate_dependencies(
+                profile, run_dir, str(manifest["asv_environment_inventory"])
+            )
+        except (OSError, ValueError) as error:
+            exit_status = 1
+            manifest["error"] = f"{type(error).__name__}: {error}"
+    return exit_status
+
+
+def run_profile(
     name: str,
     root: Path,
     *,
@@ -712,6 +952,8 @@ def run_profile(  # noqa: PLR0915
             manifest,
             execute_asv,
         )
+        if exit_status == 0 and profile.required_selectors:
+            manifest["discovery"] = _validate_discovery(profile, results)
     except (
         OSError,
         RuntimeError,
@@ -722,10 +964,9 @@ def run_profile(  # noqa: PLR0915
         exit_status = 130 if isinstance(error, KeyboardInterrupt) else 1
         manifest["error"] = f"{type(error).__name__}: {error}"
     finally:
-        try:
-            manifest["asv_environment_inventory"] = _inventory_environments(run_dir)
-        except OSError as error:
-            manifest["asv_environment_inventory_error"] = str(error)
+        exit_status = _finalize_environment_inventory(
+            profile, run_dir, manifest, exit_status
+        )
         if trial is not None:
             try:
                 trial.unlink(missing_ok=True)
@@ -749,7 +990,7 @@ def run_profile(  # noqa: PLR0915
             if archive_ready
             else _publication_failure(run_dir, "archive_failed", stage="archive")
         )
-        print(  # noqa: T201
+        print(
             "ASV_PUBLICATION "
             + json.dumps(publication, allow_nan=False, sort_keys=True)
         )
@@ -759,7 +1000,7 @@ def run_profile(  # noqa: PLR0915
         ):
             exit_status = exit_status or 1
 
-    print(f"ASV {name}: exit {exit_status}; evidence {manifest_path}")  # noqa: T201
+    print(f"ASV {name}: exit {exit_status}; evidence {manifest_path}")
     return exit_status
 
 

@@ -81,10 +81,10 @@ def observe_call(
     start = perf_counter_ns()
     try:
         response = _invoke(invoke)
+        return response
     finally:
         if call_id is not None:
             _record_response(measurement, call_id, response, perf_counter_ns() - start)
-    return response
 
 
 def discover(catalog: Catalog, query: str) -> CallToolResult:

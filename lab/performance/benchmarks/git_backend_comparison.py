@@ -6,12 +6,11 @@ Each stage timing includes index reset, cooperative lock, private index preparat
 and single publication; independent full CLI oracles run OUTSIDE timing.
 """
 
-# ruff: noqa: ANN001, ANN201, D101, D102, D103, S101, S603, S607, PLC0415, C901, SLF001, ANN002, ANN204, FBT002, PLW2901, T201, ARG002
+# ruff: noqa: S603, S607 - fixed Git fixture commands
 import base64
 import copy
 import gc
 import hashlib
-import importlib.util
 import io
 import json
 import os
@@ -119,21 +118,26 @@ class LibraryScenario:
             repo = pygit2.Repository(str(self.root))
             index = repo.index
             for path in self.paths:
-                old = repo[index[path].id].data
+                blob = repo[index[path].id]
+                assert isinstance(blob, pygit2.Blob)
+                old = blob.data
                 new = (self.root / path).read_bytes()
                 self._patch_buffers.append((old, new))
                 patch = pygit2.Patch.create_from(old, new, path, path)
                 results.append((path, patch))
             return results
-        from dulwich.diff import write_blob_diff
+        from dulwich.index import IndexEntry
         from dulwich.objects import Blob
-        from dulwich.patch import parse_unified_diff
+        from dulwich.patch import parse_unified_diff, write_blob_diff
 
         with self.repo() as repo:
             index = repo.open_index()
             for path in self.paths:
                 key = os.fsencode(path)
-                old = repo.object_store[index[key].sha]
+                entry = index[key]
+                assert isinstance(entry, IndexEntry)
+                old = repo.object_store[entry.sha]
+                assert isinstance(old, Blob)
                 new = Blob.from_string((self.root / path).read_bytes())
                 output = io.BytesIO()
                 write_blob_diff(output, (key, 0o100644, old), (key, 0o100644, new))
@@ -186,8 +190,10 @@ class LibraryScenario:
                 index = pygit2.Index(str(temporary))
                 for path, patch in patches:
                     entry = index[path]
+                    blob = repo[entry.id]
+                    assert isinstance(blob, pygit2.Blob)
                     replacement = GitOperations._replacement(
-                        repo[entry.id].data, patch.hunks[: self.hunks]
+                        blob.data, patch.hunks[: self.hunks]
                     )
                     index.add(
                         pygit2.IndexEntry(
@@ -196,6 +202,7 @@ class LibraryScenario:
                     )
                 index.write()
             else:
+                from dulwich.index import IndexEntry
                 from dulwich.objects import Blob
                 from dulwich.patch import apply_patch_hunks
 
@@ -206,7 +213,10 @@ class LibraryScenario:
                         patch.hunks = patch.hunks[: self.hunks]
                         key = os.fsencode(path)
                         entry = copy.copy(index[key])
-                        old = repo.object_store[entry.sha].data
+                        assert isinstance(entry, IndexEntry)
+                        old_blob = repo.object_store[entry.sha]
+                        assert isinstance(old_blob, Blob)
+                        old = old_blob.data
                         # LF-only boundaries, unlike bytes.splitlines().
                         parts = old.split(b"\n")
                         lines = [v + b"\n" for v in parts[:-1]]
@@ -359,7 +369,7 @@ def run(output, pure=False, repeats=5):
         "Py_GIL_DISABLED": sysconfig.get_config_var("Py_GIL_DISABLED"),
         "dulwich": importlib.metadata.version("dulwich"),
         "extensions": extensions,
-        "pygit2": pygit2.__version__,
+        "pygit2": importlib.metadata.version("pygit2"),
         "libgit2": pygit2.LIBGIT2_VERSION,
         "platform": platform.platform(),
         "peak_rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,

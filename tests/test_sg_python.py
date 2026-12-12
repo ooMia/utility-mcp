@@ -35,7 +35,7 @@ def test_binding_body_subtree_and_overlap_rejection(tmp_path: Path) -> None:
     body = binding.inspect_node(found["nodes"][0]["node_ref"], field="body")
     assert body["text"] == "return f(g(x))"
     calls = binding.query("sample.py", {"kind": "call"}, scope_ref=body["node_ref"])
-    assert len(calls["nodes"]) == 2  # noqa: PLR2004 - nested calls
+    assert len(calls["nodes"]) == 2  # nested calls
     with pytest.raises(RWError, match="overlap"):
         binding.replace_nodes(
             [node["node_ref"] for node in calls["nodes"]], ["h()", "i()"]

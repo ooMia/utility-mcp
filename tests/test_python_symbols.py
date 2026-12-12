@@ -144,7 +144,7 @@ def test_identical_symbol_request_replays_without_another_write(
 def test_symbol_request_id_conflict_preserves_committed_bytes(
     symbols: PythonSymbols,
     symbol_edit_args: Object,
-    committed_symbol_edit: Object,  # noqa: ARG001 - establish the committed request
+    committed_symbol_edit: Object,  # establish the committed request
     target: Path,
 ) -> None:
     """A reused ID with different content cannot overwrite a committed change."""
@@ -156,7 +156,7 @@ def test_symbol_request_id_conflict_preserves_committed_bytes(
 def test_stale_symbol_reference_preserves_committed_bytes(
     symbols: PythonSymbols,
     symbol_edit_args: Object,
-    committed_symbol_edit: Object,  # noqa: ARG001 - establish changed source
+    committed_symbol_edit: Object,  # establish changed source
     target: Path,
 ) -> None:
     """An old reference with a fresh request ID cannot overwrite changed source."""

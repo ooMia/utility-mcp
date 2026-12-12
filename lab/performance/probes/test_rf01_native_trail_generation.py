@@ -18,7 +18,7 @@ def trail(capsys):
     executable = os.environ.get("UTILITY_MCP_TRAIL") or which("trail")
     if not executable:
         pytest.skip("Trail executable unavailable in the registered job")
-    version = run([executable, "--version"], check=True, capture_output=True).stdout
+    version = run([executable, "--version"], check=True, capture_output=True).stdout  # noqa: S603 - fixed version probe for the configured Trail executable
     with capsys.disabled():
         print(f"Trail fixture engine: {version.decode().strip()}")
     return executable

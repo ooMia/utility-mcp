@@ -134,7 +134,7 @@ async def test_middleware_isolates_concurrent_calls(
     )
     store.close()
     rows = read_history(store.path)
-    assert len(rows) == len(responses) == 20  # noqa: PLR2004 - concurrent workload
+    assert len(rows) == len(responses) == 20  # concurrent workload
     assert len({row["call_id"] for row in rows}) == len(rows)
     assert all(row["outcome"] == "success" for row in rows)
     assert [response.structured_content for response in responses] == [

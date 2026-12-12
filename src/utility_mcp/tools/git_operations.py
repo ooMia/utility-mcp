@@ -43,6 +43,14 @@ def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _blob(repo: pygit2.Repository, oid: pygit2.Oid) -> pygit2.Blob:
+    """Require the concrete object type before reading blob bytes or size."""
+    obj = repo[oid]
+    if not isinstance(obj, pygit2.Blob):
+        raise RWError("invalid_git_blob")
+    return obj
+
+
 @dataclass
 class ScopedPatch:
     """Own native buffer lifetimes and keep unsupported entries content-free."""
@@ -50,7 +58,7 @@ class ScopedPatch:
     path: str
     change: str
     reason: str | None
-    native: object
+    native: pygit2.Patch | None
     old: bytes
     new: bytes
 
@@ -63,7 +71,7 @@ class ScopedPatch:
         )
 
     @property
-    def hunks(self) -> list:
+    def hunks(self) -> list[pygit2.DiffHunk]:
         return self.native.hunks if self.native is not None else []
 
 
@@ -378,13 +386,19 @@ class GitOperations:
 
             def visit(tree: pygit2.Tree, prefix: str = "") -> None:
                 for entry in tree:
-                    path = prefix + entry.name
+                    name = entry.name
+                    if name is None:
+                        raise RWError("invalid_git_tree_entry")
+                    path = prefix + name
                     if entry.filemode == FileMode.TREE:
                         if not scope or any(
                             self._matches(path, (p,)) or self._matches(p, (path,))
                             for p in scope
                         ):
-                            visit(repo[entry.id], path + "/")
+                            subtree = repo[entry.id]
+                            if not isinstance(subtree, pygit2.Tree):
+                                raise RWError("invalid_git_tree")
+                            visit(subtree, path + "/")
                     elif self._matches(path, scope):
                         paths.append(path)
 
@@ -394,10 +408,10 @@ class GitOperations:
             raise RWError("input_budget_exceeded")
         for path in paths:
             oid, mode = self._entry(repo, path)
-            old = repo[oid].size if oid and mode != FileMode.COMMIT else 0
+            old = _blob(repo, oid).size if oid and mode != FileMode.COMMIT else 0
             if staged:
                 oid, mode = self._head_entry(repo, path)
-                new = repo[oid].size if oid and mode != FileMode.COMMIT else 0
+                new = _blob(repo, oid).size if oid and mode != FileMode.COMMIT else 0
             else:
                 target = self.root / path
                 # Do not follow a selected symlink or an ancestor symlink.
@@ -456,9 +470,9 @@ class GitOperations:
             return ScopedPatch(
                 path, change, "unsupported_attributes_or_filter", None, b"", b""
             )
-        old = repo[old_oid].data if old_oid else b""
+        old = _blob(repo, old_oid).data if old_oid else b""
         if staged:
-            new = repo[new_oid].data if new_oid else b""
+            new = _blob(repo, new_oid).data if new_oid else b""
             if not new_oid:
                 change = "D"
         else:
@@ -714,7 +728,7 @@ class GitOperations:
                 expected = {}
                 for path, hunks in grouped.items():
                     entry = index[path]
-                    data = self._replacement(repo[entry.id].data, hunks)
+                    data = self._replacement(_blob(repo, entry.id).data, hunks)
                     expected[path] = data
                     index.add(
                         pygit2.IndexEntry(path, repo.create_blob(data), entry.mode)
@@ -741,7 +755,7 @@ class GitOperations:
                     },
                 }
                 verified = actual == wanted and all(
-                    repo[observed[p].id].data == b for p, b in expected.items()
+                    _blob(repo, observed[p].id).data == b for p, b in expected.items()
                 )
                 unchanged = all(
                     self._path(p).read_bytes() == b for p, b in working.items()

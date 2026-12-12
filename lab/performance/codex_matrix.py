@@ -1,6 +1,6 @@
 """Observe Codex CLI tool scheduling against a fixture-only lab server."""
 
-# ruff: noqa: INP001, S603 - explicit local executables and generated arguments
+# ruff: noqa: S603 - explicit local executables and generated arguments
 
 import hashlib
 import json
@@ -24,7 +24,7 @@ def client_provenance() -> dict:
     }
 
 
-def main(destination: Path) -> None:  # noqa: C901 - independent trial and event collection
+def main(destination: Path) -> None:  # independent trial and event collection
     """Retain only event type, tool name and timing, plus fixture handler intervals."""
     destination.mkdir(exist_ok=False, parents=True)
     before = client_provenance()

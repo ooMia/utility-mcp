@@ -4,7 +4,7 @@ import asyncio
 import inspect
 import os
 import sqlite3
-from contextlib import closing
+from contextlib import AbstractContextManager, closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
@@ -112,8 +112,8 @@ class MiddlewareCalls:
         if (
             calls != expected
             or responses != expected
-            or self.store._dropped  # noqa: SLF001 - benchmark counter
-            or self.store._failed  # noqa: SLF001
+            or self.store._dropped  # benchmark counter
+            or self.store._failed
         ):
             raise RuntimeError("Latency workload lost observation events")
         self.directory.cleanup()
@@ -126,7 +126,7 @@ class GatedMeasurement(Measurement):
         self.release = Event()
         super().__init__(path)
 
-    def _open_writer_connection(self) -> sqlite3.Connection:
+    def _open_writer_connection(self) -> AbstractContextManager[sqlite3.Connection]:
         if not self.release.wait(30):
             raise TimeoutError("Saturation workload failed to release writer")
         return super()._open_writer_connection()
@@ -160,7 +160,7 @@ class MiddlewareSaturation:
             completed = connection.execute("SELECT COUNT(*) FROM responses").fetchone()[
                 0
             ]
-        if self.store._failed:  # noqa: SLF001 - benchmark validates actual writer failures
+        if self.store._failed:  # benchmark validates actual writer failures
             raise RuntimeError("Saturation writer failed")
         return SATURATION_COUNT - completed
 

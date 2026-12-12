@@ -220,7 +220,7 @@ def test_catalog_invocations_and_shared_clock_reach_sqlite(
     entered = Event()
     release = Event()
     # Gate worker admission before shutdown and release the batch deterministically.
-    next_batch = ObservationRecorder._next_batch  # noqa: SLF001
+    next_batch = ObservationRecorder._next_batch
 
     def wait_before_batch(
         worker: ObservationRecorder,

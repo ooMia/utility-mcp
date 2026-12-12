@@ -5,8 +5,6 @@ archives remain the recovery authority. This is an explicit offline step;
 it neither runs ASV nor changes the source archive.
 """
 
-# ruff: noqa: INP001
-
 import argparse
 import json
 from pathlib import Path
@@ -93,7 +91,7 @@ def main() -> int:
     parser.add_argument("store", type=Path)
     args = parser.parse_args()
     result = publish_asv_record(args.archive, args.store)
-    print(json.dumps(result, allow_nan=False, sort_keys=True))  # noqa: T201
+    print(json.dumps(result, allow_nan=False, sort_keys=True))
     return 0 if result["status"] == "persisted" else 1
 
 

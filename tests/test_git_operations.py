@@ -1,4 +1,4 @@
-# ruff: noqa: ANN001, ANN003, ANN201, PLR2004, PT018, PLC0415, PT006, F811
+# ruff: noqa: F811
 import pytest
 from integration.fixtures.git_checkout import (
     change,
@@ -307,6 +307,42 @@ def test_diff_preflight_input_budget(checkout, monkeypatch):
         provider(checkout).diff()
 
 
+@pytest.mark.parametrize("side", ["index", "head"])
+def test_diff_rejects_non_blob_object(checkout, monkeypatch, side):
+    """Fault-inject inconsistent object metadata without changing the real index."""
+    import pygit2
+    from pygit2.enums import FileMode
+
+    from utility_mcp.tools.workspace import RWError
+
+    change(checkout)
+    p = provider(checkout)
+    getter = "_entry" if side == "index" else "_head_entry"
+    original = getattr(p, getter)
+
+    def wrong_blob(repo, path):
+        if path == "a.txt":
+            return repo.head.peel(pygit2.Commit).id, FileMode.BLOB
+        return original(repo, path)
+
+    monkeypatch.setattr(p, getter, wrong_blob)
+    before = {
+        str(f.relative_to(checkout)): f.read_bytes()
+        for f in (checkout / ".git").rglob("*")
+        if f.is_file()
+    }
+    working = (checkout / "a.txt").read_bytes()
+    with pytest.raises(RWError, match=r"^invalid_git_blob$"):
+        p.diff(staged=side == "head", paths=["a.txt"])
+    after = {
+        str(f.relative_to(checkout)): f.read_bytes()
+        for f in (checkout / ".git").rglob("*")
+        if f.is_file()
+    }
+    assert after == before
+    assert (checkout / "a.txt").read_bytes() == working
+
+
 def test_gitlink_does_not_break_ordinary_diff(checkout):
     git(
         checkout,
@@ -347,6 +383,7 @@ def test_asv_fixture_reset_is_repeatable(backend):
 
     path = Path(__file__).parents[1] / "lab/performance/benchmarks/git_workloads.py"
     spec = importlib.util.spec_from_file_location("git_workloads_test", path)
+    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     bench = module.GitOperationsBench()

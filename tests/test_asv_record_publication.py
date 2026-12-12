@@ -135,7 +135,7 @@ def test_publication_separates_persistence_from_measurement(
     scenario: str,
     process_exit: int,
     measurement_state: str,
-    measurement_succeeded: bool | None,  # noqa: FBT001
+    measurement_succeeded: bool | None,
 ) -> None:
     archive = fixture_archive(tmp_path, scenario)
     before = snapshot(archive)
@@ -224,7 +224,7 @@ def test_actual_archive_publication_preserves_verified_record(tmp_path: Path) ->
     assert result["receipt"]["sha256"] == REPLAY_RECORD_SHA
     assert result["receipt"]["bytes_written"] == store.stat().st_size
     assert hashlib.sha256(store.read_bytes()).hexdigest() == REPLAY_RECORD_SHA
-    assert result["case_counts"]["measured"] == 768  # noqa: PLR2004
+    assert result["case_counts"]["measured"] == 768
     assert snapshot(REPLAY) == before
 
 
@@ -240,7 +240,7 @@ def test_actual_archive_publication_preserves_verified_record(tmp_path: Path) ->
 def test_publication_native_version_compatibility(
     tmp_path: Path,
     native_version: str | None,
-    accepted: bool,  # noqa: FBT001
+    accepted: bool,
 ) -> None:
     """Reject incompatible measurements without rejecting legacy absent versions."""
     archive = fixture_archive(tmp_path, "complete")
@@ -318,7 +318,7 @@ def test_publication_agrees_with_asv_version_oracle(
 def test_publication_decoder_failure_preserves_recovery_evidence(
     tmp_path: Path,
     damage: str,
-    existing_store: bool,  # noqa: FBT001
+    existing_store: bool,
 ) -> None:
     """Decoding failures must produce a bounded, pre-append failure receipt."""
     archive = fixture_archive(tmp_path, "complete")

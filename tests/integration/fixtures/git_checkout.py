@@ -1,4 +1,4 @@
-# ruff: noqa: ANN001, ANN002, ANN201, S603, S607
+# ruff: noqa: S603, S607
 import subprocess
 
 import pytest

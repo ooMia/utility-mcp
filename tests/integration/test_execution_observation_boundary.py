@@ -99,7 +99,7 @@ def test_dispatch_records_call_identity_and_outcome(
         row["run_id"] == "observation-run" and row["session_id"] == store.session_id
         for row in rows
     )
-    assert len({row["call_id"] for row in rows}) == 2  # noqa: PLR2004 - two requests
+    assert len({row["call_id"] for row in rows}) == 2  # two requests
     with closing(sqlite3.connect(store.path)) as connection:
         names = dict(connection.execute("SELECT name, tool_id FROM tool_names"))
     assert all(
@@ -154,7 +154,7 @@ async def test_catalog_registration_links_aliases_to_history(tmp_path: Path) -> 
         ]
     assert histories[0] == histories[1]
     assert [row[1] for row in histories[0]] == [READ_TID, LEGACY_TID]
-    assert len({row[0] for row in histories[0]}) == 2  # noqa: PLR2004 - both names were called
+    assert len({row[0] for row in histories[0]}) == 2  # both names were called
 
 
 def test_tool_returns_while_writer_is_blocked(
@@ -180,7 +180,7 @@ def test_tool_returns_while_writer_is_blocked(
         store.close()
     assert writer_gate.opened == 1
     rows = store.query_calls()["calls"]
-    assert len(rows) == 2  # noqa: PLR2004 - bounded queue accepts two calls
+    assert len(rows) == 2  # bounded queue accepts two calls
     assert sum(row["outcome"] == "success" for row in rows) == 1
 
 

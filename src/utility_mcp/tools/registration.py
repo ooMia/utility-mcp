@@ -1,5 +1,7 @@
 """Construct explicitly registered provider tools."""
 
+from collections.abc import Callable
+
 from utility_mcp.registry import Object, Tool, ToolBehavior
 
 
@@ -7,7 +9,7 @@ def entry(  # noqa: PLR0913, PLR0917 - explicit registration contract
     tid: str,
     alias: str,
     behavior: ToolBehavior,
-    handler: object,
+    handler: Callable[..., Object],
     properties: Object,
     required: list[str],
     example: Object,

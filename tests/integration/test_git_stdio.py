@@ -1,4 +1,4 @@
-# ruff: noqa: ANN001, ANN201, PLR2004, F811
+# ruff: noqa: F811
 """GIT integration: actual production stdio transport to disposable Git checkout."""
 
 import sys

@@ -28,6 +28,7 @@
 | --- | --- |
 | [2026-12-06 테스트 재편](history/2026-12-06-test-reorganization.md) | 요구사항 이동, 수집 집합, 실패 주입 대조, 측정 한계 |
 | [2026-12-07 설계 적용 전 기준선](history/2026-12-07-design-baseline.md) | 보존 커밋, 새 검증 결과, 알려진 결함, 삭제 문서의 복구 경로 |
+| [2026-12-11 Lab 및 제품 타입 계약 검증](history/2026-12-11-lab-type-quality.md) | 타입 진단 교정, 명시적 예외, 검증 근거와 채택 한계 |
 | [성능 문서 인덱스](../lab/performance/README.md) | ASV 실행 안내, dispatch·integration 측정 보고서, 이전 실험 아카이브 |
 
 [경계 SVG](assets/test-boundaries.svg)는 현행 테스트 지도에 사용한다. 미래의 경계 파일 배치는 ADR 0001에서 관리한다.

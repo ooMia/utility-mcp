@@ -68,7 +68,7 @@ class WriterGate:
 @pytest.fixture
 def writer_gate(monkeypatch: pytest.MonkeyPatch) -> Generator[WriterGate]:
     gate = WriterGate()
-    original = Measurement._open_writer_connection  # noqa: SLF001 - controlled IO boundary
+    original = Measurement._open_writer_connection  # controlled IO boundary
 
     def blocked(self: Measurement) -> AbstractContextManager[sqlite3.Connection]:
         gate.opened += 1

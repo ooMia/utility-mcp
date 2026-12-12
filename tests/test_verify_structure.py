@@ -1,5 +1,5 @@
-# ruff: noqa: PLR2004, RUF001, SLF001
-# Literal numeric/Unicode oracles; private evaluator patched only for observation races.
+# Literal numeric/Unicode oracles; dependency boundaries patched for fault injection.
+import ast
 import hashlib
 import json
 from collections.abc import Callable
@@ -82,6 +82,24 @@ def test_coordinates_and_budgets(tmp_path: Path, newline: bytes, limit: int) -> 
     assert result["evidence_truncated"] == (limit < 3)
 
 
+@pytest.mark.parametrize("missing", ["end_lineno", "end_col_offset"])
+def test_missing_ast_end_coordinates_are_unknown(tmp_path: Path, missing: str) -> None:
+    """Incomplete AST coordinates must not yield a verified byte span."""
+    expr = ast.parse("target()").body[0]
+    assert isinstance(expr, ast.Expr)
+    node = expr.value
+    assert isinstance(node, ast.Call)
+    setattr(node, missing, None)
+    with patch.object(engine.ast, "walk", return_value=iter([node])):
+        result = observe(tmp_path, b"target()")
+    assert result["verdict"] == "UNKNOWN"
+    assert result["reason"] == "ast_coordinates_unavailable"
+    assert not result["evaluation_complete"]
+    assert all(
+        row["actual"] is None and not row["evidence"] for row in result["checks"]
+    )
+
+
 def test_compile_failure_not_parse_success(tmp_path: Path) -> None:
     result = observe(tmp_path, b"return target()")
     assert result["verdict"] == "FAIL"
@@ -106,8 +124,8 @@ def test_final_observation(tmp_path: Path, *, failure: bool) -> None:
     path.write_bytes(data)
     original = engine._evaluate
 
-    def changed(*args: object) -> list[Object]:
-        rows = original(*args)
+    def changed(data: bytes, source_path: str, items: list[Object]) -> list[Object]:
+        rows = original(data, source_path, items)
         if failure:
             path.unlink()
         else:

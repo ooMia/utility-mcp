@@ -71,7 +71,7 @@ def runtime_profile(
 async def runtime_client(
     runtime_profile: RuntimeProfile,
     tmp_path_factory: pytest.TempPathFactory,
-    anyio_backend: str,  # noqa: ARG001 - keep async fixture on its module backend
+    anyio_backend: str,  # keep async fixture on its module backend
 ) -> AsyncGenerator[ClientSession]:
     registry = None
     if runtime_profile.enabled_tids is not None:

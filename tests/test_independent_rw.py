@@ -126,7 +126,7 @@ def test_path_overlap_and_outside_preservation(tmp_path: Path) -> None:
         ),
     ],
 )
-def test_native_documents_and_literal(  # noqa: PLR0913, PLR0917 - explicit literal input/output case
+def test_native_documents_and_literal(  # explicit literal input/output case
     tmp_path: Path,
     filename: str,
     original: bytes,
@@ -138,7 +138,9 @@ def test_native_documents_and_literal(  # noqa: PLR0913, PLR0917 - explicit lite
     target = tmp_path / filename
     target.write_bytes(original)
     native = NativeFiles(Workspace(tmp_path))
-    assert native.literal_search(filename, needle)["matches"][0]["line"] == 2  # noqa: PLR2004 - fixture line number
+    assert (
+        native.literal_search(filename, needle)["matches"][0]["line"] == 2
+    )  # fixture line number
     observation = native.read_lines(filename, 2, 2)
     receipt = native.replace_lines(observation["read_ref"], replacement)
     assert receipt["verified"]
@@ -156,7 +158,9 @@ def test_cli_unicode_rewrite_and_stale(
     found = cli.query("sample.py", "x + 1", "x + 2")
     assert cli_responses.requests == [(executable, CLI_REWRITE_ARGS, SOURCE.encode())]
     assert found["matches"][0]["text"] == "x + 1"
-    assert found["matches"][0]["range"]["byteOffset"]["start"] == 41  # noqa: PLR2004 - hand-counted UTF-8 offset
+    assert (
+        found["matches"][0]["range"]["byteOffset"]["start"] == 41
+    )  # hand-counted UTF-8 offset
     receipt = cli.apply_candidate(found["candidate_ref"])
     assert receipt["verified"]
     assert target.read_bytes() == SOURCE.replace("x + 1", "x + 2").encode()
@@ -350,7 +354,7 @@ def test_cli_multiple_pattern_rewrite(
         (executable, CLI_MULTIPLE_ARGS, original.encode())
     ]
     receipt = cli.apply_candidate(candidate["candidate_ref"])
-    assert receipt["edit_count"] == 2  # noqa: PLR2004 - two matches
+    assert receipt["edit_count"] == 2  # two matches
     assert target.read_bytes() == original.replace("f(", "g(").encode()
 
 

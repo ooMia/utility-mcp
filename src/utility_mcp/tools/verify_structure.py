@@ -114,6 +114,21 @@ def checks_digest(checks: list[Object]) -> str:
     ).hexdigest()
 
 
+def _span(node: ast.Call, starts: list[int]) -> Object:
+    """Return original-source coordinates only when both AST endpoints exist."""
+    end_line, end_column = node.end_lineno, node.end_col_offset
+    if end_line is None or end_column is None:
+        raise _UnsupportedError("ast_coordinates_unavailable")
+    return {
+        "start_byte": starts[node.lineno - 1] + node.col_offset,
+        "end_byte": starts[end_line - 1] + end_column,
+        "start_line": node.lineno,
+        "start_column": node.col_offset,
+        "end_line": end_line,
+        "end_column": end_column,
+    }
+
+
 def _evaluate(  # noqa: C901 - bounded encoding, compilation and AST stages
     data: bytes, path: str, checks: list[Object]
 ) -> list[Object]:
@@ -161,17 +176,7 @@ def _evaluate(  # noqa: C901 - bounded encoding, compilation and AST stages
         )
         row["actual"] = len(nodes)
         row["verdict"] = "PASS" if len(nodes) == row["expected"] else "FAIL"
-        row["evidence"] = [
-            {
-                "start_byte": starts[n.lineno - 1] + n.col_offset,
-                "end_byte": starts[n.end_lineno - 1] + n.end_col_offset,
-                "start_line": n.lineno,
-                "start_column": n.col_offset,
-                "end_line": n.end_lineno,
-                "end_column": n.end_col_offset,
-            }
-            for n in nodes
-        ]
+        row["evidence"] = [_span(node, starts) for node in nodes]
     return rows
 
 

@@ -198,7 +198,7 @@ def native(archive: Path) -> Path:
         selector=r"^demo\.",
         discovery={"selected_cases": 7},
     )
-    catalog = {"version": 2}
+    catalog: dict[str, object] = {"version": 2}
     catalog.update(
         {
             name: definition(name, AXES if name == "demo.param" else [])
@@ -343,7 +343,13 @@ def test_collect_preserves_multiple_environments_and_native_order(native: Path) 
 
 def damage_native_row(data: dict[str, Any], damage: str) -> None:
     row = data["results"]["demo.param"]
-    if damage == "duplicate_columns":
+    if damage == "null_columns":
+        data["result_columns"] = None
+    elif damage == "nonstring_column":
+        data["result_columns"][0] = 1
+    elif damage == "null_row":
+        data["results"]["demo.param"] = None
+    elif damage == "duplicate_columns":
         data["result_columns"].append("result")
     elif damage == "overlong_row":
         row.append(None)
@@ -362,6 +368,9 @@ def damage_native_row(data: dict[str, Any], damage: str) -> None:
 @pytest.mark.parametrize(
     "damage",
     [
+        "null_columns",
+        "nonstring_column",
+        "null_row",
         "duplicate_columns",
         "overlong_row",
         "wrong_cardinality",
@@ -380,6 +389,9 @@ def test_collect_rejects_invalid_native_shape(native: Path, damage: str) -> None
     path = native / NATIVE
     data = json.loads(path.read_text(encoding="utf-8"))
     if damage in {
+        "null_columns",
+        "nonstring_column",
+        "null_row",
         "duplicate_columns",
         "overlong_row",
         "wrong_cardinality",
@@ -471,7 +483,7 @@ def test_manifest_snapshot_receipt_must_match_inventory(
 @pytest.mark.parametrize("missing_environment", [False, True])
 def test_formal_coverage_includes_known_installed_environments(
     native: Path,
-    missing_environment: bool,  # noqa: FBT001
+    missing_environment: bool,
 ) -> None:
     update_manifest(native, selector=r"^demo\.single$", discovery={"selected_cases": 1})
     write_json(

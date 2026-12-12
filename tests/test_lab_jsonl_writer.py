@@ -93,7 +93,7 @@ def test_append_receipt_and_prefix_preservation(tmp_path: Path, recovery: Path) 
 def test_duplicate_is_explicit_and_does_not_write(
     tmp_path: Path,
     recovery: Path,
-    different: bool,  # noqa: FBT001
+    different: bool,
 ) -> None:
     module = api()
     store = tmp_path / "runs.jsonl"
@@ -354,7 +354,7 @@ except api["RunStoreError"] as error:
 def test_concurrent_processes_serialize_and_detect_duplicate(
     tmp_path: Path,
     recovery: Path,
-    same_id: bool,  # noqa: FBT001
+    same_id: bool,
 ) -> None:
     api()
     store = tmp_path / "runs.jsonl"
@@ -451,7 +451,7 @@ def test_actual_asv_record_round_trip(
     tmp_path: Path,
     actual_asv_record: dict[str, Any],
     capsys: pytest.CaptureFixture[str],
-    with_prefix: bool,  # noqa: FBT001
+    with_prefix: bool,
 ) -> None:
     append = api()["append_run_record"]
     store = tmp_path / "runs.jsonl"
@@ -503,7 +503,7 @@ def test_actual_asv_record_round_trip(
         "existing_prefix_bytes": len(prefix),
     }
     with capsys.disabled():
-        print("ASV_JSONL_ROUND_TRIP " + json.dumps(summary, sort_keys=True))  # noqa: T201
+        print("ASV_JSONL_ROUND_TRIP " + json.dumps(summary, sort_keys=True))
 
 
 def test_actual_asv_record_duplicate_is_rejected(

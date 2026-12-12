@@ -2,12 +2,12 @@
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 from utility_mcp import registry
 
 HAS_ACCESS = hasattr(registry, "AccessMode")
-if HAS_ACCESS:
+if TYPE_CHECKING or HAS_ACCESS:
     from utility_mcp.tools.independent_rw import NativeFiles, independent_tools
     from utility_mcp.tools.workspace import Workspace
 

@@ -1,6 +1,6 @@
 from dataclasses import replace
 from pathlib import Path
-from types import SimpleNamespace
+from types import MethodType, SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
@@ -9,6 +9,7 @@ from jsonschema.validators import Draft202012Validator
 from utility_mcp.mcp_adapter import mutable_annotations
 from utility_mcp.registry import (
     AccessMode,
+    Catalog,
     Effect,
     Tool,
     ToolBehavior,
@@ -31,6 +32,13 @@ def isolated_provider_environment(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture
 def neutral_tool() -> Tool:
     return Tool("fixture.operation", "Fixture", (), {"type": "object"}, {}, dict)
+
+
+def _bound_method(tool: Tool) -> MethodType:
+    """Provider handlers must be bound methods, not arbitrary callables."""
+    handler = tool.run
+    assert isinstance(handler, MethodType)
+    return handler
 
 
 def test_provider_catalog_respects_default_and_explicit_empty_base() -> None:
@@ -60,14 +68,14 @@ def test_native_tool_access_classification(tmp_path: Path) -> None:
         for tool in tools
     )
 
-    assert tuple(tool.run.__func__ for tool in tools) == (
+    assert tuple(_bound_method(tool).__func__ for tool in tools) == (
         NativeFiles.discover,
         NativeFiles.read_lines,
         NativeFiles.literal_search,
         NativeFiles.verify_structure,
         NativeFiles.replace_lines,
     )
-    assert len({id(tool.run.__self__) for tool in tools}) == 1
+    assert len({id(_bound_method(tool).__self__) for tool in tools}) == 1
     requests = {
         "native_verify_structure": next(
             t.example_args for t in tools if t.tid == "fs.read.native.verify_structure"
@@ -99,13 +107,13 @@ def test_symbol_catalog_publishes_canonical_operations(tmp_path: Path) -> None:
         for tool in tools
     )
 
-    assert tuple(tool.run.__func__ for tool in tools) == (
+    assert tuple(_bound_method(tool).__func__ for tool in tools) == (
         PythonSymbols.search,
         PythonSymbols.inspect,
         PythonSymbols.edit,
         PythonSymbols.inspect_change,
     )
-    assert len({id(tool.run.__self__) for tool in tools}) == 1
+    assert len({id(_bound_method(tool).__self__) for tool in tools}) == 1
     requests = {
         "search": [{"path": "sample.py", "name": "target"}],
         "inspect": [{"path": "sample.py"}, {"symbol_id": "observed-symbol"}],
@@ -159,7 +167,7 @@ def test_optional_provider_access_classification(
         for tool in optional
     )
 
-    assert tuple(tool.run.__func__ for tool in optional) == (
+    assert tuple(_bound_method(tool).__func__ for tool in optional) == (
         AstGrepCLI.outline,
         AstGrepCLI.query,
         AstGrepCLI.scan,
@@ -174,7 +182,7 @@ def test_optional_provider_access_classification(
         SgPython.replace_nodes,
     )
     for group in (optional[:5], optional[5:9], optional[9:]):
-        assert len({id(tool.run.__self__) for tool in group}) == 1
+        assert len({id(_bound_method(tool).__self__) for tool in group}) == 1
     for tool in optional:
         Draft202012Validator.check_schema(tool.input_schema)
         Draft202012Validator(tool.input_schema).validate(tool.example_args)
@@ -190,9 +198,7 @@ def test_reserved_measurement_name(neutral_tool: Tool, *, alias: bool) -> None:
     )
     measurement = Mock()
     with pytest.raises(ValueError, match="conflicts"):
-        _register_measurement_names(
-            measurement, SimpleNamespace(names={tool.tid, *tool.aliases})
-        )
+        _register_measurement_names(measurement, Catalog(None, (tool,)))
     measurement.register_names.assert_not_called()
 
 
@@ -217,7 +223,7 @@ def test_closed_endpoint_and_mixed_annotations(
 ) -> None:
     """Endpoint hints reflect the registered effect and the permitted world."""
     tool = replace(neutral_tool, behavior=ToolBehavior(effect, world))
-    catalog = SimpleNamespace(tools={tool.tid: tool})
+    catalog = Catalog(None, (tool,))
     external = world is World.OPEN
 
     hints = mutable_annotations(catalog, closed=False)
@@ -244,9 +250,7 @@ def test_mixed_catalog_annotation_aggregation(neutral_tool: Tool) -> None:
         aliases=(),
         behavior=ToolBehavior(Effect.MUTATE, World.OPEN),
     )
-    catalog = SimpleNamespace(
-        tools={closed_tool.tid: closed_tool, open_tool.tid: open_tool}
-    )
+    catalog = Catalog(None, (closed_tool, open_tool))
 
     closed = mutable_annotations(catalog, closed=True)
     assert closed.destructive_hint is False

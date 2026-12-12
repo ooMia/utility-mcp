@@ -1,15 +1,37 @@
 from unittest.mock import Mock, call
 
 import pytest
+from fastmcp.tools import FunctionTool
+from mcp.types import CallToolResult, ToolAnnotations
 
 from utility_mcp import server
 from utility_mcp.execution import dispatch, observe_call
-from utility_mcp.mcp_adapter import result
+from utility_mcp.mcp_adapter import CatalogFunctionTool, catalog_tool, result
 from utility_mcp.measurement import Measurement
 from utility_mcp.registry import Catalog
 from utility_mcp.tools import RWError, SymbolOperationError
 
 pytestmark = pytest.mark.unit
+
+
+def test_catalog_tool_rejects_wrong_factory_type(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A dependency factory must preserve the adapter's argument filtering."""
+
+    def handler() -> CallToolResult:
+        return result({"ok": True})
+
+    annotations = ToolAnnotations()
+    base = FunctionTool.from_function(
+        handler, annotations=annotations, run_in_thread=False
+    )
+    assert not isinstance(base, CatalogFunctionTool)
+    monkeypatch.setattr(CatalogFunctionTool, "from_function", Mock(return_value=base))
+    with pytest.raises(
+        TypeError, match="Catalog tool factory must return CatalogFunctionTool"
+    ):
+        catalog_tool(handler, annotations)
 
 
 def test_observation_order_and_duration(monkeypatch: pytest.MonkeyPatch) -> None:

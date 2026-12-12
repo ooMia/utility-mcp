@@ -7,7 +7,7 @@ Fixture construction and correctness verification are outside micro timings.
 E2E includes reset, all five operations, serialization and independent CLI oracle.
 """
 
-# ruff: noqa: S101, RUF012, ARG002, SLF001, ANN001, ANN002, ANN201, ANN204, D101, D102, D103, S603, S607
+# ruff: noqa: S603, S607 - fixed Git fixture commands
 import base64
 import hashlib
 import json
@@ -224,10 +224,12 @@ class Scenario:
 
     def stage(self):
         if self.backend == "pygit2":
+            assert isinstance(self.prepared, str)
             result = self.api.stage_hunks([self.prepared])
             if result["outcome"] != "applied":
                 raise AssertionError(result)
         else:
+            assert isinstance(self.prepared, bytes)
             cli(self.root, "apply", "--cached", "--check", "-", data=self.prepared)
             cli(self.root, "apply", "--cached", "-", data=self.prepared)
             if (

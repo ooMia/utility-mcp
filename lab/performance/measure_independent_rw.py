@@ -1,6 +1,6 @@
 """Preserve unique dirty-source provenance and raw independent task observations."""
 
-# ruff: noqa: INP001 - standalone measurement entry point
+# Standalone measurement entry point.
 
 import hashlib
 import importlib.util
@@ -37,13 +37,13 @@ def provider_versions(providers: list[str]) -> dict:
         if provider in providers
     }
     if "ast-grep-py" in providers:
-        from importlib.metadata import version  # noqa: PLC0415 - optional provider
+        from importlib.metadata import version  # optional provider
 
         versions["ast-grep-py"] = {"version": version("ast-grep-py")}
     return versions
 
 
-def main() -> None:  # noqa: C901 - standalone experiment and evidence collection
+def main() -> None:  # standalone experiment and evidence collection
     """Measure real calls five times and preserve explicit source snapshots."""
     run_id = "des02-" + datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     destination = ROOT / "lab/performance/runs" / run_id
@@ -51,6 +51,8 @@ def main() -> None:  # noqa: C901 - standalone experiment and evidence collectio
     spec = importlib.util.spec_from_file_location(
         "rw_scenarios", ROOT / "lab/performance/benchmarks/independent_rw.py"
     )
+    if spec is None or spec.loader is None:
+        raise RuntimeError("Independent RW benchmark loader unavailable")
     suite = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(suite)
     files = [
@@ -199,7 +201,7 @@ def main() -> None:  # noqa: C901 - standalone experiment and evidence collectio
         f"{len(raw)} byte-oracle successes. Outside-range preservation follows exact full-file comparison, using an independent expected-byte fixture.",
     ]
     (destination / "RESULTS.md").write_text("\n".join(lines) + "\n")
-    print(destination)  # noqa: T201 - emit artifact location
+    print(destination)  # emit artifact location
 
 
 if __name__ == "__main__":

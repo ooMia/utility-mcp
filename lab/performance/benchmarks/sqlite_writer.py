@@ -47,7 +47,7 @@ def invoke(store: Measurement) -> CallToolResult:
 def _seed(store: Measurement) -> None:
     """Populate the database before the measured interval."""
     timestamp = "2026-12-06T00:00:00+00:00"
-    with store._connection() as connection:  # noqa: SLF001 - benchmark fixture
+    with store._connection() as connection:  # benchmark fixture
         connection.executemany(
             INSERT_CALL_SQL,
             (
@@ -154,8 +154,8 @@ def measure(
         "responses": responses,
         "missing_calls": COUNT - calls,
         "missing_responses": COUNT - responses,
-        "write_failures": store._failed,  # noqa: SLF001 - benchmark counter
-        "queue_drops": store._dropped,  # noqa: SLF001 - benchmark counter
+        "write_failures": store._failed,  # benchmark counter
+        "queue_drops": store._dropped,  # benchmark counter
         "committed_calls_s": round(responses * 1e9 / elapsed, 2),
     }
     _summarize_latencies(metrics, submissions, visible, queries)
@@ -173,9 +173,9 @@ def _validate_counts(db: Path, visible: list[int]) -> tuple[int, int]:
             "SELECT COUNT(*), COUNT(r.call_id) FROM calls c "
             "LEFT JOIN responses r USING (call_id) WHERE c.run_id = 'measure'"
         ).fetchone()
-        assert connection.execute("PRAGMA foreign_key_check").fetchall() == []  # noqa: S101
-    assert seed_counts == (SEED, SEED)  # noqa: S101
-    assert responses == len(visible)  # noqa: S101
+        assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
+    assert seed_counts == (SEED, SEED)
+    assert responses == len(visible)
     return calls, responses
 
 
