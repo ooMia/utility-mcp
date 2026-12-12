@@ -7,6 +7,7 @@ from mcp.types import CallToolResult
 
 from utility_mcp.mcp_adapter import result
 from utility_mcp.measurement import Measurement
+from utility_mcp.observation.live_usage import LegacyArchiveRequiredError
 from utility_mcp.registry import (
     AccessDeniedError,
     AccessMode,
@@ -118,7 +119,7 @@ def dispatch(
             )
         except AccessDeniedError:
             return result({ERROR_KEY: "access_denied"}, error=True)
-        except (SymbolOperationError, RWError) as error:
+        except (SymbolOperationError, RWError, LegacyArchiveRequiredError) as error:
             return result({ERROR_KEY: str(error)}, error=True)
         except RegistryError:
             return result({ERROR_KEY: REGISTRY_UNAVAILABLE}, error=True)

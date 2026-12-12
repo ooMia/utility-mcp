@@ -243,3 +243,17 @@ async def test_read_endpoint_denies_before_handler_invocation(
             await asyncio.to_thread(recording_marker.read_text, encoding="utf-8")
             == "invoked"
         )
+
+
+async def test_statistics_is_discoverable_and_callable_by_read_endpoint(
+    tmp_path: Path,
+) -> None:
+    tid = "measurement.read.statistics"
+    registry = tmp_path / "enabled.json"
+    set_enabled(registry, tid)
+    async with connect(fixture_stdio_params(registry)) as client:
+        [entry] = await listing(client, query=tid)
+        assert entry["access"] == "read"
+        report = await call(client, "exec_read_tool", {"tid": tid, "args": {}})
+        assert report["provenance"]["scope"] == "active_legacy_database"
+        assert isinstance(report["calls"], int)

@@ -18,3 +18,13 @@ enabled.local.json
 
 # Temporary ASV configs are created next to the stable benchmark config.
 /lab/performance/.asv-trial-*.json
+
+# Local measurement files and root-level conversion outputs.
+/measurement.sqlite3
+/measurement.sqlite3-*
+/archive.sqlite
+/candidate-v3.sqlite
+/candidate-v3.sqlite-*
+/conversion.json
+/conversion.json.ids.jsonl
+/usage-v2.json

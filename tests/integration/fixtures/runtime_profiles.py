@@ -34,7 +34,11 @@ def runtime_profile(
 ) -> RuntimeProfile:
     name = request.param
     env = ISOLATED_ENV.copy()
-    expected = ("calendar.compute.nth_weekday_of_month", "measurement.read.calls")
+    expected = (
+        "calendar.compute.nth_weekday_of_month",
+        "measurement.read.calls",
+        "measurement.read.statistics",
+    )
     if name == "empty":
         return RuntimeProfile(name, env, (), ())
     if name == "symbol-root":
@@ -46,6 +50,7 @@ def runtime_profile(
             "fs.read.symbols.search",
             "fs.write.symbols.edit",
             "measurement.read.calls",
+            "measurement.read.statistics",
         )
     elif name == "rw-root":
         env["UTILITY_MCP_RW_ROOT"] = str(tmp_path_factory.mktemp("workspace"))
@@ -57,6 +62,7 @@ def runtime_profile(
             "fs.read.native.verify_structure",
             "fs.write.native.replace_lines",
             "measurement.read.calls",
+            "measurement.read.statistics",
         )
     return RuntimeProfile(name, env, None, expected)
 

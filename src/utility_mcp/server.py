@@ -10,6 +10,7 @@ from utility_mcp.execution import discover, dispatch, observe_call
 from utility_mcp.mcp_adapter import catalog_tool, mutable_annotations, result
 from utility_mcp.measurement import Measurement
 from utility_mcp.middleware import MeasurementMiddleware, start_call
+from utility_mcp.observation.live_usage import statistics_tool
 from utility_mcp.registry import AccessMode, Catalog, Object, Tool
 from utility_mcp.tools import TOOLS, provider_tools
 
@@ -86,7 +87,9 @@ def build_server(  # noqa: PLR0913 - explicit opt-in operator configuration
         ast_grep=ast_grep,
         trail=trail,
     )
-    catalog = Catalog(path, (*providers, measurement.query_tool()))
+    catalog = Catalog(
+        path, (*providers, measurement.query_tool(), statistics_tool(measurement.path))
+    )
     _register_measurement_names(measurement, catalog)
     server = FastMCP("utility-mcp")
     server.add_middleware(MeasurementMiddleware(measurement))
