@@ -23,7 +23,7 @@ npm start
 npm run start:local
 ```
 
-이 명령은 config.toml의 등록 목록을 사용하지 않습니다. 검사와 통계는 같은 파일을 사용합니다. 경로는 NODEPULSE_MEASUREMENT_DB, UTILITY_MCP_MEASUREMENT_FILE, XDG_STATE_HOME 아래의 utility-mcp/measurement.sqlite3 순이며 기본 상태 디렉터리는 ~/.local/state입니다. 명시한 DB 변수가 비어 있으면 실행을 거부합니다. 파일이 없으면 검사 실패를 표시하고 원본을 만들지 않습니다. DB 경로를 바꾸는 경우 새 NODEPULSE_DB_PATH를 지정하세요.
+이 명령은 config.toml의 등록 목록을 사용하지 않습니다. 검사와 통계는 같은 파일을 사용합니다. NODEPULSE_MEASUREMENT_DB는 지정한 파일을 그대로 사용합니다. 생략하면 제품과 같이 UTILITY_MCP_MEASUREMENT_FILE의 부모 아래 production/에 같은 파일명을 사용합니다(이미 production/이면 유지). 기본 경로는 XDG_STATE_HOME 아래의 utility-mcp/production/measurement.sqlite3이며 기본 상태 디렉터리는 ~/.local/state입니다. 명시한 DB 변수가 비어 있으면 실행을 거부합니다. 파일이 없으면 검사 실패를 표시하고 원본을 만들지 않습니다. DB 경로를 바꾸는 경우 새 NODEPULSE_DB_PATH를 지정하세요.
 
 ## 대상 등록
 

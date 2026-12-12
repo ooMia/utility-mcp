@@ -1,4 +1,5 @@
 import hashlib
+import os
 import re
 import tomllib
 from dataclasses import dataclass
@@ -70,8 +71,27 @@ def load_targets(path):
     return targets
 
 
-def local_targets(database):
+def local_targets(database: str | Path | None) -> dict[str, Target]:
     """Explicit start:local profile. Never create the product database."""
+    if database is None:
+        state = Path(os.getenv("XDG_STATE_HOME") or Path.home() / ".local/state")
+        configured = os.getenv("UTILITY_MCP_MEASUREMENT_FILE")
+        if configured == "":
+            raise ValueError("measurement path is empty")
+        base = (
+            Path(configured).expanduser()
+            if configured
+            else state / "utility-mcp/measurement.sqlite3"
+        )
+        if os.getenv("UTILITY_MCP_INSTANCE_MODE", "production") != "production":
+            raise ValueError(
+                "set NODEPULSE_MEASUREMENT_DB explicitly for non-production"
+            )
+        database = (
+            base
+            if base.parent.name == "production"
+            else base.parent / "production" / base.name
+        )
     if not database:
         raise ValueError("measurement path is empty")
     path = Path(database).expanduser().resolve()

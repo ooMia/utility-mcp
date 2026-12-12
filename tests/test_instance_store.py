@@ -57,3 +57,32 @@ def test_collision(tmp_path, monkeypatch, hard):
     monkeypatch.setenv("UTILITY_MCP_INSTANCE_MODE", "production")
     with pytest.raises(ValueError, match="measurement"):
         Measurement.from_environment()
+
+
+def test_observer_and_server_agree_before_first_run(tmp_path, monkeypatch):
+    """Run the stdlib-only path resolver without importing the UI server."""
+    import runpy
+    from pathlib import Path
+
+    targets = runpy.run_path(
+        str(Path(__file__).parents[1] / "apps/observer-ui/backend/targets.py")
+    )["local_targets"]
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+    monkeypatch.delenv("UTILITY_MCP_MEASUREMENT_FILE", raising=False)
+    monkeypatch.setenv("UTILITY_MCP_INSTANCE_MODE", "production")
+    expected = tmp_path / "utility-mcp/production/measurement.sqlite3"
+    assert targets(None)["measurement"].address == str(expected)
+    assert not expected.parent.exists()
+    assert Measurement.from_environment().path == expected
+    custom = tmp_path / "production/custom.db"
+    for path in (tmp_path / "custom.db", custom):
+        monkeypatch.setenv("UTILITY_MCP_MEASUREMENT_FILE", str(path))
+        assert (
+            str(Measurement.from_environment().path)
+            == targets(None)["measurement"].address
+            == str(custom)
+        )
+    monkeypatch.setenv("UTILITY_MCP_INSTANCE_MODE", "test")
+    with pytest.raises(ValueError, match="explicitly"):
+        targets(None)
+    assert targets(str(custom))["measurement"].address == str(custom)
