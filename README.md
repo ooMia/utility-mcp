@@ -89,6 +89,7 @@ ASV 실행 방법 및 결과 관리 정책은 [벤치마크 실행 안내](lab/p
 ## 5. 호출 계측
 
 요청·응답 기록 흐름과 누락 및 종료 정책은 [호출 계측 문서](docs/reference/measurement.md)를 참고한다.
+운영 기록은 새 버전의 첫 실행부터 별도 `production/` 디렉터리에 저장한다. 업데이트 전에 [운영 DB 전환 및 도구별 통계](docs/reference/observation-usage.md)를 확인한다. 수동 점검에는 `uv run --locked utility-mcp-diagnostic`을 사용한다.
 
 ## 6. SQLite 벤치마크 baseline
 

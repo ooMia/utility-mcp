@@ -60,6 +60,7 @@ Runtime의 endpoint 표면과 활성 catalog 목록은 서로 다른 함수가 �
 
 | Test method | Requirement |
 | --- | --- |
+| `test_statistics_is_discoverable_and_callable_by_read_endpoint` | Check statistics discovery, per-instance views and invalid inputs over stdio. |
 | `test_mcp_input_schema_preserves_client_contract` | Each endpoint must advertise its compatible argument schema. |
 | `test_mcp_annotations_describe_endpoint_behavior` | Endpoint hints must describe the operations available in this catalog. |
 | `test_tool_calls_ignore_extra_top_level_arguments` | Surplus endpoint arguments must not alter catalog dispatch. |
@@ -141,6 +142,7 @@ Runtime의 endpoint 표면과 활성 catalog 목록은 서로 다른 함수가 �
 | --- | --- |
 | `test_configuration_profile_preserves_mcp_surface` | Production configuration profiles preserve the same four MCP endpoints. |
 | `test_startup_publishes_configured_catalog` | Production main exposes exactly the catalog selected by its environment and allowlist. |
+| `test_instance_cutover_and_restart` | Verify fresh production history, CLI parity and isolation of test, benchmark and diagnostic stdio sessions. |
 | `test_environment_selects_default_state_database` | Without a DB override, actual main creates its store below XDG_STATE_HOME. |
 | `test_normal_shutdown_persists_accepted_calls` | Normal process shutdown retains every accepted application call and matching outcome. |
 

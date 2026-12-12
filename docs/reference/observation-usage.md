@@ -1,31 +1,71 @@
 # 호출 관측 통계
 
-WSL에서 서버와 같은 환경으로 다음 명령을 실행하면 활성 DB의 전체 통계를
-바로 볼 수 있다. 별도의 스냅샷이나 결과 파일을 만들 필요가 없다.
+## 운영 전환
 
-```bash
-uv run --locked utility-mcp-usage
-```
+새 버전의 첫 실행부터 기본 운영 DB는
+`$XDG_STATE_HOME/utility-mcp/production/measurement.sqlite3`다.
+`XDG_STATE_HOME`이 비어 있으면 `~/.local/state`를 쓴다.
+`UTILITY_MCP_MEASUREMENT_FILE=/state/custom.db`를 지정하면
+`/state/production/custom.db`를 사용한다. 바로 위 디렉터리가 이미
+`production`이면 그대로 사용하므로 **배포 전에 대상이 새 경로인지 확인한다**.
+새 파일은 서버가 카탈로그를 등록할 때 생성한다. 기존 v2 writer를 유지한다.
 
-MCP에서는 `exec_read_tool`로 `measurement.read.statistics`를 호출한다.
+1. 이전 서버를 모두 정상 종료해 쓰기 큐를 비운다. [보관 절차](observation-migration.md)에 따라 기존 파일의 일관된 SQLite 백업과 SHA-256을 보존한다. 기록이 섞였을 수 있으므로 과거 행을 새 운영 DB로 가져오지 않는다.
+2. 새 실행 파일로 모든 운영 인스턴스를 시작한다. 같은 경로를 쓰는 인스턴스는 기록을 공유한다. 새 경로를 열 수 없으면 설정이나 권한을 수정한다. 이전 DB로 자동 복귀하지 않는다.
+3. 실제 사용 후 동일 환경에서 `uv run --locked utility-mcp-usage --format json`으로 확인한다. 조회 전용 CLI는 MCP 호출을 추가하지 않는다. Observer UI의 `NODEPULSE_MEASUREMENT_DB`에는 실제 신규 DB 절대 경로를 지정하고 이력 결합 옵션은 비운다.
+4. 복구할 때 새 서버를 모두 종료하고 새 DB를 별도로 보존한 뒤 이전 실행 파일과 설정을 복구한다. 이력을 병합하지 않는다.
+
+## 인스턴스 격리
+
+`UTILITY_MCP_INSTANCE_MODE` 기본값은 `production`이다. 운영 인스턴스에 들어온
+통계 조회와 점검도 운영 호출로 집계한다. 계측 경계에 도달하기 전에 거절된 요청이나
+기록 누락은 포함되지 않는다. `run_id`는 운영 판정에 쓰지 않는다.
+
+수동 점검에는 MCP 클라이언트에서 별도 stdio 명령
+`uv run --locked utility-mcp-diagnostic`을 실행한다. 임시 관측 DB는 종료 시 삭제된다.
+도구가 접근하는 작업공간과 외부 서비스는 별도로 격리해야 한다.
+`test`, `benchmark`, `diagnostic` 모드에서 서버를 직접 실행하려면
+`UTILITY_MCP_MEASUREMENT_FILE`에 전용 임시 디렉터리의 **새 절대 파일 경로**를 지정한다.
+기존 파일이나 운영 디렉터리를 재사용할 수 없다. 테스트 중 운영 모드 시작 자체를
+검증할 때도 가상 상태 디렉터리를 사용한다.
+
+## MCP 분석
+
+활성화 목록을 사용한다면 `measurement.read.statistics`를 포함하고 서버를 재시작한다.
+`exec_read_tool`에 다음과 같이 전달한다.
 
 ```json
-{"tid":"measurement.read.statistics","args":{}}
+{"tid":"measurement.read.statistics","args":{"view":"tools","sort_by":"p95","min_calls":20,"limit":10}}
 ```
 
-MCP 요약은 전체 및 endpoint별 호출 수와 결과, 전체 지연·크기 분포를 보여준다.
-CLI는 여기에 TID별 집계, 오류 코드와 캡처 상태를 포함하며 `--format json`도 지원한다.
-둘 다 SQLite 읽기 트랜잭션에서 커밋된 WAL까지 집계한다.
-조회가 시작될 때 아직 커밋되지 않은 계측 이벤트는 이후 조회에 나타난다.
-활성화 목록을 쓰는 서버에서는 `measurement.read.statistics`를 추가하고 새 서버
-프로세스에서 검색 또는 호출한다.
+| view | 결과 |
+| --- | --- |
+| summary (기본) | 기존 호출 수, 결과, endpoint 및 전체 분포. 지연은 ns, cohorts는 빈 객체 |
+| tools | 관측된 TID별 순위. sort_by는 calls(기본), errors, failure_rate, p50, p95, total_duration |
+| detail | 필수 tid의 tool, endpoints, errors. 표본이 부족하면 tool은 null |
+| errors | 오류 코드별 건수 내림차순. 식별자 형식이 아닌 값은 other로 표시 |
+| trend | UTC 날짜별 집계. 관측일만 최신순으로 반환 |
 
-v2 writer에서는 활성 v2 DB의 전체 기록을 읽는다. v3에서는
-`UTILITY_MCP_LEGACY_ARCHIVE` 또는 활성 DB 옆의 `measurement-legacy.sqlite3`를
-사용한다. 없으면 MCP는 `legacy_archive_required`를 반환한다.
-v3만 확인하려면 MCP의 `current_only: true` 또는 CLI의 `--current-only`를 사용한다.
-별도 후보를 확인하려는 경우에만 CLI에서 `--database`로 경로를 지정한다.
-현재 DB만 조회한 보고서에는 해당 범위가 표시된다.
+`since`와 `until`은 UTC ISO 8601 시각이다. 예를 들어
+`{"view":"trend","tid":"fs.read.symbols.search","since":"2026-12-13T00:00:00Z"}`는
+시작 시각을 포함하고 종료 시각(기본 조회 시점)을 제외한다. tid는 기록된 문자열과
+정확히 대조한다. 별칭은 합치지 않으며 현재 카탈로그의 대응 이름을 canonical_tid로 제공한다.
+MCP는 current_only 인자의 값과 관계없이 현재 인스턴스만 읽는다. DB 경로를 받지 않는다.
+
+상세 분석은 TID가 있는 호출만 대상으로 한다. total_calls와 usage_share의 분모는
+기간 내 전체 TID 호출 수이며 순위 제한이나 tid 필터에 영향받지 않는다.
+failure_rate는 errors / (success + errors)이고 미완료는 제외한다.
+p50_ms, p95_ms, max_ms, total_duration_ms는 밀리초다. 분모나 지연 표본이 없으면
+해당 지표는 null이다. 누적 시간에는 겹치는 호출이 포함된다.
+summary 외에는 min_calls(기본 1)로 집계 그룹의 최소 건수를 지정한다.
+limit은 목록별 기본 10, 최대 50이다. matched와 returned는 상위 그룹 수를 나타내고,
+truncated는 상세 하위 목록을 포함해 잘린 결과가 있음을 알린다.
+
+조회는 5초 SQLite 실행 제한과 읽기 트랜잭션을 사용한다. 아직 커밋되지 않은 기록은
+후속 조회에서 확인한다. 운영 MCP가 과거 DB를 자동으로 결합하지 않는다.
+이전 v2 DB는 `utility-mcp-usage --database /state/custom.db --current-only`처럼
+명시적으로 읽는다. v3 후보에서 전체 이력을 조회할 때는 CLI로 --database와
+--legacy-archive를 지정하거나 설정된 archive를 사용한다.
 
 ## 증거용 스냅샷
 
@@ -60,10 +100,7 @@ sha256sum "$LEGACY_ARCHIVE" "$legacy_dir/usage-v2.json"
 
 ## 스냅샷 보고 실행
 
-서버 프로세스에 설정된 `UTILITY_MCP_MEASUREMENT_FILE`을 확인해
-`SOURCE`에 실제 v3 운영 파일의 절대 경로를 지정한다. 명시 경로가 없으면 서버의
-`XDG_STATE_HOME` 또는 `~/.local/state` 아래 `utility-mcp/measurement.sqlite3`를
-확인한다. 스냅샷은 새 비공개 작업 디렉터리에 둔다.
+`SOURCE`에는 검증할 v3 후보 파일의 절대 경로를 지정한다. 스냅샷은 새 비공개 작업 디렉터리에 둔다.
 
 ```bash
 umask 077
