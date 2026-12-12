@@ -28,3 +28,15 @@ class Targets(unittest.TestCase):
             with self.assertRaises(HTTPException) as exc:
                 require_device("missing")
             self.assertEqual(exc.exception.status_code, 404)
+
+    def test_explicit_local_profile(self):
+        from backend.targets import local_targets
+
+        with tempfile.TemporaryDirectory() as folder:
+            db = Path(folder) / "measurement.sqlite3"
+            targets = local_targets(str(db))
+            self.assertEqual({t.kind for t in targets.values()}, {"local", "sqlite"})
+            self.assertEqual(targets["measurement"].address, str(db))
+            self.assertFalse(db.exists())
+            with self.assertRaises(ValueError):
+                local_targets("")

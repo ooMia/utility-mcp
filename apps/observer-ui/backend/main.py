@@ -15,10 +15,14 @@ from .availability import TIMEOUT, probe, result
 from .local_observer import LocalCollector
 from .mcp_observer import UsageUnavailable, read_usage
 from .monitoring_store import MonitoringStore
-from .targets import load_targets
+from .targets import load_targets, local_targets
 
 ROOT = Path(__file__).resolve().parents[1]
-targets = load_targets(Path(os.getenv("NODEPULSE_CONFIG", ROOT / "config.toml")))
+if os.getenv("NODEPULSE_LOCAL") == "1":
+    targets = local_targets(os.getenv("NODEPULSE_MEASUREMENT_DB"))
+    os.environ["NODEPULSE_MEASUREMENT_DB"] = targets["measurement"].address
+else:
+    targets = load_targets(Path(os.getenv("NODEPULSE_CONFIG", ROOT / "config.toml")))
 monitor = MonitoringStore(
     Path(os.getenv("NODEPULSE_DB_PATH", ROOT / "data/observer.db")), targets
 )

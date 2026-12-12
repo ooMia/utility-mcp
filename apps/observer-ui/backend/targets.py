@@ -68,3 +68,16 @@ def load_targets(path):
             raise ValueError("unexpected target fields")
         targets[key] = Target(key, kind, name, address, check)
     return targets
+
+
+def local_targets(database):
+    """Explicit start:local profile. Never create the product database."""
+    if not database:
+        raise ValueError("measurement path is empty")
+    path = Path(database).expanduser().resolve()
+    return {
+        "local": Target("local", "local", "백엔드 실행 환경"),
+        "measurement": Target(
+            "measurement", "sqlite", "Utility MCP 계측 DB", str(path)
+        ),
+    }

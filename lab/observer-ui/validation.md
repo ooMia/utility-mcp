@@ -17,7 +17,7 @@
 - `npm test && npm run typecheck && npm run build && git diff --check` 성공. 테스트 12개, skip 0개. Vite JS 청크 약 574 kB 경고가 남습니다. 루프백 소켓이 허용된 환경에서 실행했습니다.
 - 독립 임시 환경에서 `uv sync --project backend --locked --offline` 성공. 기존 requirements.txt 참조가 없어 삭제했습니다.
 - 임시 제품 ObservationStore v3에 서버 시작을 등록하고 read_usage로 빈 통계를 확인했습니다. 실제 호출 이력과 과거 아카이브는 읽지 않았습니다.
-- [측정표와 명령](README.md#검증-및-측정)은 단일 루프백 대상의 10분 비교입니다. 최종 검토에서 만료분이 쌓인 경우의 정리 방식을 수정했습니다. 측정 중에는 만료분이 없었습니다.
+- [측정표와 명령](../../apps/observer-ui/README.md#검증-및-측정)은 단일 루프백 대상의 10분 비교입니다. 최종 검토에서 만료분이 쌓인 경우의 정리 방식을 수정했습니다. 측정 중에는 만료분이 없었습니다.
 
 ## 브라우저 재현
 

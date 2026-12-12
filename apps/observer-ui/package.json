@@ -1,9 +1,10 @@
 {
-  "name": "app",
+  "name": "utility-mcp-observer",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "bash scripts/dev.sh",
+    "start:local": "bash scripts/local.sh",
     "dev": "vite",
     "api": "uv run --project backend --locked python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000",
     "build": "vite build",

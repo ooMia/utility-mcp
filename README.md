@@ -90,6 +90,18 @@ ASV 실행 방법 및 결과 관리 정책은 [벤치마크 실행 안내](lab/p
 
 요청·응답 기록 흐름과 누락 및 종료 정책은 [호출 계측 문서](docs/reference/measurement.md)를 참고한다.
 
+### Observer UI
+
+[공식 로컬 관측 앱](apps/observer-ui/README.md)에서 실행 환경과 계측 DB의 가용성, 상태 전환 이력, MCP 호출 통계를 확인할 수 있습니다. Ubuntu/WSL과 Node.js 24 환경에서 저장소 루트 기준으로 실행합니다.
+
+```sh
+uv sync --locked
+npm --prefix apps/observer-ui ci
+npm --prefix apps/observer-ui run start:local
+```
+
+[대시보드](http://localhost:5173)를 열고 호출 통계가 필요할 때 **MCP 호출 분석**을 선택하세요. 별도 MCP·터널 검사 주소를 등록할 때는 앱 설정을 작성하고 `npm --prefix apps/observer-ui start`를 사용합니다.
+
 ## 6. SQLite 벤치마크 baseline
 
 과거 통합 테스트 및 SQLite 실험의 원시 자료와 검증 결과는 [성능 아카이브 인덱스](lab/performance/archive/README.md)를 참고한다. 서로 다른 지연 정의와 실행 환경의 측정은 분리한다.
