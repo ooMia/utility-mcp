@@ -65,7 +65,10 @@ async def trial(
         params = StdioServerParameters(
             command=sys.executable,
             args=[str(SERVER), cell, fixture, str(trace), *([trail] if trail else [])],
-            env={"UTILITY_MCP_MEASUREMENT_FILE": str(db)},
+            env={
+                "UTILITY_MCP_INSTANCE_MODE": "benchmark",
+                "UTILITY_MCP_MEASUREMENT_FILE": str(db),
+            },
         )
         records = []
         batches = []

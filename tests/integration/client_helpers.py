@@ -65,9 +65,16 @@ def fixture_stdio_params(
 @asynccontextmanager
 async def connect(params: StdioServerParameters) -> AsyncGenerator[ClientSession]:
     with TemporaryDirectory(prefix=STATE_TEMP_PREFIX) as state:
-        isolated = params.model_copy(
-            update={ENV_FIELD: {STATE_HOME_ENV: state, **(params.env or {})}},
-        )
+        env = {
+            STATE_HOME_ENV: state,
+            "UTILITY_MCP_INSTANCE_MODE": "test",
+            **(params.env or {}),
+        }
+        if env["UTILITY_MCP_INSTANCE_MODE"] == "test" and not env.get(
+            "UTILITY_MCP_MEASUREMENT_FILE"
+        ):
+            env["UTILITY_MCP_MEASUREMENT_FILE"] = str(Path(state) / "test.sqlite3")
+        isolated = params.model_copy(update={ENV_FIELD: env})
         async with (
             stdio_client(isolated) as (read, write),
             ClientSession(read, write, read_timeout_seconds=15.0) as client,

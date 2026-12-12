@@ -50,6 +50,8 @@ async def mcp_samples(root: Path) -> list[dict]:
         "UTILITY_MCP_AST_GREP": "",
         "UTILITY_MCP_TRAIL": "",
         "UTILITY_MCP_SG_PY": "0",
+        "UTILITY_MCP_INSTANCE_MODE": "benchmark",
+        "UTILITY_MCP_MEASUREMENT_FILE": str(root / "benchmark.sqlite3"),
         "XDG_STATE_HOME": str(root),
     }
     params = StdioServerParameters(

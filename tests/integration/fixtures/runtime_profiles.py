@@ -88,5 +88,10 @@ def empty_runtime(tmp_path: Path) -> tuple[StdioServerParameters, Path]:
     registry = tmp_path / "enabled.json"
     set_enabled(registry)
     params = production_stdio_params(registry)
-    params.env = {**(params.env or {}), **ISOLATED_ENV, "XDG_STATE_HOME": str(tmp_path)}
-    return params, tmp_path / "utility-mcp" / "measurement.sqlite3"
+    params.env = {
+        **(params.env or {}),
+        **ISOLATED_ENV,
+        "XDG_STATE_HOME": str(tmp_path),
+        "UTILITY_MCP_INSTANCE_MODE": "production",
+    }
+    return params, tmp_path / "utility-mcp" / "production" / "measurement.sqlite3"

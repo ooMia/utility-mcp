@@ -277,6 +277,7 @@ def test_live_cli_follows_server_database_setting(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
 ) -> None:
     _, database = _history_inputs(tmp_path)
+    monkeypatch.setenv("UTILITY_MCP_INSTANCE_MODE", "diagnostic")
     monkeypatch.setenv("UTILITY_MCP_MEASUREMENT_FILE", str(database))
     monkeypatch.setattr(sys, "argv", ["utility-mcp-usage", "--format", "json"])
     live_usage.main()

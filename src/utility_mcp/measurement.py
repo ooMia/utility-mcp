@@ -249,6 +249,7 @@ class Measurement:
     run_id: str | None = None
     session_id: str = field(default_factory=lambda: uuid4().hex)
 
+    instance_mode: str = "injected"
     _queue: Queue[tuple[str, tuple[object, ...]] | None] = field(
         default_factory=lambda: Queue(QUEUE_CAPACITY),
         init=False,
@@ -341,18 +342,34 @@ class Measurement:
 
     @classmethod
     def from_environment(cls) -> Measurement:
-        """Resolve the always-on store; an explicit path overrides its location."""
+        """Keep the pre-cutover database separate from all new production calls."""
+        mode = os.environ.get("UTILITY_MCP_INSTANCE_MODE", "production")
+        state = Path(
+            os.environ.get(STATE_HOME_ENV)
+            or Path.home() / LOCAL_DIRECTORY / STATE_DIRECTORY
+        )
+        previous = state / APP_STATE_DIRECTORY / MEASUREMENT_FILENAME
         configured = os.environ.get(MEASUREMENT_FILE_ENV)
-        if configured:
-            path = Path(configured).expanduser().resolve()
+        path = Path(configured).expanduser() if configured else previous
+        if mode == "production":
+            if path.parent.name != "production":
+                path = path.parent / "production" / path.name
+            if path.parent.is_symlink() or path.is_symlink():
+                raise ValueError("Invalid measurement mode or database path")
+            path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        elif mode in {"test", "benchmark", "diagnostic"}:
+            if not configured or not path.is_absolute() or path.is_symlink():
+                raise ValueError("Invalid measurement mode or database path")
+            path = path.resolve()
+            if "production" in path.parts or path == previous.resolve():
+                raise ValueError("Invalid measurement mode or database path")
         else:
-            state = Path(
-                os.environ.get(STATE_HOME_ENV)
-                or Path.home() / LOCAL_DIRECTORY / STATE_DIRECTORY,
-            )
-            path = state / APP_STATE_DIRECTORY / MEASUREMENT_FILENAME
-            path.parent.mkdir(parents=True, exist_ok=True)
-        return cls(path, os.environ.get(RUN_ID_ENV) or None)
+            raise ValueError("Invalid measurement mode or database path")
+        if path.exists() and (not path.is_file() or path.stat().st_nlink != 1):
+            raise ValueError("Invalid measurement mode or database path")
+        return cls(
+            path.resolve(), os.environ.get(RUN_ID_ENV) or None, instance_mode=mode
+        )
 
     @contextmanager
     def _connection(

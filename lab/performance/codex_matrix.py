@@ -57,6 +57,8 @@ def main(destination: Path) -> None:  # independent trial and event collection
                     args.extend(
                         [
                             "-c",
+                            'mcp_servers.utility_lab.env.UTILITY_MCP_INSTANCE_MODE="benchmark"',
+                            "-c",
                             f"mcp_servers.utility_lab.env.UTILITY_MCP_MEASUREMENT_FILE={json.dumps(value['UTILITY_MCP_MEASUREMENT_FILE'])}",
                         ]
                     )

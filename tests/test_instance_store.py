@@ -1,0 +1,58 @@
+
+import pytest
+
+from utility_mcp.measurement import Measurement
+
+pytestmark = pytest.mark.unit
+
+
+def test_cutover(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+    monkeypatch.delenv("UTILITY_MCP_INSTANCE_MODE", raising=False)
+    monkeypatch.delenv("UTILITY_MCP_MEASUREMENT_FILE", raising=False)
+    old = tmp_path / "utility-mcp" / "measurement.sqlite3"
+    old.parent.mkdir()
+    old.write_bytes(b"old history")
+    a = Measurement.from_environment()
+    b = Measurement.from_environment()
+    assert a.path == b.path == old.parent / "production" / old.name
+    for meter in (a, b):
+        meter.register_names(["exec_tool","test"])
+        meter.record_call("exec_tool", {}, tid="test")
+        meter.close()
+    assert len(Measurement.from_environment().query_calls()["calls"]) == 2
+    assert old.read_bytes() == b"old history"
+
+
+@pytest.mark.parametrize("mode", ["test", "benchmark", "diagnostic"])
+def test_isolation(tmp_path, monkeypatch, mode):
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+    monkeypatch.setenv("UTILITY_MCP_INSTANCE_MODE", mode)
+    for value in (
+        "",
+        "relative.db",
+        str(tmp_path / "utility-mcp" / "measurement.sqlite3"),
+        str(tmp_path / "production" / "live.db"),
+    ):
+        monkeypatch.setenv("UTILITY_MCP_MEASUREMENT_FILE", value)
+        with pytest.raises(ValueError, match="measurement"):
+            Measurement.from_environment()
+    path = tmp_path / "private.sqlite"
+    monkeypatch.setenv("UTILITY_MCP_MEASUREMENT_FILE", str(path))
+    assert Measurement.from_environment().path == path
+
+
+@pytest.mark.parametrize("hard", [True, False])
+def test_collision(tmp_path, monkeypatch, hard):
+    old = tmp_path / "custom.db"
+    old.touch()
+    new = tmp_path / "production" / old.name
+    new.parent.mkdir()
+    if hard:
+        new.hardlink_to(old)
+    else:
+        new.symlink_to(old)
+    monkeypatch.setenv("UTILITY_MCP_MEASUREMENT_FILE", str(old))
+    monkeypatch.setenv("UTILITY_MCP_INSTANCE_MODE", "production")
+    with pytest.raises(ValueError, match="measurement"):
+        Measurement.from_environment()

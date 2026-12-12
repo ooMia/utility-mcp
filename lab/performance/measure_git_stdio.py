@@ -32,6 +32,8 @@ async def run(count):
             args=["-m", "utility_mcp.server"],
             env={
                 "UTILITY_MCP_GIT_ROOT": str(root),
+                "UTILITY_MCP_INSTANCE_MODE": "benchmark",
+                "UTILITY_MCP_MEASUREMENT_FILE": str(Path(tmp) / "benchmark.sqlite3"),
                 "XDG_STATE_HOME": str(Path(tmp) / "state"),
             },
         )
