@@ -3,6 +3,7 @@
 # Standalone lab executable.
 
 import json
+import os
 import sys
 from pathlib import Path
 from threading import Lock
@@ -52,6 +53,8 @@ def serve(cell: str, root: Path, trace: Path) -> None:
         patch.object(Catalog, "execute", timed),
         patch.object(FastMCP, "add_tool", register),
     ):
+        if os.environ.get("UTILITY_MCP_INSTANCE_MODE") != "benchmark":
+            raise ValueError("Lab requires an isolated benchmark instance")
         meter = server.Measurement.from_environment()
         try:
             service = server.build_server(

@@ -103,3 +103,57 @@ async def test_native_verifier_runtime_boundary(
     )
     assert not result.is_error
     assert result.structured_content["verdict"] == "PASS"
+
+
+async def test_instance_cutover_and_restart(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+) -> None:
+    """Actual stdio processes must never contaminate the simulated operational database."""
+    import json
+    import sys
+
+    from utility_mcp.observation.live_usage import main as usage_main
+
+    from .client_helpers import call, production_stdio_params
+
+    old = tmp_path / "history.sqlite3"
+    old.write_bytes(b"prior unclassified history")
+    db = tmp_path / "production" / old.name
+    mode = "UTILITY_MCP_INSTANCE_MODE"
+    file = "UTILITY_MCP_MEASUREMENT_FILE"
+    monkeypatch.setenv(mode, "production")
+    monkeypatch.setenv(file, str(old))
+    params = production_stdio_params(None)
+    params.env = {mode: "production", file: str(old), "XDG_STATE_HOME": str(tmp_path)}
+    tid = "measurement.read.statistics"
+    async with connect(params) as client:
+        await call(client, "exec_read_tool", {"tid": "absent", "args": {}}, error=True)
+    assert db.exists()
+    before = sha256(db.read_bytes()).digest()
+    for role in ("test", "benchmark", "diagnostic"):
+        isolated = production_stdio_params(None)
+        if role == "benchmark":
+            isolated.env = {mode: role, file: str(tmp_path / "benchmark.sqlite")}
+        if role == "diagnostic":
+            isolated.args = ["-m", "utility_mcp.diagnostic"]
+            isolated.env = {mode: "production", file: str(db)}
+        async with connect(isolated) as client:
+            result = await call(client, "exec_read_tool", {"tid": tid, "args": {}})
+            assert result["provenance"]["scope"] == role
+        assert sha256(db.read_bytes()).digest() == before
+    monkeypatch.setattr(sys, "argv", ["utility-mcp-usage", "--format", "json"])
+    usage_main()
+    report = json.loads(capsys.readouterr().out)
+    total = next(r for r in report["usage"] if r["scope"] == "total")
+    async with connect(params) as client:
+        data = await call(
+            client,
+            "exec_read_tool",
+            {"tid": tid, "args": {"view": "detail", "tid": "absent"}},
+        )
+        assert data["provenance"]["scope"] == "production"
+        assert data["tool"]["errors"] == total["error"] == 1
+        assert data["errors"] == [{"code": "unknown_tool", "errors": 1}]
+    with closing(sqlite3.connect(db)) as con:
+        assert con.execute("SELECT count(*) FROM calls").fetchone() == (2,)
+    assert old.read_bytes() == b"prior unclassified history"

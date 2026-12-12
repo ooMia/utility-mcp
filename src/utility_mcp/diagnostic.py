@@ -14,3 +14,7 @@ def main() -> None:
         os.environ["UTILITY_MCP_MEASUREMENT_FILE"] = str(Path(state) / "check.sqlite3")
         os.environ.pop("UTILITY_MCP_LEGACY_ARCHIVE", None)
         serve()
+
+
+if __name__ == "__main__":
+    main()

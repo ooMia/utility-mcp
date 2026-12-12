@@ -87,9 +87,18 @@ def build_server(  # noqa: PLR0913 - explicit opt-in operator configuration
         ast_grep=ast_grep,
         trail=trail,
     )
+    names: dict[str, str] = {}
     catalog = Catalog(
-        path, (*providers, measurement.query_tool(), statistics_tool(measurement.path))
+        path,
+        (
+            *providers,
+            measurement.query_tool(),
+            statistics_tool(
+                measurement.path, mode=measurement.instance_mode, names=names
+            ),
+        ),
     )
+    names.update(catalog.names)
     _register_measurement_names(measurement, catalog)
     server = FastMCP("utility-mcp")
     server.add_middleware(MeasurementMiddleware(measurement))

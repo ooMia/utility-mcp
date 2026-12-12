@@ -8,6 +8,7 @@ from contextlib import closing
 from hashlib import file_digest, sha256
 from pathlib import Path
 
+from utility_mcp.observation import analytics
 from utility_mcp.observation.migration import legacy_uuid_v7
 
 _COMPLETED_SCHEMA_VERSION = 3
@@ -17,7 +18,7 @@ SELECT c.tool AS endpoint, c.tid AS tid,
        COALESCE(r.outcome, 'incomplete') AS outcome, r.error_code,
        r.duration_ns, c.request_bytes, r.response_bytes,
        0 AS request_body, 0 AS response_body,
-       'legacy_unavailable' AS capture_status
+       'legacy_unavailable' AS capture_status, c.started_at AS start_value
 FROM {schema}.calls c LEFT JOIN {schema}.responses r USING (call_id)
 """
 _V3 = """
@@ -27,7 +28,7 @@ SELECT o.endpoint, o.tid, julianday(o.started_at / 1000000.0, 'unixepoch')
        CASE WHEN o.error_code IS NULL THEN 'success' ELSE 'error' END AS outcome,
        o.error_code, o.duration_ns, o.request_bytes, o.response_bytes,
        p.data IS NOT NULL AS request_body, 0 AS response_body,
-       o.request_capture_status AS capture_status
+       o.request_capture_status AS capture_status, o.started_at AS start_value
 FROM main.observations o LEFT JOIN main.request_payloads p
     ON p.id = o.request_payload_id
 """
@@ -99,13 +100,22 @@ _QUERIES = {
 }
 
 
-def aggregate(connection: sqlite3.Connection, version: int) -> dict:
+def aggregate(
+    connection: sqlite3.Connection, version: int, *, analysis: dict | None = None
+) -> dict:
     """Query versioned application metadata through connection-local views."""
     if version not in (1, 2, _COMPLETED_SCHEMA_VERSION):
         raise ValueError(f"Unsupported observation database version {version}")
     calls = (
         _V3 if version == _COMPLETED_SCHEMA_VERSION else _LEGACY.format(schema="main")
     )
+    if analysis is not None:
+        connection.row_factory = sqlite3.Row
+        connection.execute("CREATE TEMP VIEW source_calls AS " + calls)
+        analytics.prepare(connection, analysis)
+        if analysis["view"] != "summary":
+            return analytics.analyze(connection, analysis)
+        calls = "SELECT * FROM selected"
     connection.executescript(_VIEWS)
     return _aggregate_calls(connection, calls)
 

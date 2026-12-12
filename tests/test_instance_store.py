@@ -1,4 +1,3 @@
-
 import pytest
 
 from utility_mcp.measurement import Measurement
@@ -17,7 +16,7 @@ def test_cutover(tmp_path, monkeypatch):
     b = Measurement.from_environment()
     assert a.path == b.path == old.parent / "production" / old.name
     for meter in (a, b):
-        meter.register_names(["exec_tool","test"])
+        meter.register_names(["exec_tool", "test"])
         meter.record_call("exec_tool", {}, tid="test")
         meter.close()
     assert len(Measurement.from_environment().query_calls()["calls"]) == 2
@@ -40,6 +39,8 @@ def test_isolation(tmp_path, monkeypatch, mode):
     path = tmp_path / "private.sqlite"
     monkeypatch.setenv("UTILITY_MCP_MEASUREMENT_FILE", str(path))
     assert Measurement.from_environment().path == path
+    with pytest.raises(FileExistsError):
+        Measurement.from_environment()
 
 
 @pytest.mark.parametrize("hard", [True, False])

@@ -51,13 +51,16 @@ async def mcp_samples(root: Path) -> list[dict]:
         "UTILITY_MCP_TRAIL": "",
         "UTILITY_MCP_SG_PY": "0",
         "UTILITY_MCP_INSTANCE_MODE": "benchmark",
-        "UTILITY_MCP_MEASUREMENT_FILE": str(root / "benchmark.sqlite3"),
         "XDG_STATE_HOME": str(root),
     }
     params = StdioServerParameters(
         command=sys.executable, args=["-m", "utility_mcp.server"], env=env
     )
     for workload in ["B01", "B02", "B03"]:
+        params.env = {
+            **env,
+            "UTILITY_MCP_MEASUREMENT_FILE": str(root / f"{workload}.sqlite3"),
+        }
         async with (
             stdio_client(params) as (read, send),
             ClientSession(read, send) as client,

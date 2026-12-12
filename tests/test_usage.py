@@ -246,7 +246,7 @@ def test_statistics_reports_committed_wal_rows_without_creating_a_copy(
         tool = live_usage.statistics_tool(database)
         report = tool.run()
         assert tool.tid == "measurement.read.statistics"
-        assert report["provenance"]["scope"] == "active_legacy_database"
+        assert report["provenance"]["scope"] == "injected"
         assert (report["calls"], report["totals"]["incomplete"]) == (3, 1)
         assert set(tmp_path.iterdir()) == files_before
         writer.commit()
@@ -265,7 +265,12 @@ def test_live_v3_uses_adjacent_legacy_archive(
     current = live_usage.statistics_tool(snapshot).run(current_only=True)
 
     legacy.rename(tmp_path / "measurement-legacy.sqlite3")
-    report = live_usage.statistics_tool(snapshot).run()
+    assert live_usage.statistics_tool(snapshot).run()["calls"] == 126
+    report = live_usage.read_live(snapshot)
+    report = {
+        **live_usage._summary(report),
+        "cohorts": {k: live_usage._summary(v) for k, v in report["cohorts"].items()},
+    }
     assert (current["calls"], report["calls"]) == (126, 127)
     assert {name: cohort["calls"] for name, cohort in report["cohorts"].items()} == {
         "legacy_v2": 2,
@@ -286,3 +291,82 @@ def test_live_cli_follows_server_database_setting(
         2,
         "active_legacy_database",
     )
+
+
+@pytest.fixture
+def analysis_tool(tmp_path):
+    db = tmp_path / "stats.db"
+    with closing(sqlite3.connect(db)) as con:
+        con.executescript("PRAGMA user_version=2;")
+        con.executescript(_LEGACY.replace("2026-", "2024-"))
+        con.executescript("""
+        INSERT INTO calls VALUES
+         ('d','exec_tool','new','2024-12-12T01:00:00Z',NULL,1),
+         ('e','exec_tool','new','2024-12-13T00:00:00Z',NULL,1),
+         ('f','exec_tool','waiting','2024-12-13T02:00:00Z',NULL,1);
+        INSERT INTO responses VALUES ('d','success',NULL,2000000,1);
+        """)
+    return live_usage.statistics_tool(
+        db, mode="production", names={"new": "canonical"}
+    ).run
+
+
+def test_rank_and_detail(analysis_tool):
+    summary = analysis_tool()
+    assert summary["calls"] == 6
+    result = analysis_tool(view="tools", limit=1)
+    assert result["matched"] == 3 and result["truncated"]
+    tool = result["tools"][0]
+    assert tool["tid"] == "new" and tool["canonical_tid"] == "canonical"
+    assert tool["usage_share"] == 3 / 5
+    assert (tool["failure_rate"], tool["incomplete"], tool["latency_samples"]) == (
+        0.5,
+        1,
+        2,
+    )
+    assert (tool["p50_ms"], tool["p95_ms"], tool["total_duration_ms"]) == (
+        0.0001,
+        2,
+        2.0001,
+    )
+    detail = analysis_tool(view="detail", tid="new")
+    assert detail["tool"] == tool
+    assert len(detail["endpoints"]) == 2
+    assert (
+        detail["errors"]
+        == analysis_tool(view="errors")["errors"]
+        == [{"code": "invalid_args", "errors": 1}]
+    )
+    waiting = analysis_tool(view="detail", tid="waiting")["tool"]
+    assert waiting["failure_rate"] is None and waiting["p95_ms"] is None
+    assert analysis_tool(view="detail", tid="old")["tool"]["p95_ms"] == 0
+    assert analysis_tool(view="detail", tid="missing")["tool"] is None
+    assert not analysis_tool(view="tools", min_calls=4)["tools"]
+
+
+def test_utc_analysis(analysis_tool):
+    bounds = {"since": "2024-12-12T00:00:00Z", "until": "2024-12-13T00:00:00Z"}
+    assert analysis_tool(**bounds)["calls"] == 3
+    assert analysis_tool(view="tools", **bounds)["total_calls"] == 3
+    days = analysis_tool(view="trend", tid="new")["trend"]
+    assert [(d["day"], d["calls"]) for d in days] == [
+        ("2024-12-13", 1),
+        ("2024-12-12", 2),
+    ]
+    assert days[1]["failure_rate"] == 0.5
+
+
+@pytest.mark.parametrize(
+    "sort_by", ["calls", "errors", "failure_rate", "p50", "p95", "total_duration"]
+)
+def test_analytics_sorting(analysis_tool, sort_by):
+    rows = analysis_tool(view="tools", sort_by=sort_by)["tools"]
+    assert [r["tid"] for r in rows] == ["new", "old", "waiting"]
+
+
+def test_empty_and_submillisecond_window(analysis_tool):
+    before = "2024-12-12T00:00:00Z"
+    after = "2024-12-12T00:00:00.000001Z"
+    assert analysis_tool(view="tools", since=before, until=after)["total_calls"] == 1
+    empty = analysis_tool(view="tools", since=after, until="2024-12-12T00:30:00Z")
+    assert empty["total_calls"] == 0 and empty["tools"] == [] and not empty["truncated"]

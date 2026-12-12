@@ -10,6 +10,7 @@ from pathlib import Path
 from time import monotonic
 
 from utility_mcp.measurement import Measurement
+from utility_mcp.observation import analytics
 from utility_mcp.observation.usage import (
     _COMPLETED_SCHEMA_VERSION,
     _snapshot_digest,
@@ -37,7 +38,11 @@ def _legacy_archive(database: Path) -> Path | None:
 
 
 def read_live(
-    database: Path, legacy_archive: Path | None = None, *, current_only: bool = False
+    database: Path,
+    legacy_archive: Path | None = None,
+    *,
+    current_only: bool = False,
+    analysis: Object | None = None,
 ) -> Object:
     """Read one committed SQLite snapshot without creating a report database."""
     database = database.expanduser().resolve()
@@ -73,7 +78,7 @@ def read_live(
                 legacy_archive_sha256=digest,
             )
         else:
-            report = aggregate(connection, version)
+            report = aggregate(connection, version, analysis=analysis)
             if version in (1, 2):
                 provenance["scope"] = "active_legacy_database"
         connection.execute("ROLLBACK")
@@ -92,30 +97,39 @@ def _summary(report: Object) -> Object:
     }
 
 
-def statistics_tool(database: Path) -> Tool:
-    """Bind statistics to the server's own database and configured archive."""
+def statistics_tool(
+    database: Path, *, mode: str = "injected", names: dict[str, str] | None = None
+) -> Tool:
+    """Expose only the serving instance, never its historical archives."""
 
-    def statistics(*, current_only: bool = False) -> Object:
-        report = read_live(database, current_only=current_only)
-        return {
-            "provenance": report["provenance"],
-            **_summary(report),
-            "cohorts": {
-                name: _summary(cohort)
-                for name, cohort in report.get("cohorts", {}).items()
-            },
-        }
+    def statistics(**args: object) -> Object:
+        params = analytics.parameters(args)
+        report = read_live(database, current_only=True, analysis=params)
+        source = report["provenance"]
+        source.update(
+            scope=mode,
+            history_included=False,
+            committed_only=True,
+            since=params["since"],
+            until=params["until"],
+            coverage="recorded_calls_only",
+        )
+        if params["view"] == "summary":
+            return {"provenance": source, **_summary(report), "cohorts": {}}
+        report.pop("lifecycle")
+        rows = report.get("tools", []) if "tool" not in report else [report["tool"]]
+        for row in rows:
+            if row:
+                row["canonical_tid"] = (names or {}).get(row["tid"])
+        return report
 
     return Tool(
         tid="measurement.read.statistics",
-        description=(
-            "Summarize all committed calls by endpoint, with outcomes and p50/p95. "
-            "For v3, include the configured legacy archive by default."
-        ),
+        description="Analyze this instance's recorded calls. Use tools for ranked TIDs, detail with tid, errors for codes, trend for newest UTC days. UTC since inclusive, until exclusive. Failure rate excludes incomplete calls. Latencies in ms except summary (ns).",
         labels=("measurement", "observation"),
         input_schema={
             "type": "object",
-            "properties": {"current_only": {"type": "boolean"}},
+            "properties": analytics.PROPERTIES,
             "additionalProperties": False,
         },
         example_args={},
@@ -133,10 +147,13 @@ def main() -> None:
     history.add_argument("--current-only", action="store_true")
     parser.add_argument("--format", choices=("markdown", "json"), default="markdown")
     args = parser.parse_args()
-    database = args.database or Measurement.from_environment().path
     try:
+        database = args.database or Measurement.from_environment(for_write=False).path
         report = read_live(
-            database, args.legacy_archive, current_only=args.current_only
+            database,
+            args.legacy_archive,
+            current_only=args.current_only
+            or (args.database is None and args.legacy_archive is None),
         )
     except LegacyArchiveRequiredError:
         parser.exit(2, f"Set {LEGACY_ARCHIVE_ENV} or pass --current-only\n")

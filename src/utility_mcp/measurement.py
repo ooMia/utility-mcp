@@ -341,7 +341,7 @@ class Measurement:
             )
 
     @classmethod
-    def from_environment(cls) -> Measurement:
+    def from_environment(cls, *, for_write: bool = True) -> Measurement:
         """Keep the pre-cutover database separate from all new production calls."""
         mode = os.environ.get("UTILITY_MCP_INSTANCE_MODE", "production")
         state = Path(
@@ -367,6 +367,9 @@ class Measurement:
             raise ValueError("Invalid measurement mode or database path")
         if path.exists() and (not path.is_file() or path.stat().st_nlink != 1):
             raise ValueError("Invalid measurement mode or database path")
+        if for_write and mode != "production":
+            # Claim a fresh file atomically, even for custom historical DB paths.
+            path.touch(mode=0o600, exist_ok=False)
         return cls(
             path.resolve(), os.environ.get(RUN_ID_ENV) or None, instance_mode=mode
         )

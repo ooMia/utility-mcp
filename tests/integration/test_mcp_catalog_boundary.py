@@ -255,5 +255,18 @@ async def test_statistics_is_discoverable_and_callable_by_read_endpoint(
         [entry] = await listing(client, query=tid)
         assert entry["access"] == "read"
         report = await call(client, "exec_read_tool", {"tid": tid, "args": {}})
-        assert report["provenance"]["scope"] == "active_legacy_database"
+        assert report["provenance"]["scope"] == "test"
         assert isinstance(report["calls"], int)
+        for view in ("tools", "trend", "errors", "detail"):
+            args = {"view": view, "tid": tid}
+            data = await call(client, "exec_read_tool", {"tid": tid, "args": args})
+            assert data["view"] == view and not data["provenance"]["history_included"]
+        for invalid in (
+            {"view": "detail"},
+            {"since": "yesterday"},
+            {"limit": 51, "view": "tools"},
+            {"database": "other.db"},
+        ):
+            assert await call(
+                client, "exec_read_tool", {"tid": tid, "args": invalid}, error=True
+            ) == {"error": "invalid_args"}
