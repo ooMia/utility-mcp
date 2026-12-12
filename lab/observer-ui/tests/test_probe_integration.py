@@ -44,11 +44,32 @@ class Probes(unittest.TestCase):
                 )
                 conn = sqlite3.connect(path)
                 self.assertEqual(probe(db)["reason_code"], "schema_mismatch")
+                conn.execute("PRAGMA user_version=3")
+                conn.execute("CREATE TABLE request_payloads(id,data)")
                 conn.execute(
-                    "CREATE TABLE observations(id,endpoint,started_at,duration_ns,error_code)"
+                    "CREATE TABLE observations(id,endpoint,tid,started_at,duration_ns,error_code,request_bytes,response_bytes,request_capture_status,request_payload_id)"
                 )
                 conn.close()
                 self.assertEqual(probe(db)["status"], "normal")
             finally:
                 server.shutdown()
         self.assertEqual(probe(mcp)["reason_code"], "refused")
+
+    def test_product_versions(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "source.db"
+            target = Target("db", "sqlite", "DB", str(path))
+            conn = sqlite3.connect(path)
+            self.addCleanup(conn.close)
+            conn.execute(
+                "CREATE TABLE calls(call_id, tool, tid, started_at, run_id, request_bytes)"
+            )
+            conn.execute("PRAGMA user_version=2")
+            self.assertEqual(probe(target)["reason_code"], "schema_mismatch")
+            conn.execute(
+                "CREATE TABLE responses(call_id, outcome, error_code, duration_ns, response_bytes)"
+            )
+            for version in (1, 2, 3, 4):
+                conn.execute(f"PRAGMA user_version={version}")
+                expected = "normal" if version in (1, 2) else "abnormal"
+                self.assertEqual(probe(target)["status"], expected)

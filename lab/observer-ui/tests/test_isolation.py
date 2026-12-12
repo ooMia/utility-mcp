@@ -18,8 +18,10 @@ class Isolation(unittest.TestCase):
             path = Path(folder) / "측정 ?#.db"
             with closing(sqlite3.connect(path)) as db:
                 db.execute("PRAGMA journal_mode=WAL")
+                db.execute("PRAGMA user_version=3")
+                db.execute("CREATE TABLE request_payloads(id,data)")
                 db.execute(
-                    "CREATE TABLE observations(id,endpoint,started_at,duration_ns,error_code)"
+                    "CREATE TABLE observations(id,endpoint,tid,started_at,duration_ns,error_code,request_bytes,response_bytes,request_capture_status,request_payload_id)"
                 )
                 schema = db.execute("SELECT * FROM sqlite_master").fetchall()
                 target = Target("db", "sqlite", "DB", str(path))
