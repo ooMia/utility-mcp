@@ -1,71 +1,84 @@
-# NodePulse
+# NodePulse · Observer UI
 
-로컬 실행 환경의 실측값과 외부 환경의 모의 관측값을 구분하는 읽기 전용 시스템 관측 대시보드입니다.
+Ubuntu/WSL에서 등록한 로컬 대상의 상태를 확인하는 독립 Lab입니다. 첫 화면에서 검사 결과, 판정 근거, 최근 검사와 마지막 성공 시각, 소요 시간을 비교합니다. 상단 경고가 있으면 관측기의 저장 및 수집 상태부터 확인하세요. 아무것도 등록하지 않으면 미설정으로 시작합니다.
 
-## 화면
+## 실행
 
-- **전체 현황**: 상태 요약 카드를 누르면 장비 목록이 필터링됩니다. 장비명 검색, 환경·상태 필터와 환경별 탐색을 지원합니다. 그래프의 범례는 개별 시계열을 켜고 끕니다.
-- **장비 상세**: 장비명을 선택하면 별도 상세 탭이 열립니다. 리소스 카드는 해당 차트와 판정 근거를 선택합니다. 프로세스, 로그, 장애·복구 이력을 전환할 수 있습니다.
-- **리소스 분석**: 장비별 CPU·메모리·디스크 사용률을 비교하고 개별 지표를 분석합니다. 기간별 차트에서는 임계값과 상태 전환 시점의 실제 판정값을 확인할 수 있습니다.
-- **이벤트 이력**: 상태 전환을 검색하거나 장비·상태별로 필터링할 수 있으며, 기록을 펼치면 관측값, 임계값, 발생·복구 시각이 나타납니다.
-
-## 데이터
-
-FastAPI 수집기가 5초마다 실행되며 SQLite 데이터베이스에 관측값·상태 전환·프로세스·로그 스냅샷·성능 기록을 저장합니다. `Local-Server`는 브라우저가 아닌 **백엔드 실행 환경**을 관측합니다. 외부 환경 5대는 로컬 시뮬레이션이며, 처음 시작할 때만 약 24시간의 모의 기록을 준비합니다. 관측하지 않은 로컬 과거를 생성하지 않습니다.
-
-- 비정상: CPU 사용률 85% 초과, 메모리 또는 디스크 사용률 90% 초과
-- 관측 지연: 마지막 성공 이후 15초 초과, 또는 아직 성공 관측 없음
-- 지연된 리소스는 마지막 성공값을 유지합니다. 지표 미제공과 0은 구분합니다.
-- 시계열 평균에는 해당 구간에서 성공한 장비의 관측값만 포함합니다.
-- 호출 통계는 제공 대상으로 지정한 모의 환경에만 표시합니다.
-
-## 실행과 확인
-
-Ubuntu/WSL에서 Node.js, npm, Bash, uv를 설치한 뒤 레포 루트에서 실행합니다. 백엔드는 `backend/.python-version`의 Python 3.15와 잠금 파일을 사용합니다.
+저장소 루트에서 시작합니다. Node.js 24, npm, Bash, uv가 필요합니다. 백엔드는 잠금 파일과 Python 3.15를 사용합니다.
 
 ```sh
+cd lab/observer-ui
 npm ci
 npm start
 ```
 
-[http://localhost:5173](http://localhost:5173)에서 대시보드를 엽니다. `npm start`는 백엔드 의존성을 동기화하고 Vite(5173)와 FastAPI(8000)를 함께 실행합니다. Ctrl+C로 두 서버를 종료합니다. 개별 실행은 `npm run dev`와 `npm run api`를 사용합니다.
+[대시보드](http://localhost:5173)를 엽니다. Vite가 루프백의 FastAPI(8000)로 API를 전달합니다. Ctrl+C로 종료합니다. 단독 실행은 `npm run dev`, `npm run api`를 사용합니다. 외부 공개나 서비스 제어 기능은 제공하지 않습니다.
 
-- `npm run build`로 프론트엔드를 빌드합니다.
-- `npm run typecheck`로 TypeScript 타입을 검사합니다.
-- `npm test`는 별도 임시 데이터베이스로 임계값, 수집 지연, 복구, 이력 보존을 검사합니다.
+## 대상 등록
 
-관측 DB의 기본 경로는 레포의 `data/app.db`입니다. 다른 경로를 사용하려면 `NODEPULSE_DB_PATH`를 지정합니다. 기존 배포에서 `/workspace/data/app.db`를 사용했다면 환경 변수로 해당 경로를 지정할 수 있습니다.
+Lab 디렉터리의 개인 `config.toml`에 필요한 항목만 추가한 뒤 재시작하세요. 기존 정책은 유지합니다. 별도 파일은 `NODEPULSE_CONFIG`로 지정합니다. 예시의 루프백 포트, 경로와 검사 종류는 실제 서비스에 맞추세요.
 
-## MCP 연결
+```toml
+[[targets]]
+id = "wsl"
+kind = "local"
+name = "백엔드 환경"
 
-두 MCP 레포를 같은 WSL 환경에 준비하고 각각에서 `uv sync --locked`를 실행합니다. Observer UI 루트에서 로컬 정책을 준비합니다.
+[[targets]]
+id = "utility"
+kind = "mcp"
+name = "Utility MCP"
+url = "http://127.0.0.1:8100/ready"
+check = "readiness"
 
-```sh
-cp -n config.example.toml config.toml
+[[targets]]
+id = "tunnel"
+kind = "tunnel"
+name = "터널"
+url = "http://127.0.0.1:8200/health"
+check = "health"
+
+[[targets]]
+id = "measurement"
+kind = "sqlite"
+name = "Utility 관측 DB"
+path = "/absolute/path/to/measurement.db"
 ```
 
-기존 정책이 있으면 `config.example.toml`의 작업과 해당 권한을 병합합니다. 서명 커밋을 사용하는 환경은 서명 방식에 맞춰 `gpg` 또는 `ssh-keygen`도 허용합니다. LOCAL-DEV-MCP 정책에 등록한 `observer_build`, `observer_typecheck`, `observer_tests` 작업은 `list_project_tasks`에서 확인합니다. `start_project_task`로 실행하며 전체 백엔드 테스트에는 `all_tests=true`를 전달합니다.
+ID에는 영문, 숫자, 밑줄, 하이픈을 1~64자 사용합니다. ID가 중복되거나 기존 ID의 종류·주소·검사 방식이 바뀌면 시작을 거부합니다. 같은 경로에 다른 서비스나 DB를 배치할 때도 새 ID를 사용하세요. HTTP(S)는 localhost, 127.0.0.1, [::1]만 허용합니다. 인증 정보, 쿼리 및 프래그먼트는 넣지 마세요. 리디렉션은 따르지 않습니다.
 
-Codex CLI에서는 Observer UI 루트에서 아래 명령으로 두 stdio 서버를 등록할 수 있습니다. MCP 등록 이름과 레포 경로는 로컬 환경에 맞게 지정합니다.
+| 표시 | 근거 |
+|---|---|
+| 정상 | readiness 2xx, SQLite 제한 조회 성공 또는 로컬 리소스 수집 완료 |
+| 응답 확인 | health 2xx. 준비 여부는 미확인 |
+| 검사 실패 | 연결 거부, 준비 실패, 파일 누락 또는 스키마 불일치 등 |
+| 미확인 | 검사 전, 권한 부족, 시간 초과, 일부 리소스 누락 등 |
+| 관측 지연 | 검사 후 주기의 3배 초과 또는 시계 역전. 이전 결과를 별도 표시 |
+
+호출이 0건이어도 가용성 판정은 유지됩니다. 리소스 임계값과 가용성 판정은 별개입니다. 로컬 대상 상세에서 CPU·메모리·디스크, 프로세스와 로그를 확인합니다. 모든 대상에서 상태 전환 이력을 열 수 있습니다.
+
+**MCP 호출 분석**을 열 때만 제품 CLI를 호출합니다. 저장소 루트에서 제품 환경을 `uv sync --locked`로 준비하고 Lab 실행 전에 `NODEPULSE_MEASUREMENT_DB`를 원본 절대 경로로 설정합니다. 통계 설정은 SQLite 검사 등록과 독립적입니다. CLI 경로 변경은 `NODEPULSE_USAGE_EXECUTABLE`, 명시적 과거 아카이브는 `NODEPULSE_LEGACY_ARCHIVE`를 사용합니다.
+
+## 보존 및 복구
+
+기본 DB는 `data/observer.db`입니다. 다른 새 파일은 `NODEPULSE_DB_PATH`로 지정합니다. 기존 `data/app.db`와 출처 불명 행은 이전하지 않습니다. 시작이 실패하면 프로세스를 종료하고 새 DB와 해당 WAL·SHM을 한 묶음으로 분리한 뒤 이전 설정과 이전 버전으로 복귀하세요. 경로 충돌이 발생하면 원본은 그대로 두고 Observer 경로를 바꾸세요. 저장에 실패하면 디스크 공간과 디렉터리 권한을 확인한 뒤 다음 수집의 저장 시각을 확인하세요.
+
+## 검증 및 측정
 
 ```sh
-OBSERVER_ROOT="$PWD"
-LOCAL_DEV_MCP_ROOT="$HOME/Github/local-dev-mcp"
-UTILITY_MCP_ROOT="$HOME/Github/mcp/utility-mcp"
-
-codex mcp add observer-local-dev -- \
-  uv --directory "$LOCAL_DEV_MCP_ROOT" run --locked local-dev-mcp \
-  --workspace "$OBSERVER_ROOT" run
-codex mcp add observer-utility \
-  --env UTILITY_MCP_SYMBOL_ROOT="$OBSERVER_ROOT" \
-  --env UTILITY_MCP_GIT_ROOT="$OBSERVER_ROOT" -- \
-  uv --directory "$UTILITY_MCP_ROOT" run --locked utility-mcp
+npm test && npm run typecheck && npm run build
+uv run --project backend --locked python -m scripts.benchmark
 ```
 
-다른 stdio 클라이언트에는 각 명령의 `--` 뒤 실행 파일과 인자를 등록하고, Utility MCP의 환경 변수도 함께 전달합니다. Utility MCP에서는 `list_tools`로 활성 도구를 조회합니다. Secure MCP Tunnel이 설정된 환경에서 LOCAL-DEV-MCP를 연결하려면 터미널에서 아래 명령을 실행합니다.
+2026-12-12 WSL에서 같은 임시 HTTP 서버를 대상으로 네 프로세스를 동시에 600초씩 실행했습니다. 301초부터 420초 전까지 HTTP 503을 반환했습니다. 각 프로세스는 별도 DB와 열린 조회 연결을 유지했습니다. 아래 수치는 종료 직전의 파일 증가량과 수집 프로세스 CPU 시간입니다.
 
-```sh
-uv --directory "$LOCAL_DEV_MCP_ROOT" run --locked local-dev-mcp --workspace "$OBSERVER_ROOT" connect
-```
+| 주기 | CPU 초 | DB 증가 B | WAL 증가 B | 검사 수 | 감지 초 |
+|---|---:|---:|---:|---:|---:|
+| 중지 | 0.001 | 0 | 0 | 0 | — |
+| 5초 | 0.629 | 0 | 3,011,752 | 120 | 3.53 |
+| 15초 | 0.219 | 0 | 1,021,792 | 40 | 13.53 |
+| 30초 | 0.111 | 0 | 527,392 | 20 | 28.53 |
 
-관측 규칙과 HTTP 조회 인터페이스는 [백엔드 문서](backend/README.md)에 있습니다.
+30초 주기가 실행 조건 중 부하가 가장 낮았습니다. 검사 제한 2초와 스케줄 지연까지 고려하면 30초 이내 감지를 보장하기 어려워 15초를 잠정 유지합니다. 단일 장애의 감지 시각은 정수 초 기록으로 1초 미만 오차가 있습니다. 실제 서비스와 장기 부하에 대한 보장은 없습니다.
+
+[백엔드 API와 운영 경계](backend/README.md) · [인수 기록](validation.md)

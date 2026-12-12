@@ -102,3 +102,14 @@ class Collection(unittest.IsolatedAsyncioTestCase):
         fresh.initialize()
         self.assertEqual(fresh.history(60, None), [])
         self.assertEqual(fresh.overview()["history"], [])
+
+    def test_expired_backlog_drains(self):
+        self.now = 8 * 86400
+        with self.store.transaction("write") as db:
+            db.executemany(
+                "INSERT INTO checks(target_id,checked_at) VALUES('a',?)",
+                [(i,) for i in range(600)],
+            )
+        self.store.prune()
+        with self.store.transaction() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM checks").fetchone()[0], 0)

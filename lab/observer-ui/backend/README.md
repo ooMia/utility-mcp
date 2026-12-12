@@ -1,15 +1,25 @@
-# 관측 백엔드
+# Observer API
 
-- 수집 대상은 백엔드가 실행되는 Linux 환경의 `/proc` 및 루트 파일시스템입니다. 컨테이너에서 실행할 경우 컨테이너에 보이는 범위만 관측되며, 사용자의 브라우저 장비를 수집하는 것은 아닙니다. 다른 5개 장비는 `source: "simulated"`입니다.
-- 5초마다 수집합니다. CPU > 85%, 메모리/디스크 > 90%는 비정상, 개별 리소스의 마지막 성공이 15초를 초과하면 관측 지연입니다. 장비 상태는 비정상 > 지연 > 정상 순으로 현재 리소스 상태를 집계합니다. 지연 시 이전 값과 마지막 성공 시각은 유지하되 과거 표본에 다시 넣지 않습니다. 아직 관측값이 없으면 `null`이며 마지막 성공 시각은 `0`입니다.
-- 로컬에는 첫 실행 이전 이력을 생성하지 않습니다. 시뮬레이션만 첫 실행 시 약 24시간을 생성합니다. SQLite에는 실제/모의 관측값, 상태 전환, 프로세스와 로그 스냅샷(분당 최신 1개), 제공 대상의 성능 지표가 보존됩니다.
-- 프로세스 표시는 PID, 제한된 이름과 CPU·메모리 사용률만 포함합니다. 로컬 로그는 읽을 수 있는 경우에만 최근 24시간의 커널 로그 분 단위 수준별 건수를 집계하며, 로그 원문·프로세스 명령줄·환경 변수는 공개하지 않습니다.
+`lab/observer-ui`에서 `npm run api`로 실행합니다. 설정과 측정표, 복구 절차는 [실행 문서](../README.md)에 있습니다.
 
-## GET API
+```toml
+[[targets]]
+id = "host"
+kind = "local"
+name = "WSL"
+```
 
-- `/api/overview`: 6개 장비, 최근 60분의 성공 관측값 평균, 최신 이벤트, 마지막 수집 시각(`updated`) 및 간격(`interval`, 초)
-- `/api/history?minutes=60&device=local-server`: 최대 180개 지점. `device`가 없으면 장비 전체 평균을 반환합니다. 버킷에 성공 표본이 없는 리소스는 `null`이며, 표본이 전혀 없는 버킷은 생략합니다.
-- `/api/events?limit=50&offset=0&device=local-server`: 최신순 전환 이력. `device`는 생략 가능합니다. `resource`는 `cpu`, `memory`, `disk` 중 하나입니다. 부가 필드 `previousStatus`, `value`, `threshold`, `lastSeen`, `startedAt`, `recoveredAt`은 판정 근거 및 상태 구간 표시에 사용할 수 있습니다.
-- `/api/devices/local-server?minutes=60`: 장비와 이력, 최신 스냅샷, 요청 기간 성능 통계. `device.metrics`는 리소스별 상태와 기준, `snapshotTime`은 프로세스·로그 마지막 관측 시각입니다. 성능 지표 미제공 또는 기간 내 관측값이 없으면 `performance: null`입니다. `duration`은 호출 가중 평균 밀리초이고 `errorRate`는 백분율입니다. `logs.level`은 `info`, `warn`, `error` 중 하나입니다.
+한 DB 경로에서 하나의 수집기만 실행합니다. 로컬 리소스는 60초, HTTP와 SQLite는 15초 주기입니다. 각 대상의 대기열은 만들지 않습니다. 2초 초과 시 미확인으로 기록하고 실행 중인 작업이 끝나야 같은 검사를 다시 시작합니다. 시간은 UTC Unix 초이며 화면은 브라우저 현지 시각입니다. 절전이나 시계 변경으로 판정 시각이 미래이면 지연으로 표시합니다.
 
-모든 시각은 UNIX 초입니다. 서버는 HTTP 조회를 통해 장비를 수정하지 않으며, 외부 환경에 연결하거나 명령을 호출하지 않습니다.
+| GET | 결과 |
+|---|---|
+| /api/health | configured, last_completed, last_saved, storage_error, stale, ok. 저장 실패 중에도 메모리에서 응답 |
+| /api/overview | 등록 대상, 관측기 상태, 최근 이벤트와 리소스 이력 |
+| /api/history | minutes 1~10080, 선택적 device. 최대 180개 구간의 리소스 평균 |
+| /api/events | 상태 전환 최신순. 선택적 device, limit 1~200, offset |
+| /api/devices/{device_id} | 판정, 리소스 이력, 최근 스냅샷, 전환 이력. 미등록 ID는 404 |
+| /api/mcp/usage | 명시적으로 설정한 제품 통계. 미설정 시 disabled, 조회 실패 시 503 |
+
+SQLite 검사는 mode=ro로 observations의 필수 열을 최대 한 행 조회합니다. WAL 환경의 디렉터리 또는 보조 파일 접근 제한은 미확인으로 처리할 수 있습니다. 접근 제한을 회피하기 위해 immutable을 강제하지 않습니다. 제품 live_usage.read_live가 읽기 전용 스냅샷과 집계를 담당합니다. Observer의 summarize는 필드 선택과 표시 순서 및 개수 제한만 수행합니다.
+
+자체 DB의 표본·스냅샷은 7일, 이벤트는 30일 보존하며 매분 만료분을 확인해 한 트랜잭션에서 테이블별 최대 256행씩 정리합니다. 최신 판정과 등록 ID는 별도로 유지합니다. 만료분이 남으면 쓰기 잠금을 풀고 10ms 후 다음 묶음을 처리합니다. 원본은 정리 대상에서 제외합니다. 복구 시 수집기를 종료하고 이전 버전과 설정을 함께 복원하세요.

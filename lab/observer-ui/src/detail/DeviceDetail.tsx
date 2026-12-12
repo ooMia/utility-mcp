@@ -24,13 +24,14 @@ export default function DeviceDetail({device,initialResource,onBack}:Props){
   const [evidence,setEvidence]=useState(false)
   useEffect(()=>{
     const c=new AbortController()
-    let sequence=0
+    let pending=false
     const load=async()=>{
-      const current=++sequence
+      if(pending)return
+      pending=true
       try{
         const res=await read<DetailData>(`devices/${device.id}?minutes=${period}`,c.signal)
-        if(current===sequence&&!c.signal.aborted){setDetail(res);setError(false)}
-      }catch{if(current===sequence&&!c.signal.aborted)setError(true)}finally{if(current===sequence&&!c.signal.aborted)setLoading(false)}
+        if(!c.signal.aborted){setDetail(res);setError(false)}
+      }catch{if(!c.signal.aborted)setError(true)}finally{pending=false;if(!c.signal.aborted)setLoading(false)}
     }
     setLoading(true);load()
     const interval=setInterval(load,5000)

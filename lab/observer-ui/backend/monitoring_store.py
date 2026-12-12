@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS monitor_snapshots (
     device TEXT NOT NULL, minute INTEGER NOT NULL, time INTEGER NOT NULL, data BLOB NOT NULL,
     PRIMARY KEY (device, minute)
 ) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS snapshot_age ON monitor_snapshots(time);
 """
 
 
@@ -418,6 +419,12 @@ class MonitoringStore:
 
     def prune(self):
         now = int(self.clock())
+        # Release the write lock between batches even after a long outage.
+        while self._prune_batch(now):
+            time.sleep(0.01)
+
+    def _prune_batch(self, now):
+        more = False
         with self.transaction("write") as db:
             for table, keys, col, days in [
                 ("checks", "rowid", "checked_at", 7),
@@ -425,11 +432,13 @@ class MonitoringStore:
                 ("monitor_observations", "time,device,resource", "time", 7),
                 ("monitor_events", "id", "time", 30),
             ]:
-                db.execute(
+                deleted = db.execute(
                     f"""DELETE FROM {table} WHERE ({keys}) IN
                         (SELECT {keys} FROM {table} WHERE {col} < ? LIMIT 256)""",
                     (now - days * 86400,),
                 )
+                more |= deleted.rowcount == 256
+        return more
 
     def view(self, conn, states, t, now):
         row = conn.execute("SELECT * FROM latest WHERE target_id=?", (t.id,)).fetchone()
