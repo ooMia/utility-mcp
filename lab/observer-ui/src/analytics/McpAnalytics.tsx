@@ -56,7 +56,10 @@ export default function McpAnalytics() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   const active = useRef<AbortController | null>(null)
-  useEffect(() => () => active.current?.abort(), [])
+  useEffect(() => {
+    const timer = window.setTimeout(refresh, 0)
+    return () => { clearTimeout(timer); active.current?.abort(); active.current = null }
+  }, [])
   async function refresh() {
     if (active.current) return
     const controller = new AbortController()
@@ -78,11 +81,11 @@ export default function McpAnalytics() {
   const report = result?.data
   const total = report?.total
   return <>
-    <PageIntro eyebrow="MCP ANALYTICS" title="MCP 호출 분석" subtitle="기록된 실제 호출의 집계입니다. 시스템 관측 및 모의 데이터와 분리됩니다.">
+    <PageIntro eyebrow="MCP ANALYTICS" title="MCP 호출 분석" subtitle="기록된 실제 호출의 집계입니다. 호출 수는 가용성 판정에 사용하지 않습니다.">
       <button className="subtle-button" onClick={refresh} disabled={busy}>{busy ? '조회 중…' : '통계 조회'}</button>
     </PageIntro>
     {error && <div className="error-banner">{report ? '조회 실패 · 이전 결과 표시' : '호출 통계를 조회하지 못했습니다.'}</div>}
-    {!result && !error && <div className="empty">통계 조회를 선택하세요.</div>}
+    {!result && !error && <div className="empty">통계를 조회하고 있습니다.</div>}
     {result?.status === 'disabled' && <div className="empty">MCP 관측 데이터 소스가 설정되지 않았습니다.</div>}
     {report && <>
       <p>스키마 v{report.provenance.schema_version} · 범위: {report.provenance.scope} · {report.provenance.rule}</p>

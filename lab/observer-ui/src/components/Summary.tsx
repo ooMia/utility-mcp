@@ -13,17 +13,19 @@ function DotArt({kind}:{kind:keyof typeof matrices}) {
 }
 export default function Summary({devices,filter,onFilter}:{devices:Device[];filter:string;onFilter:(x:string)=>void}) {
   const cards = [
-    {key:'all',name:'전체 관측 장비',icon:'server',desc:'등록된 관측 대상'},
-    {key:'normal',name:'정상 장비',icon:'circle-check',desc:'모든 리소스 정상'},
+    {key:'all',name:'전체 대상',icon:'server',desc:'등록된 관측 대상'},
+    {key:'normal',name:'정상',icon:'circle-check',desc:'검사 통과'},
+    {key:'responding',name:'응답 확인',icon:'radio',desc:'준비 여부 미확인'},
+    {key:'unknown',name:'미확인',icon:'clock',desc:'검사 전 또는 확인 불가'},
     {key:'delayed',name:'관측 지연',icon:'clock',desc:'수집 주기 초과'},
-    {key:'abnormal',name:'비정상 장비',icon:'alert',desc:'리소스 임계값 초과'},
+    {key:'abnormal',name:'검사 실패',icon:'alert',desc:'실패 근거 확인'},
   ] as const
   return <section className="kpi-strip" aria-label="전체 장비 상태 요약">{cards.map(c=>{
     const count=c.key==='all'?devices.length:devices.filter(d=>d.status===c.key).length
     return <button key={c.key} className={`kpi-card ${c.key} ${filter!=='all' && filter===c.key?'kpi-picked':''}`}
       onClick={()=>onFilter(c.key===filter?'all':c.key)} title={`${c.name} 목록 보기`}>
       <span className="kpi-label"><span className="kpi-icon"><Icon name={c.icon} size={16}/></span>{c.name}</span>
-      <div className="kpi-content"><span className="kpi-number">{count}<small>대</small></span><DotArt kind={c.key}/></div>
+      <div className="kpi-content"><span className="kpi-number">{count}<small>개</small></span><DotArt kind={c.key==='responding'||c.key==='unknown'?'delayed':c.key}/></div>
       <span className="kpi-desc"><i/>{c.desc}</span>
     </button>
   })}</section>

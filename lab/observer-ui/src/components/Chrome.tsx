@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from './Icon'
 import { groupedEvents } from './Evidence'
-import { clock, stateIcon, states, type EventItem } from '../types'
+import { reasonText,clock, stateIcon, states, type EventItem } from '../types'
 export function Topbar({title,online,events,onMenu,onDevice,onEvents,onHome}:{
   title:string;online:boolean;events:EventItem[];onMenu:()=>void
   onDevice:(id:string)=>void;onEvents:()=>void;onHome:()=>void
@@ -28,7 +28,7 @@ export function Topbar({title,online,events,onMenu,onDevice,onEvents,onHome}:{
       {open && <div className="notification-popover"><div className="popover-title">최근 알림 <span>{alerts.length}</span></div>
         {alerts.map(e=><button key={e.id} onClick={()=>{onDevice(e.deviceId);setOpen(false)}}>
           <span className={`notification-icon ${e.status}`}><Icon name={stateIcon[e.status]} size={16}/></span>
-          <span><b>{e.deviceName}</b><small>{e.message}</small></span><time>{clock(e.time)}</time></button>)}
+          <span><b>{e.deviceName}</b><small>{reasonText(e.message)}</small></span><time>{clock(e.time)}</time></button>)}
         {!alerts.length && <p className="empty">최근 알림이 없습니다.</p>}
         <button className="notification-all" onClick={()=>{setOpen(false);onEvents()}}>전체 이벤트 보기 <Icon name="arrow" size={14}/></button>
       </div>}</div>

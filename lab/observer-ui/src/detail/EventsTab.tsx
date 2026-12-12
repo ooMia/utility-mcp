@@ -1,6 +1,6 @@
 import { useEffect,useState } from 'react'
 import type { EventItem } from '../types'
-import { clock,resourceNames } from '../types'
+import { reasonText,clock,resourceNames } from '../types'
 import { Badge } from '../components/Chrome'
 import { Icon } from '../components/Icon'
 import { Evidence } from '../components/Evidence'
@@ -22,7 +22,7 @@ export default function EventsTab({device,updated}:{device:string;updated:number
   },[device,page,updated,retry])
   return <div>{events.map(e=><article className="detail-transition" key={e.id}>
     <button onClick={()=>setExpanded(expanded===e.id?null:e.id)} aria-expanded={expanded===e.id}>
-      <Badge status={e.status}/><b>{resourceNames[e.resource]}</b><span>{e.message}</span>
+      <Badge status={e.status}/><b>{resourceNames[e.resource]}</b><span>{reasonText(e.message)}</span>
       <time>{new Date(e.time*1000).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'})} {clock(e.time,true)}</time>
       <Icon name="down" size={12}/></button>
     {e.id===expanded&&<div className="event-evidence"><Evidence event={e}/></div>}</article>)}

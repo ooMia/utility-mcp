@@ -5,7 +5,7 @@ interface Props {
   onPage:(p:Page)=>void; onEnv:(s:string)=>void; onClose:()=>void
 }
 export default function Sidebar({page,devices,env,mobile,online,onPage,onEnv,onClose}:Props) {
-  const groups = ['로컬 환경','Windows','WSL','macOS','Linux']
+  const groups = [...new Set(devices.map(environment))]
   const links = [{id:'overview',name:'전체 현황',icon:'grid'}, {id:'analysis',name:'리소스 분석',icon:'chart'},
     {id:'events',name:'이벤트 이력',icon:'history'}, {id:'mcp',name:'MCP 호출 분석',icon:'chart'}] as const
   return <>
@@ -36,7 +36,7 @@ export default function Sidebar({page,devices,env,mobile,online,onPage,onEnv,onC
       <div className="sidebar-bottom">
         <div className="engine-card"><div className="engine-top"><span className="engine-icon"><Icon name="radio" size={17}/></span>
           <strong>관측 엔진</strong><i className={`dot ${online?'green':'amber'}`}/></div>
-          <div className="engine-status"><span>{online?'데이터 수집 중':'연결 대기 중'}</span><span className="mono">{online?'5s interval':'—'}</span></div>
+          <div className="engine-status"><span>{online?'데이터 수집 중':'연결 대기 중'}</span><span className="mono">{online?'15s · 60s':'—'}</span></div>
         </div>
         <div className="workspace-foot"><span className="workspace-icon"><Icon name="layers" size={17}/></span>
           <div><b>로컬 워크스페이스</b><small>읽기 전용 환경</small></div><Icon name="lock" size={13}/></div>

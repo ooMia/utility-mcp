@@ -1,7 +1,8 @@
 """Host telemetry using read-only counters, with deliberately restricted metadata."""
-from collections import deque
 import os
 import time
+from collections import deque
+
 # Never read process arguments, environments, working directories or open files.
 # Unknown comm names can be user-supplied text, so expose only known safe names.
 SAFE_PROCESS_NAMES = frozenset('''

@@ -64,6 +64,8 @@ option {color:var(--color-text);background:var(--color-surface)}
 .abnormal {--state-color:var(--red);--state-bg:var(--red-bg)}
 .delayed {--state-color:var(--amber);--state-bg:var(--amber-bg)}
 .all {--state-color:var(--blue);--state-bg:var(--blue-bg)}
+.unknown {--state-color:var(--amber);--state-bg:var(--amber-bg)}
+.responding {--state-color:var(--blue);--state-bg:var(--blue-bg)}
 .status-badge,.timeline-icon,.notification-icon {color:var(--state-color);background:var(--state-bg)}
 .status-badge {border-color:color-mix(in srgb,var(--state-color) 16%,transparent)}
 @keyframes soft-in {from{opacity:.6;transform:translateY(3px)}to{opacity:1;transform:none}}

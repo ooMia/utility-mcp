@@ -4,7 +4,7 @@ import { Select,SearchBox } from './DeviceTable'
 import { Icon } from './Icon'
 import { Evidence } from './Evidence'
 import { read } from '../lib/observations'
-import { clock,states,type EventItem,type Device } from '../types'
+import { clock,reasonText,states,type EventItem,type Device } from '../types'
 export default function EventHistory({devices,updated,onDevice}:{
   devices:Device[];updated:number;onDevice:(id:string)=>void
 }) {
@@ -41,7 +41,7 @@ export default function EventHistory({devices,updated,onDevice}:{
     observer.observe(sentinel.current);return ()=>observer.disconnect()
   },[more,loading,error,limit])
   const rows=records.filter(e=>(status==='all'||status===e.status)&&
-    `${e.deviceName} ${e.message}`.toLowerCase().includes(query.toLowerCase()))
+    `${e.deviceName} ${reasonText(e.message)}`.toLowerCase().includes(query.toLowerCase()))
   return <><PageIntro eyebrow="EVENT HISTORY" title="이벤트 이력" subtitle="장비의 상태 전환과 장애·복구 기록을 시간순으로 확인하세요."/>
     <section className="panel history-panel"><div className="table-toolbar"><h2><Icon name="history"/>상태 변화 기록</h2>
       <div className="table-filters"><SearchBox value={query} onChange={setQuery} placeholder="이력 검색..."/>
@@ -52,7 +52,7 @@ export default function EventHistory({devices,updated,onDevice}:{
     </div><div className="history-records">{rows.map(e=><article className={`history-record ${expanded===e.id?'expanded':''}`} key={e.id}>
       <button onClick={()=>setExpanded(expanded===e.id?null:e.id)} aria-expanded={expanded===e.id}>
         <time>{new Date(e.time*1000).toLocaleDateString('ko-KR',{month:'short',day:'numeric'})} <b>{clock(e.time,true)}</b></time>
-        <Badge status={e.status}/><strong>{e.deviceName}</strong><span className="history-message">{e.message}</span>
+        <Badge status={e.status}/><strong>{e.deviceName}</strong><span className="history-message">{reasonText(e.message)}</span>
         <Icon name="down" size={13}/></button>
       {expanded===e.id && <div className="event-evidence"><Evidence event={e}/>
         <button className="subtle-button" onClick={()=>onDevice(e.deviceId)}>장비 상세 <Icon name="arrow" size={14}/></button></div>}

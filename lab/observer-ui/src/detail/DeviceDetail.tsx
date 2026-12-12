@@ -2,7 +2,7 @@ import { useEffect,useState } from 'react'
 import { PageIntro,Badge } from '../components/Chrome'
 import { Icon } from '../components/Icon'
 import { read } from '../lib/observations'
-import { clock,resources,resourceNames,type Device,type Resource,type DetailData } from '../types'
+import { evidence as probeEvidence,timestamp,clock,resources,resourceNames,type Device,type Resource,type DetailData } from '../types'
 import { fmtPct } from './utils'
 import MetricChart from './MetricChart'
 import Performance from './Performance'
@@ -20,15 +20,17 @@ export default function DeviceDetail({device,initialResource,onBack}:Props){
   const [retry,setRetry]=useState(0)
   const [resource,setResource]=useState<Resource>(initialResource??'cpu')
   const [period,setPeriod]=useState(60)
-  const [tab,setTab]=useState<typeof tabs[number]['id']>('processes')
+  const [tab,setTab]=useState<typeof tabs[number]['id']>(device.source==='local'?'processes':'events')
   const [evidence,setEvidence]=useState(false)
   useEffect(()=>{
     const c=new AbortController()
+    let sequence=0
     const load=async()=>{
+      const current=++sequence
       try{
         const res=await read<DetailData>(`devices/${device.id}?minutes=${period}`,c.signal)
-        if(!c.signal.aborted){setDetail(res);setError(false)}
-      }catch{if(!c.signal.aborted)setError(true)}finally{if(!c.signal.aborted)setLoading(false)}
+        if(current===sequence&&!c.signal.aborted){setDetail(res);setError(false)}
+      }catch{if(current===sequence&&!c.signal.aborted)setError(true)}finally{if(current===sequence&&!c.signal.aborted)setLoading(false)}
     }
     setLoading(true);load()
     const interval=setInterval(load,5000)
@@ -39,15 +41,15 @@ export default function DeviceDetail({device,initialResource,onBack}:Props){
   const select=(r:Resource)=>{setResource(r);setEvidence(false)}
   return <div className="detail-root"><PageIntro eyebrow="DEVICE OBSERVABILITY" title={dev.name}
     subtitle={dev.source==='local'?'백엔드 실행 환경에서 직접 수집한 읽기 전용 관측값입니다.':
-      '로컬 시뮬레이션으로 수집한 외부 환경의 관측값입니다.'}>
+      '등록된 주소 또는 파일에서 직접 확인한 검사 결과입니다.'}>
     <button className="subtle-button" onClick={onBack}><Icon name="back" size={14}/>전체 현황</button>
   </PageIntro>
     <div className="detail-metadata"><Badge status={dev.status}/><span><Icon name="monitor" size={13}/>{dev.os}</span>
-      <span className={`source-pill ${dev.source}`}>{dev.source==='local'?'로컬 관측':'시뮬레이션'}</span>
+      <span className={`source-pill ${dev.source}`}>{probeEvidence(dev)} · {timestamp(dev.checked_at)}</span>
       <span className="detail-last-seen">마지막 성공 <time>{dev.lastSeen?clock(dev.lastSeen,true):'관측 전'}</time></span></div>
     {error&&<div className="error-banner" role="alert">상세 관측값을 불러오지 못했습니다.
       <button onClick={()=>setRetry(n=>n+1)}>다시 시도</button></div>}
-    <div className="detail-resource-cards">{resources.map(r=><button key={r} className={`panel detail-resource ${r} ${r===resource?'picked':''}`}
+    {dev.source==='local'&&<><div className="detail-resource-cards">{resources.map(r=><button key={r} className={`panel detail-resource ${r} ${r===resource?'picked':''}`}
       aria-pressed={r===resource} onClick={()=>select(r)}><span><b><Icon name={r} size={17}/>{resourceNames[r]}</b>
         <Badge status={dev.metrics[r].status}/></span><strong>{fmtPct(dev[r])}</strong>
       <i><i style={{width:`${dev[r]??0}%`}}/></i><div>임계값 {dev.metrics[r].threshold}%<Icon name="chevron" size={12}/></div></button>)}</div>
@@ -62,17 +64,17 @@ export default function DeviceDetail({device,initialResource,onBack}:Props){
       {evidence&&<div className="detail-current-evidence"><Badge status={metric.status}/>
         <p>관측값 <b>{fmtPct(metric.value)}</b> · 임계값 <b>{metric.threshold}%</b></p>
         <p>마지막 성공: {metric.lastSeen?new Date(metric.lastSeen*1000).toLocaleString('ko-KR'):'아직 관측되지 않음'}</p>
-        <small>수집 주기 5초 · 마지막 성공 후 15초 초과 시 관측 지연</small></div>}
-    </section>
+        <small>수집 주기 60초 · 마지막 성공 후 180초 초과 시 관측 지연</small></div>}
+    </section></>}
     <section className="panel detail-info-panel"><div className="detail-tab-list" role="tablist" aria-label="장비 관측 기록">
-      {tabs.map(t=><button key={t.id} role="tab" aria-selected={tab===t.id} className={tab===t.id?'active':''}
+      {tabs.filter(t=>dev.source==='local'||t.id==='events').map(t=><button key={t.id} role="tab" aria-selected={tab===t.id} className={tab===t.id?'active':''}
         onClick={()=>setTab(t.id)}><Icon name={t.icon} size={14}/>{t.label}
         {t.id==='processes'&&detail&&<span className="count-pill">{detail.processes.length}</span>}</button>)}</div>
       <div role="tabpanel">{!detail?<div className="empty">{error?'관측 데이터 연결 대기 중':'관측 기록을 확인하고 있습니다.'}</div>:
-        tab==='events'?<EventsTab device={dev.id} updated={detail.snapshotTime}/>:
+        tab==='events'?<EventsTab device={dev.id} updated={dev.checked_at}/>:
         <>{tab==='processes'?<ProcessTab processes={detail.processes}/>:<LogTab logs={detail.logs}/>}
         <div className="detail-capture-time">스냅샷 기준 · {detail.snapshotTime?new Date(detail.snapshotTime*1000).toLocaleString('ko-KR'):'아직 관측되지 않음'}</div></>}
       </div></section>
-    <Performance performance={detail?.performance??null} loading={loading} period={period}/>
+    {detail?.performance&&<Performance performance={detail?.performance??null} loading={loading} period={period}/> }
   </div>
 }
