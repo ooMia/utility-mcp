@@ -154,6 +154,10 @@ class LocalCollector:
         return rows
     def collect(self, now):
         current = cpu_counters()
+        # At startup both reads can fall within one kernel accounting tick.
+        if current is not None and current == self.last_cpu:
+            time.sleep(0.1)
+            current = cpu_counters()
         cpu = None
         if current and self.last_cpu:
             elapsed = current[0] - self.last_cpu[0]
