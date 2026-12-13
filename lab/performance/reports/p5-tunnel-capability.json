@@ -1,0 +1,1026 @@
+{
+  "manifest": {
+    "binary": "c2db2711b8a9b55a684427dc115972a9c0a1010f4b775d8f8c51b3c2072dd025",
+    "version": "0.0.21+714f2d67844b660af25754f1d19b0360b346b13b (git sha: 714f2d67844b660af25754f1d19b0360b346b13b)",
+    "python": "3.15.2 free-threading build (main, Nov 11 2026, 00:19:22) [Clang 23.1.3 ]",
+    "packages": {
+      "mcp": "2.3.0",
+      "httpx2": "2.18.0",
+      "fastmcp": "4.2.7"
+    },
+    "lock": "a67a4dc9e9c26865072e48613ac891346851b27bdacc2b8af81c7827cf928012",
+    "files": {
+      "lab/hmr/generation.py": "7e2ce601cf0d52a515822809078a5161c508a1a73f0c24098416fe57b119f8b2",
+      "lab/hmr/server.py": "19cf05a914b9286637a2b2c47b186f9eb873915415d1fe3f7221f38d92ebf38f",
+      "lab/hmr/fixtures/provider.py": "d69a927e40080ae6da630b9295d7a7f88e899583758c4cb60fff74519134ddb2",
+      "lab/hmr/fixtures/broken.py": "cc2b0df923aa545c9043c84fa13c7d84abc57cef1cb667f0a77f2fa1111b9108",
+      "lab/performance/tunnel/child.py": "d7bad9f24ade9aefc29c750a6de549cb5328242d0bc0b8b292c518eef6eefc26",
+      "lab/performance/tunnel/scenarios.py": "990a40c38913b1ea62a09a3a8f69e200e43f3181e96aff84604c01aea73b7184",
+      "lab/performance/tunnel/__main__.py": "bf0c10c9fec39e041dde4c6ccf926c93b407f5ad909e0f04489b90d25110bb6e",
+      "lab/performance/tunnel/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lab/performance/tunnel/source.py": "57e40ae5612f68983f380302903a4c5d7dff81bcad91f278e5c55730b49d146e",
+      "lab/performance/tunnel/transport.py": "24ed98a5bcfe30ff17db12ec15ab61747d541a48bcc2823da31173e631a9ffea",
+      "lab/performance/p5/host.py": "21789825f670c0535af97e624da21d6cb34a7b4b1cb572091e570a1279bbaf5c",
+      "lab/performance/p5/events.py": "2c2bd68c0494551d8791ff780eb67ed5ec420fff45c78f02b02f943a959edea4",
+      "lab/performance/p5/verification_probe.py": "f5161860f337d580c401f7b55bf309a450b2bf5c7f84be5183dac0b1be479cd8",
+      "lab/performance/p5/runner.py": "f57328540404788b57fdf3086520405740c2fac676808bcf892b48185cf92754",
+      "lab/performance/p5/matrix.py": "47329d73eb2772a94cd2cef6c449f51bd92cc8c58aca6f1538924a207e0a8696",
+      "lab/performance/p5/verification.py": "59767ea2881a537c80485e36a27cadadaf559d49ba4cf2ca4c84e944fc1c920c",
+      "lab/performance/p5/wire.py": "4716409683862d8aef6b4c761f2e0009996a14dc616e0cf458d30535bb0499f2",
+      "lab/performance/p5/analysis.py": "84aed3e669285ba99154a1926b8ee5d342d139d2c3d4a948e5ee408f06332cc9",
+      "src/utility_mcp/measurement.py": "ea74912a7a2a166260df160bfe045e5f2c89e472f459b2f39da59e10a80cce33",
+      "src/utility_mcp/diagnostic.py": "4717846f9ab916293c86372b09fab284ca0be0197d57fa40968c3e9174593bf6",
+      "src/utility_mcp/registry.py": "d6bd89c0ab05a754f0a2b179495ac3d532403e5ed81f475c96141538bfb2552e",
+      "src/utility_mcp/mcp_adapter.py": "222e331ea6933fc3ce3c417a3ecc3ddb70c4a86ebe6bc3aa5ef44c2ba7fb101f",
+      "src/utility_mcp/middleware.py": "bcbf0daa1bf5be415ab2a02f413b4b3f0c0dd3647fbb4a8b7085e160e1708cb0",
+      "src/utility_mcp/server.py": "1cf2b68473252fa8bd492e540f9336e2adbc9a7bd63e08519e2e0e6fd3dc20d9",
+      "src/utility_mcp/execution.py": "a6a3e9fad9d76a029b92b491fc7c9e2ec021db6034c847a8b9c542fb1029115a",
+      "src/utility_mcp/sqlite_utils.py": "c38d5a947eb30df395011818d9d7418a71f778ff48c71700a218afbeb5e072bd",
+      "src/utility_mcp/__init__.py": "b1d904e8e88991e3158e3dc4a2fe3c74ccaec0891a26de3a35d2626cade1a346",
+      "src/utility_mcp/observation/state.py": "424d7742710e702bfb778187f9e33e99bf893ebf89cd1aa5b6b35057bedc652b",
+      "src/utility_mcp/observation/diagnostics.py": "d7e65ab1bf13d461c1d5393e71ab9c05e3b34a2807306313e5936b326e063a26",
+      "src/utility_mcp/observation/analytics.py": "7046ded3b4d4228a972b39f3301487982336ce5587565ec9b92ce66c3526a038",
+      "src/utility_mcp/observation/store.py": "aba49a697e023839a6f1603466f4ba946361703858c43263fb0a5d8e14c6a441",
+      "src/utility_mcp/observation/models.py": "c42c3d5583cb6ee295e0f4f2e8b3b1649c968298eceb9775d92131580b9b7999",
+      "src/utility_mcp/observation/live_usage.py": "5d41b5d0acb995f7bd9d2c1b2c716b768f7f1bbefb42fb00499cce9c24d6e9ae",
+      "src/utility_mcp/observation/__init__.py": "201e2fc08a3484ec42fdd55c9dad4b77b532716d1b7e626f32fb6197c458f983",
+      "src/utility_mcp/observation/invocation.py": "b02135c37d7b57403780ff558bb74f4f72d4a048b65f2955b7500c5c141baafd",
+      "src/utility_mcp/observation/recorder.py": "dcd0295b5df3538072eed2b03b42757c1034a81ca618b71b72a26db07ae682f2",
+      "src/utility_mcp/observation/usage.py": "b44395df54e159b6bd683e7bd5f292a80d61d485219a4aaa7312fb0064d4095b",
+      "src/utility_mcp/observation/migration.py": "7bf4d3ec093da14416ea5a9f47123d812dd3190601cf38caffc47535eb944817",
+      "src/utility_mcp/tools/independent_rw.py": "122fc96c9db99c3deeb6e2a4934b9c8dbf87aab4dada7be46cb48ca36943d36c",
+      "src/utility_mcp/tools/sg_python.py": "0cda16be06880a6fa3606da76140867ac1cc091fec9922d31b853df82348f2e5",
+      "src/utility_mcp/tools/verify_structure.py": "fb9ed2f15773b4ec98a2ede93731a5cc424db2be7605a64294fc3606292a0633",
+      "src/utility_mcp/tools/__init__.py": "2064e7e5dbf8165d976fa6bdb3f8e98e213587cea7dcaaa76043ba700b33b656",
+      "src/utility_mcp/tools/registration.py": "a8a0841f4b6056fdcfd25859ae504592febe2bd050667bdb03e986a84c9ddc4a",
+      "src/utility_mcp/tools/workspace.py": "c373d4fac99ea50d0b0c69bf9afdc35f1113537b164f809770805025bdb514d4",
+      "src/utility_mcp/tools/python_symbols.py": "d9626c08bafa068bfab237542aaebb2508c29851d1cc6c6fc8a6d84f229729a0",
+      "src/utility_mcp/tools/git_operations.py": "2d9cf07b5f786bdd1a53c845cf08150a397fc9822ac0517e1691119c222cc355",
+      "src/utility_mcp/tools/filesystem/__init__.py": "bfd90ec70a07a6b5563965ffe6fa865fbe8867fc29eafd5e7b14efd554442912",
+      "src/utility_mcp/tools/calendar/__init__.py": "4bb224b80231a2dffa75a618463a8ababbab05d9d92c1b5fa2db5cc210cc282f",
+      "src/utility_mcp/tools/calendar/nth_weekday_of_month.py": "32905b7f63749581175b2610006617a6e403e16cb78782d902599f7cb7f21c8b"
+    },
+    "seed": 513,
+    "run": {
+      "phase": "capability",
+      "run_id": "p5t02",
+      "without_child": false
+    }
+  },
+  "rows": [
+    {
+      "id": "360ef227a42d45d89379e30c09d35fe6",
+      "mode": "R0",
+      "calls": 5,
+      "initializes": 2,
+      "pids": [
+        237498,
+        237524
+      ],
+      "measure": true,
+      "activation": [],
+      "ok": true,
+      "change": "add",
+      "backend": "go-in-memory",
+      "plane": "unix",
+      "poll": "polling",
+      "times": [
+        {
+          "save": 106218281320108,
+          "protocol": 106219679594014,
+          "found": 106219686214883,
+          "invoke": 106219686219047,
+          "end": 106219691010672
+        }
+      ],
+      "children": [
+        "1182240efd27118f3518840cb2e69b9f",
+        "f357cfae376a5fee861732ed45784523"
+      ],
+      "ms": 1409.690564,
+      "events": [
+        [
+          "spawn",
+          "4b38f63ef56642cfb39d8315add5ca19",
+          237511,
+          106217119101548
+        ],
+        [
+          "spawn",
+          "a9d8bfbcc8f84aca93f7815e5c7705ac",
+          237538,
+          106218351686697
+        ]
+      ],
+      "persisted": 5,
+      "measurement_missing": false,
+      "layer": "L2",
+      "arm": "R0",
+      "start": 1797175394.8434489,
+      "end": 1797175397.5095985,
+      "block": 0
+    },
+    {
+      "id": "7e847b53c91441fcb2e8741341c7f7c1",
+      "mode": "R1",
+      "calls": 5,
+      "initializes": 2,
+      "pids": [
+        237584,
+        237630
+      ],
+      "measure": true,
+      "activation": [],
+      "ok": true,
+      "change": "add",
+      "backend": "go-in-memory",
+      "plane": "unix",
+      "poll": "polling",
+      "times": [
+        {
+          "save": 106221066570868,
+          "validation": 106221070357553,
+          "protocol": 106222416719136,
+          "found": 106222423255629,
+          "invoke": 106222423262049,
+          "end": 106222428200400
+        }
+      ],
+      "children": [
+        "7144e18789b35fde4c19a4b4db9bffcf",
+        "855c194b05cc5bd7b9b2205a71e8d44e"
+      ],
+      "ms": 1361.629532,
+      "events": [
+        [
+          "spawn",
+          "3df31908fa3c45418b4bd4dc34bd7650",
+          237598,
+          106219777076052
+        ],
+        [
+          "spawn",
+          "e7d7ae989ad8486a9fd456fec9a162fd",
+          237644,
+          106221153115933
+        ]
+      ],
+      "persisted": 5,
+      "measurement_missing": false,
+      "layer": "L2",
+      "arm": "R1",
+      "start": 1797175397.5158544,
+      "end": 1797175400.2467954,
+      "block": 0
+    },
+    {
+      "id": "8f4dedfcda954aac85d738e7cbd2fe4a",
+      "mode": "R2",
+      "calls": 5,
+      "initializes": 2,
+      "pids": [
+        237661
+      ],
+      "measure": true,
+      "activation": [],
+      "ok": true,
+      "change": "add",
+      "backend": "go-in-memory",
+      "plane": "unix",
+      "poll": "polling",
+      "times": [
+        {
+          "save": 106223754318704,
+          "protocol": 106225357997243,
+          "found": 106225364877885,
+          "invoke": 106225364881866,
+          "end": 106225370208743
+        }
+      ],
+      "guard_status": 409,
+      "children": [
+        "7aeaa18988c1c3e64a330da5bc5086bd",
+        "974203149f3a549ef1384c6ebd5f8218"
+      ],
+      "ms": 1615.890039,
+      "events": [
+        [
+          "spawn",
+          "28a14540cfb64aedab44790a78c87855",
+          237675,
+          106222514131734
+        ],
+        [
+          "exit",
+          "28a14540cfb64aedab44790a78c87855",
+          237675,
+          106223756746521
+        ],
+        [
+          "spawn",
+          "f50cf7bae7574e4db639f20fabfa15e1",
+          237687,
+          106224107411430
+        ]
+      ],
+      "persisted": 5,
+      "measurement_missing": false,
+      "layer": "L2",
+      "arm": "R2",
+      "start": 1797175400.2546113,
+      "end": 1797175403.1893942,
+      "block": 0
+    },
+    {
+      "id": "c20be420143945409e43db25cb1c1d91",
+      "mode": "R3",
+      "calls": 5,
+      "initializes": 2,
+      "pids": [
+        237700
+      ],
+      "measure": true,
+      "activation": [],
+      "ok": true,
+      "change": "add",
+      "backend": "go-in-memory",
+      "plane": "unix",
+      "poll": "polling",
+      "times": [
+        {
+          "save": 106226689423888,
+          "validation": 106226693121223,
+          "protocol": 106228437562921,
+          "found": 106228444096623,
+          "invoke": 106228444100623,
+          "end": 106228448852352
+        }
+      ],
+      "guard_status": 409,
+      "children": [
+        "af84ada2615aa42160711ba9b3a50d06",
+        "e9828d5ce4cb058de1a61ab7a6852a5a"
+      ],
+      "ms": 1759.428464,
+      "events": [
+        [
+          "spawn",
+          "a72ba94f3dfe42d8809b5bc61e33c791",
+          237713,
+          106225457898188
+        ],
+        [
+          "exit",
+          "a72ba94f3dfe42d8809b5bc61e33c791",
+          237713,
+          106226695110694
+        ],
+        [
+          "spawn",
+          "a62a814989234930aae7b97a025955f1",
+          237724,
+          106227098172294
+        ]
+      ],
+      "persisted": 5,
+      "measurement_missing": false,
+      "layer": "L2",
+      "arm": "R3",
+      "start": 1797175403.1964622,
+      "end": 1797175406.2918978,
+      "block": 0
+    },
+    {
+      "id": "380cedbcb0a14a3884c4752222cd836a",
+      "mode": "H0",
+      "calls": 5,
+      "initializes": 1,
+      "pids": [
+        237739
+      ],
+      "measure": true,
+      "activation": [
+        [
+          "accepted",
+          2,
+          3229816
+        ]
+      ],
+      "ok": true,
+      "change": "add",
+      "backend": "go-in-memory",
+      "plane": "unix",
+      "poll": "polling",
+      "times": [
+        {
+          "save": 106229725114894,
+          "activated": 106229735799661,
+          "protocol": 106229735800755,
+          "found": 106229739704576,
+          "invoke": 106229739708087,
+          "end": 106229743317097
+        }
+      ],
+      "children": [
+        "96cebef215430287b049c573fa1b3ba3",
+        "96cebef215430287b049c573fa1b3ba3"
+      ],
+      "ms": 18.202203,
+      "events": [
+        [
+          "spawn",
+          "7849ad53f3e141ce8090bb9e6e85c9a1",
+          237752,
+          106228556123859
+        ]
+      ],
+      "persisted": 5,
+      "measurement_missing": false,
+      "layer": "L2",
+      "arm": "H0",
+      "start": 1797175406.2972054,
+      "end": 1797175407.565392,
+      "block": 0
+    },
+    {
+      "id": "a558cf0bb3494c9ea53e80ddb33ea765",
+      "mode": "R0",
+      "calls": 5,
+      "initializes": 2,
+      "pids": [
+        237763,
+        237791,
+        237814
+      ],
+      "measure": true,
+      "activation": [],
+      "ok": true,
+      "change": "schema-error",
+      "backend": "go-in-memory",
+      "plane": "unix",
+      "poll": "polling",
+      "times": [
+        {
+          "save": 106230991126307,
+          "reject": 106232025089160
+        },
+        {
+          "save": 106232994338166,
+          "protocol": 106234285540013,
+          "found": 106234293130320,
+          "invoke": 106234293133859,
+          "end": 106234298079918
+        }
+      ],
+      "reject_ms": 1043.470651,
+      "children": [
+        "f6ac5712a81154a29b89c8e78a7c3837",
+        "549e89c40fd9b618835e84eb17f329f2"
+      ],
+      "ms": 1303.741752,
+      "events": [
+        [
+          "spawn",
+          "7cd0a2ff5572408bb95aa9950e5c4cde",
+          237776,
+          106229833126873
+        ],
+        [
+          "spawn",
+          "b8134064ee3d49bc9e9cb997ff34a97f",
+          237804,
+          106231066536803
+        ],
+        [
+          "SchemaError",
+          "b8134064ee3d49bc9e9cb997ff34a97f",
+          237804,
+          106232016839765
+        ],
+        [
+          "exit",
+          "b8134064ee3d49bc9e9cb997ff34a97f",
+          237804,
+          106232016892987
+        ],
+        [
+          "spawn",
+          "10c02b2231c7451cb573a0a39720243c",
+          237828,
+          106233097304653
+        ]
+      ],
+      "persisted": 5,
+      "measurement_missing": false,
+      "layer": "L2",
+      "arm": "R0",
+      "start": 1797175407.576383,
+      "end": 1797175412.1236665,
+      "block": 1
+    },
+    {
+      "id": "c60e46a757134c94bd3c1ab08725b11b",
+      "mode": "R1",
+      "calls": 7,
+      "initializes": 2,
+      "pids": [
+        237836,
+        237877
+      ],
+      "measure": true,
+      "activation": [],
+      "ok": true,
+      "change": "schema-error",
+      "backend": "go-in-memory",
+      "plane": "unix",
+      "poll": "polling",
+      "times": [
+        {
+          "save": 106235504773842,
+          "reject": 106235506818427
+        },
+        {
+          "save": 106237517864666,
+          "validation": 106237535898349,
+          "protocol": 106238890780170,
+          "found": 106238897558483,
+          "invoke": 106238897562641,
+          "end": 106238904274230
+        }
+      ],
+      "reject_ms": 2.046863,
+      "children": [
+        "473137251aa26361a399230b7be0b0cd",
+        "8bb6ea9eff7e996a600783503847f110"
+      ],
+      "ms": 1386.409564,
+      "events": [
+        [
+          "spawn",
+          "4c5915016222489e9701c78de0a0418c",
+          237850,
+          106234388154441
+        ],
+        [
+          "spawn",
+          "a92aa3fba00140ce96362d8cf1d9cbc4",
+          237890,
+          106237649069120
+        ]
+      ],
+      "persisted": 7,
+      "measurement_missing": false,
+      "layer": "L2",
+      "arm": "R1",
+      "start": 1797175412.128238,
+      "end": 1797175416.7237191,
+      "block": 1
+    },
+    {
+      "id": "98aa4c48798640a9b754316e1956d883",
+      "mode": "R2",
+      "calls": 5,
+      "initializes": 2,
+      "pids": [
+        237905
+      ],
+      "measure": true,
+      "activation": [],
+      "ok": true,
+      "change": "schema-error",
+      "backend": "go-in-memory",
+      "plane": "unix",
+      "poll": "polling",
+      "times": [
+        {
+          "save": 106240251155895,
+          "reject": 106241615648049
+        },
+        {
+          "save": 106242252101074,
+          "protocol": 106243265611245,
+          "found": 106243271779829,
+          "invoke": 106243271817758,
+          "end": 106243276709877
+        }
+      ],
+      "reject_ms": 1364.527707,
+      "children": [
+        "0c209deb135ccf2b2f518a282c89c569",
+        "9f891276829f5a6e3e6902aee6398600"
+      ],
+      "ms": 1024.608803,
+      "events": [
+        [
+          "spawn",
+          "8ee7b9839dfb40d498a727c2ef0b76ce",
+          237918,
+          106238992436833
+        ],
+        [
+          "exit",
+          "8ee7b9839dfb40d498a727c2ef0b76ce",
+          237918,
+          106240252955539
+        ],
+        [
+          "spawn",
+          "11fd3256b6bc43709fe01aabd31a5f89",
+          237930,
+          106240612775355
+        ],
+        [
+          "SchemaError",
+          "11fd3256b6bc43709fe01aabd31a5f89",
+          237930,
+          106241610170857
+        ],
+        [
+          "exit",
+          "11fd3256b6bc43709fe01aabd31a5f89",
+          237930,
+          106241610225328
+        ],
+        [
+          "spawn",
+          "7ad11371cb934ca6b09a102a7db86f1f",
+          237942,
+          106242048256128
+        ]
+      ],
+      "persisted": 5,
+      "measurement_missing": false,
+      "layer": "L2",
+      "arm": "R2",
+      "start": 1797175416.7307005,
+      "end": 1797175421.0970416,
+      "block": 1
+    },
+    {
+      "id": "eb5bff4af0c146dbb90e5d9680f3a419",
+      "mode": "R3",
+      "calls": 7,
+      "initializes": 2,
+      "pids": [
+        237950
+      ],
+      "measure": true,
+      "activation": [],
+      "ok": true,
+      "change": "schema-error",
+      "backend": "go-in-memory",
+      "plane": "unix",
+      "poll": "polling",
+      "times": [
+        {
+          "save": 106244625248252,
+          "reject": 106244627506852
+        },
+        {
+          "save": 106246636561567,
+          "validation": 106246645715539,
+          "protocol": 106248366019119,
+          "found": 106248373732644,
+          "invoke": 106248373736778,
+          "end": 106248378195862
+        }
+      ],
+      "reject_ms": 2.260515,
+      "children": [
+        "712904b63f18d38d88a469c5ad1dfbe0",
+        "84ccbcd1137b310ccfc5639a5980cc57"
+      ],
+      "ms": 1741.634295,
+      "events": [
+        [
+          "spawn",
+          "00bd671bc73c4ed2880ec39a402c8211",
+          237963,
+          106243366930248
+        ],
+        [
+          "exit",
+          "00bd671bc73c4ed2880ec39a402c8211",
+          237963,
+          106246657163785
+        ],
+        [
+          "spawn",
+          "157a5ec2a5524e919c99d7c6d828f7a4",
+          237984,
+          106247038463916
+        ]
+      ],
+      "persisted": 7,
+      "measurement_missing": false,
+      "layer": "L2",
+      "arm": "R3",
+      "start": 1797175421.1022651,
+      "end": 1797175426.2067757,
+      "block": 1
+    },
+    {
+      "id": "a0baebeab9fb44a6a5bd8012ee43b35e",
+      "mode": "H0",
+      "calls": 7,
+      "initializes": 1,
+      "pids": [
+        237998
+      ],
+      "measure": true,
+      "activation": [
+        [
+          "SchemaError",
+          1,
+          2337169
+        ],
+        [
+          "accepted",
+          2,
+          9153532
+        ]
+      ],
+      "ok": true,
+      "change": "schema-error",
+      "backend": "go-in-memory",
+      "plane": "unix",
+      "poll": "polling",
+      "times": [
+        {
+          "save": 106249787447760,
+          "reject": 106249798033128,
+          "protocol": 106249798034207
+        },
+        {
+          "save": 106251799766633,
+          "activated": 106251811120282,
+          "protocol": 106251811122099,
+          "found": 106251818226372,
+          "invoke": 106251818230499,
+          "end": 106251822812615
+        }
+      ],
+      "reject_ms": 10.588813,
+      "children": [
+        "51bdec7ad01a053ce7450f6ed2a216bd",
+        "51bdec7ad01a053ce7450f6ed2a216bd"
+      ],
+      "ms": 23.045982,
+      "events": [
+        [
+          "spawn",
+          "3fccd6fb0aa1445da038e15a1ad2ce44",
+          238012,
+          106248500291803
+        ]
+      ],
+      "persisted": 7,
+      "measurement_missing": false,
+      "layer": "L2",
+      "arm": "H0",
+      "start": 1797175426.2152598,
+      "end": 1797175429.6454058,
+      "block": 1
+    },
+    {
+      "id": "f6699bd204ce492ab86a639d6604e99d",
+      "mode": "R0",
+      "calls": 5,
+      "initializes": 2,
+      "pids": [
+        238035,
+        238062,
+        238155
+      ],
+      "measure": true,
+      "activation": [],
+      "ok": true,
+      "change": "provider-error",
+      "backend": "go-in-memory",
+      "plane": "unix",
+      "poll": "polling",
+      "times": [
+        {
+          "save": 106253123281132,
+          "reject": 106254206307500
+        },
+        {
+          "save": 106255125184460,
+          "protocol": 106256390740618,
+          "found": 106256397352275,
+          "invoke": 106256397355939,
+          "end": 106256401568445
+        }
+      ],
+      "reject_ms": 1093.590756,
+      "children": [
+        "f0333ab23418dbcfec44fe7937c2afc7",
+        "74b8732cd947f8922e442d12023b9c35"
+      ],
+      "ms": 1276.383985,
+      "events": [
+        [
+          "spawn",
+          "f75802a6b8d2477f98f24a0b87a99fa9",
+          238048,
+          106251918303957
+        ],
+        [
+          "spawn",
+          "41bd93603e09468d86e7338afebed7ec",
+          238075,
+          106253198057172
+        ],
+        [
+          "ImportError",
+          "41bd93603e09468d86e7338afebed7ec",
+          238075,
+          106254198583269
+        ],
+        [
+          "exit",
+          "41bd93603e09468d86e7338afebed7ec",
+          238075,
+          106254198627923
+        ],
+        [
+          "spawn",
+          "aa4d15f0bf1e46ce9745713419494522",
+          238167,
+          106255187516112
+        ]
+      ],
+      "persisted": 5,
+      "measurement_missing": false,
+      "layer": "L2",
+      "arm": "R0",
+      "start": 1797175429.6572082,
+      "end": 1797175434.2211242,
+      "block": 2
+    },
+    {
+      "id": "98c266ffcfcf489ba132833ce1fc0727",
+      "mode": "R1",
+      "calls": 7,
+      "initializes": 2,
+      "pids": [
+        238202,
+        238367
+      ],
+      "measure": true,
+      "activation": [],
+      "ok": true,
+      "change": "provider-error",
+      "backend": "go-in-memory",
+      "plane": "unix",
+      "poll": "polling",
+      "times": [
+        {
+          "save": 106257729773473,
+          "reject": 106257730058390
+        },
+        {
+          "save": 106259741053713,
+          "validation": 106259744373938,
+          "protocol": 106261069108964,
+          "found": 106261076500731,
+          "invoke": 106261076504631,
+          "end": 106261081286154
+        }
+      ],
+      "reject_ms": 0.291276,
+      "children": [
+        "8bbdb1eb63626c497f45452403d0281c",
+        "538ed30ac57a93c5544e06b5e185d707"
+      ],
+      "ms": 1340.232441,
+      "events": [
+        [
+          "spawn",
+          "659d1b86068342c181378135615060ea",
+          238216,
+          106256483396559
+        ],
+        [
+          "spawn",
+          "523eb6f7dec34f5ba3890a92bfa443a4",
+          238380,
+          106259814414224
+        ]
+      ],
+      "persisted": 7,
+      "measurement_missing": false,
+      "layer": "L2",
+      "arm": "R1",
+      "start": 1797175434.2284238,
+      "end": 1797175438.9012406,
+      "block": 2
+    },
+    {
+      "id": "45c85a92bd1a44bebdfe592aa318566a",
+      "mode": "R2",
+      "calls": 5,
+      "initializes": 2,
+      "pids": [
+        238415
+      ],
+      "measure": true,
+      "activation": [],
+      "ok": true,
+      "change": "provider-error",
+      "backend": "go-in-memory",
+      "plane": "unix",
+      "poll": "polling",
+      "times": [
+        {
+          "save": 106262432271014,
+          "reject": 106263876664263
+        },
+        {
+          "save": 106264433630457,
+          "protocol": 106265580417063,
+          "found": 106265586840798,
+          "invoke": 106265586844866,
+          "end": 106265591254353
+        }
+      ],
+      "reject_ms": 1444.409916,
+      "children": [
+        "df0e13a6ff6ba0fb34ed42f518065723",
+        "cdab37d8a9b7f64b49fe3209f7d6e08b"
+      ],
+      "ms": 1157.623896,
+      "events": [
+        [
+          "spawn",
+          "04c9517159e1420c858e3e708db9796b",
+          238429,
+          106261169760537
+        ],
+        [
+          "exit",
+          "04c9517159e1420c858e3e708db9796b",
+          238429,
+          106262434055711
+        ],
+        [
+          "spawn",
+          "23cd3cc33d284d93ad52f203d0f8910a",
+          238475,
+          106262758589743
+        ],
+        [
+          "ImportError",
+          "23cd3cc33d284d93ad52f203d0f8910a",
+          238475,
+          106263867385666
+        ],
+        [
+          "exit",
+          "23cd3cc33d284d93ad52f203d0f8910a",
+          238475,
+          106263867446694
+        ],
+        [
+          "spawn",
+          "aa5e765e8c5342b398a8c90b5e8c1ba5",
+          238535,
+          106264298438172
+        ]
+      ],
+      "persisted": 5,
+      "measurement_missing": false,
+      "layer": "L2",
+      "arm": "R2",
+      "start": 1797175438.9090526,
+      "end": 1797175443.4088516,
+      "block": 2
+    },
+    {
+      "id": "43283f6ddda44ba5abeeb175b40bb8c4",
+      "mode": "R3",
+      "calls": 7,
+      "initializes": 2,
+      "pids": [
+        238556
+      ],
+      "measure": true,
+      "activation": [],
+      "ok": true,
+      "change": "provider-error",
+      "backend": "go-in-memory",
+      "plane": "unix",
+      "poll": "polling",
+      "times": [
+        {
+          "save": 106266953874824,
+          "reject": 106266954296742
+        },
+        {
+          "save": 106268964585669,
+          "validation": 106268967980045,
+          "protocol": 106270484859981,
+          "found": 106270490798783,
+          "invoke": 106270490802402,
+          "end": 106270495896740
+        }
+      ],
+      "reject_ms": 0.427346,
+      "children": [
+        "4370875d0046db3f6d365c53bdb30a50",
+        "a05a154181ecaab2ba48f7ce4fc4c06a"
+      ],
+      "ms": 1531.311071,
+      "events": [
+        [
+          "spawn",
+          "8fa65c0ab9b846d9b4058eb6b73f382b",
+          238570,
+          106265678089137
+        ],
+        [
+          "exit",
+          "8fa65c0ab9b846d9b4058eb6b73f382b",
+          238570,
+          106268970755326
+        ],
+        [
+          "spawn",
+          "49e76fd5ab074a3d8ed099c5abf81fb2",
+          238652,
+          106269319667661
+        ]
+      ],
+      "persisted": 7,
+      "measurement_missing": false,
+      "layer": "L2",
+      "arm": "R3",
+      "start": 1797175443.4164538,
+      "end": 1797175448.315848,
+      "block": 2
+    },
+    {
+      "id": "d49b1d4c4d7d455d9dd5366287578b57",
+      "mode": "H0",
+      "calls": 7,
+      "initializes": 1,
+      "pids": [
+        238668
+      ],
+      "measure": true,
+      "activation": [
+        [
+          "ImportError",
+          1,
+          387570
+        ],
+        [
+          "accepted",
+          2,
+          14543508
+        ]
+      ],
+      "ok": true,
+      "change": "provider-error",
+      "backend": "go-in-memory",
+      "plane": "unix",
+      "poll": "polling",
+      "times": [
+        {
+          "save": 106271805538315,
+          "reject": 106271810831348,
+          "protocol": 106271810832420
+        },
+        {
+          "save": 106273815179184,
+          "activated": 106273832174663,
+          "protocol": 106273832176889,
+          "found": 106273848148387,
+          "invoke": 106273848165451,
+          "end": 106273863690746
+        }
+      ],
+      "reject_ms": 5.296756,
+      "children": [
+        "07c8818a7c78010b919e140303cbfd3c",
+        "07c8818a7c78010b919e140303cbfd3c"
+      ],
+      "ms": 48.511562,
+      "events": [
+        [
+          "spawn",
+          "ee17820f9ef843c0a0fbb1d4336694d2",
+          238681,
+          106270585255102
+        ]
+      ],
+      "persisted": 7,
+      "measurement_missing": false,
+      "layer": "L2",
+      "arm": "H0",
+      "start": 1797175448.3240235,
+      "end": 1797175451.6812842,
+      "block": 2
+    }
+  ]
+}

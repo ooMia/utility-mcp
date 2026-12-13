@@ -13,7 +13,17 @@ from typing import Protocol
 from utility_mcp.registry import READ, Catalog, Tool
 
 _ENDPOINTS = {"list_tools", "exec_tool", "exec_read_tool", "exec_write_tool"}
-_KINDS = {"logic", "base", "edit", "add", "schema-error", "provider-error"}
+_KINDS = {
+    "dependency",
+    "syntax-error",
+    "repeat",
+    "logic",
+    "base",
+    "edit",
+    "add",
+    "schema-error",
+    "provider-error",
+}
 
 
 class Resource(Protocol):
@@ -100,6 +110,12 @@ def _prepare(path: Path, number: int) -> Generation:
             or any(tool.behavior != READ or tool.aliases for tool in tools)
         ):
             raise ValueError("unapproved catalog")
+        if (path.parent / "calendar.py").exists():
+            from lab.performance.tunnel.source import load
+
+            actual, digest = load(path.parent, kind)
+            catalog = Catalog(None, (*tools, actual))
+            provider.digest = digest
         return Generation(number, catalog, provider)
     except BaseException:
         provider.close()

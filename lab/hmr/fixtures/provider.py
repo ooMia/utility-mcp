@@ -18,6 +18,17 @@ class Provider:
 
     def echo(self, text):
         self.stable()
+        if text.startswith("cpu:"):
+            from hashlib import sha256
+
+            block = text.encode()
+            for _ in range(10000):
+                block = sha256(block).digest()
+            return {"token": self.token, "echo": text, "digest": block.hex()}
+        if text.startswith(("io:", "slow:")):
+            from time import sleep
+
+            sleep(0.01 if text.startswith("io:") else 0.5)
         if text == "monday":
             return {
                 "token": self.token,

@@ -7,7 +7,29 @@ from pathlib import Path
 from time import perf_counter_ns as clock
 
 
-class Wire:
+class ProtocolClient:
+    async def call(self, name, **kwargs):
+        response = await self.rpc("tools/call", dict(name=name, arguments=kwargs))
+        self.row["calls"] += 1
+        data = response["structuredContent"]
+        if json.loads(response["content"][0]["text"]) != data or bool(
+            response.get("isError")
+        ) != ("error" in data):
+            raise ValueError("response mismatch")
+        return data
+
+    async def surface(self):
+        tools = await self.rpc("tools/list", {})
+        if sorted(x["name"] for x in tools["tools"]) != [
+            "exec_read_tool",
+            "exec_tool",
+            "exec_write_tool",
+            "list_tools",
+        ]:
+            raise ValueError("endpoint drift")
+
+
+class Wire(ProtocolClient):
     def __init__(self, root, row):
         self.root = root
         self.row = row
@@ -46,16 +68,6 @@ class Wire:
                 return await self.pending[key]
             finally:
                 del self.pending[key]
-
-    async def call(self, name, **kwargs):
-        response = await self.rpc("tools/call", dict(name=name, arguments=kwargs))
-        self.row["calls"] += 1
-        data = response["structuredContent"]
-        if json.loads(response["content"][0]["text"]) != data or bool(
-            response.get("isError")
-        ) != ("error" in data):
-            raise ValueError("response mismatch")
-        return data
 
     async def start(self, broken=False):
         t = clock()
@@ -104,16 +116,6 @@ class Wire:
         await self.surface()
         self.ready = True
         self.row["start_ms"].append((clock() - t) / 1e6)
-
-    async def surface(self):
-        tools = await self.rpc("tools/list", {})
-        if sorted(x["name"] for x in tools["tools"]) != [
-            "exec_read_tool",
-            "exec_tool",
-            "exec_write_tool",
-            "list_tools",
-        ]:
-            raise ValueError("endpoint drift")
 
     async def stop(self):
         self.ready = False

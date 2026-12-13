@@ -1,5 +1,7 @@
 """Disposable fixture server. Commands are local to the driver's private directory."""
 
+import json
+import os
 import sys
 from pathlib import Path
 from threading import Event, Thread
@@ -29,6 +31,8 @@ def serve(root, live, measure):
                 "exec_write_tool",
                 "fixture.edit",
                 "fixture.stable",
+                "calendar.compute.nth_weekday_of_month",
+                "calendar.nth_weekday_of_month",
                 "fixture.hmr.read",
             )
         )
@@ -42,6 +46,21 @@ def serve(root, live, measure):
     def execute(tid, args, access):
         with manager.pin() as g:
             start_call({"tid": tid, "args": args}, tid=tid)
+            if (root / "trace").exists():
+                with (root / "journal").open("a") as log:
+                    print(
+                        json.dumps(
+                            [
+                                os.getenv("P5_BOOT"),
+                                g.id,
+                                g.provider.token,
+                                getattr(g.provider, "digest", None),
+                                tid,
+                                perf_counter_ns(),
+                            ]
+                        ),
+                        file=log,
+                    )
             return dispatch(g.catalog, tid, args, access)
 
     def exec_tool(tid: str, args: Object) -> CallToolResult:
