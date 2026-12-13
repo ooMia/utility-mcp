@@ -1,0 +1,523 @@
+{
+    "catalog_reads.KnownTarget.time_read": {
+        "code": "class KnownTarget:\n    def time_read(self, boundary: str) -> None:\n        \"\"\"Verify one known line while measuring real provider work.\"\"\"\n        if boundary == \"provider\":\n            result = self.native.read_lines(\"data.txt\", 1, 1)\n        else:\n            result = self.catalog.execute(\n                \"fs.read.native.lines\",\n                {\"path\": \"data.txt\", \"start\": 1, \"end\": 1},\n                access=registry.AccessMode.READ,\n            )\n        if result[\"source\"] != \"keep\\r\\n\":\n            raise AssertionError(\"wrong source bytes\")\n\n    def setup(self, _boundary: str) -> None:\n        \"\"\"Keep fixture creation and provider registration outside the timer.\"\"\"\n        self.temporary = TemporaryDirectory()\n        if not HAS_ACCESS:\n            raise NotImplementedError(\n                \"Access metadata absent from benchmarked revision\"\n            )\n        root = Path(self.temporary.name)\n        (root / \"data.txt\").write_bytes(b\"keep\\r\\n\" * 1024)\n        self.native = NativeFiles(Workspace(root))\n        self.catalog = registry.Catalog(None, independent_tools(root))\n        if \"fs.read.native.lines\" not in self.catalog.tools:\n            raise NotImplementedError(\"Namespace absent from benchmarked revision\")",
+        "min_run_count": 2,
+        "name": "catalog_reads.KnownTarget.time_read",
+        "number": 10,
+        "param_names": [
+            "boundary"
+        ],
+        "params": [
+            [
+                "'provider'",
+                "'catalog'"
+            ]
+        ],
+        "repeat": 5,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "type": "time",
+        "unit": "seconds",
+        "version": "20b9bd946a455741a949da6fb1e0072b30d504cef6ff7c999c86af184de28deb",
+        "warmup_time": -1
+    },
+    "independent_rw.CrossFileCalls.time_related": {
+        "code": "class CrossFileCalls:\n    def time_related(self) -> None:\n        \"\"\"Return typed edges with freshness validation and validate the expected call.\"\"\"\n        result = self.api.related(\"callee.py#target\")\n        if not any(\n            edge[\"relation\"] == \"calls\" and edge[\"source\"] == \"caller.py#invoke\"\n            for edge in result[\"edges\"]\n        ):\n            raise AssertionError(\"missing cross-file call\")\n\n    def setup(self) -> None:\n        \"\"\"Build two-file graph outside the query timer.\"\"\"\n        self.temporary = TemporaryDirectory(prefix=\"utility-asv-calls-\")\n        require_provider(\"trail\")\n        root = Path(self.temporary.name)\n        (root / \"callee.py\").write_bytes(b\"def target(x): return x + 1\\n\")\n        (root / \"caller.py\").write_bytes(\n            b\"from callee import target\\ndef invoke(): return target(2)\\n\"\n        )\n        self.api = TrailGraph(Workspace(root), os.environ[\"UTILITY_MCP_TRAIL\"])\n        self.api.build([\"callee.py\", \"caller.py\"])",
+        "min_run_count": 2,
+        "name": "independent_rw.CrossFileCalls.time_related",
+        "number": 1,
+        "param_names": [],
+        "params": [],
+        "repeat": 3,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "type": "time",
+        "unit": "seconds",
+        "version": "aba569a78349bb16387c88a3ed824014a701cf46d6f0bd43102ffe522b34c637",
+        "warmup_time": 0
+    },
+    "independent_rw.IndependentReadWrite.time_task": {
+        "code": "class IndependentReadWrite:\n    def time_task(self, _provider: str, task: str) -> None:\n        \"\"\"Time the complete task including reset, discovery, write and read-back.\"\"\"\n        self.scenario.run(task)\n\n    def setup(self, provider: str, _task: str) -> None:\n        \"\"\"Create isolated fixtures; build Trail once outside the task timer.\"\"\"\n        self.temporary = TemporaryDirectory(prefix=\"utility-asv-\")\n        require_provider(provider)\n        self.scenario = Scenario(provider, Path(self.temporary.name))",
+        "min_run_count": 2,
+        "name": "independent_rw.IndependentReadWrite.time_task",
+        "number": 1,
+        "param_names": [
+            "provider",
+            "task"
+        ],
+        "params": [
+            [
+                "'native'",
+                "'trail'",
+                "'ast-grep-cli'",
+                "'ast-grep-py'"
+            ],
+            [
+                "'function'",
+                "'body'",
+                "'expression'"
+            ]
+        ],
+        "repeat": 3,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "type": "time",
+        "unit": "seconds",
+        "version": "5441bc7d75174d03d3accc865214ff70fa7c301483b3745ddaf4622e51343ee0",
+        "warmup_time": 0
+    },
+    "independent_rw.MarkdownTask.time_edit": {
+        "code": "class MarkdownTask:\n    def time_edit(self, provider: str, task: str) -> None:\n        \"\"\"Observe a heading or section, replace, read back and compare full bytes.\"\"\"\n        self.target.write_bytes(self.original.encode())\n        replacement = (\n            \"# Changed\\r\\n\" if task == \"heading\" else \"# Changed\\r\\nnew\\r\\n\\r\\n\"\n        )\n        if provider == \"native\":\n            observation = self.native.read_lines(\n                \"doc.md\", 1, 1 if task == \"heading\" else 3\n            )\n            receipt = self.native.replace_lines(observation[\"read_ref\"], replacement)\n        else:\n            found = self.api.query(\n                \"doc.md\",\n                \"\",\n                language=\"markdown\",\n                kind=\"atx_heading\" if task == \"heading\" else \"section\",\n            )\n            receipt = self.api.replace_node(\n                found[\"matches\"][0][\"node_ref\"], replacement\n            )\n        expected = self.original.replace(\n            \"# Intro\\r\\n\" if task == \"heading\" else \"# Intro\\r\\n\ud55c\uae00\ud83d\ude00\\r\\n\\r\\n\",\n            replacement,\n            1,\n        )\n        if self.target.read_bytes() != expected.encode() or not receipt[\"verified\"]:\n            raise AssertionError(\"document byte mismatch\")\n\n    def setup(self, provider: str, _task: str) -> None:\n        \"\"\"Prepare a CRLF document with Unicode and an EOF without newline.\"\"\"\n        self.temporary = TemporaryDirectory(prefix=\"utility-asv-md-\")\n        require_provider(provider)\n        self.root = Path(self.temporary.name)\n        self.target = self.root / \"doc.md\"\n        self.original = \"# Intro\\r\\n\ud55c\uae00\ud83d\ude00\\r\\n\\r\\n# Next\\r\\nkeep\"\n        self.native = NativeFiles(Workspace(self.root))\n        self.api = (\n            self.native\n            if provider == \"native\"\n            else AstGrepCLI(Workspace(self.root), os.environ[\"UTILITY_MCP_AST_GREP\"])\n        )",
+        "min_run_count": 2,
+        "name": "independent_rw.MarkdownTask.time_edit",
+        "number": 1,
+        "param_names": [
+            "provider",
+            "task"
+        ],
+        "params": [
+            [
+                "'native'",
+                "'ast-grep-cli'"
+            ],
+            [
+                "'heading'",
+                "'section'"
+            ]
+        ],
+        "repeat": 3,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "type": "time",
+        "unit": "seconds",
+        "version": "d0fb5bf9c347b746099fceb7ba9e61b023cb0aeae04f6821601eefda54f92ab7",
+        "warmup_time": 0
+    },
+    "independent_rw.MultiplePatterns.time_rewrite": {
+        "code": "class MultiplePatterns:\n    def time_rewrite(self, provider: str) -> None:\n        \"\"\"Rewrite all matches and verify no unintended bytes changed.\"\"\"\n        self.target.write_bytes(self.original.encode())\n        if provider == \"ast-grep-cli\":\n            found = self.api.query(\"sample.py\", \"f($A)\", \"g($A)\")\n            self.api.apply_candidate(found[\"candidate_ref\"])\n        else:\n            found = self.api.query(\"sample.py\", {\"pattern\": \"f($A)\"})\n            self.api.replace_nodes(\n                [node[\"node_ref\"] for node in found[\"nodes\"]],\n                [node[\"text\"].replace(\"f(\", \"g(\", 1) for node in found[\"nodes\"]],\n            )\n        if self.target.read_bytes() != self.original.replace(\"f(\", \"g(\").encode():\n            raise AssertionError(\"multiple rewrite mismatch\")\n\n    def setup(self, provider: str) -> None:\n        \"\"\"Prepare two call expressions on the same line.\"\"\"\n        self.temporary = TemporaryDirectory(prefix=\"utility-asv-multiple-\")\n        require_provider(provider)\n        self.root = Path(self.temporary.name)\n        self.target = self.root / \"sample.py\"\n        self.original = \"# \ud55c\uae00\ud83d\ude00\\r\\na = f(1); b = f(2)\"\n        prepare_binding()\n        self.api = (\n            AstGrepCLI(Workspace(self.root), os.environ[\"UTILITY_MCP_AST_GREP\"])\n            if provider == \"ast-grep-cli\"\n            else SgPython(Workspace(self.root))\n        )",
+        "min_run_count": 2,
+        "name": "independent_rw.MultiplePatterns.time_rewrite",
+        "number": 1,
+        "param_names": [
+            "provider"
+        ],
+        "params": [
+            [
+                "'ast-grep-cli'",
+                "'ast-grep-py'"
+            ]
+        ],
+        "repeat": 3,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "type": "time",
+        "unit": "seconds",
+        "version": "1c5cb151b8cb485c599a0d0fdad161a069a9a75af885477f3c9e891bfcf92de3",
+        "warmup_time": 0
+    },
+    "independent_rw.NativeTomlTask.time_edit": {
+        "code": "class NativeTomlTask:\n    def time_edit(self, task: str) -> None:\n        \"\"\"Replace an observed complete line and independently compare bytes.\"\"\"\n        self.target.write_bytes(self.original.encode())\n        observation = self.native.read_lines(\"config.toml\", 2, 2)\n        replacement = (\n            'renamed = \"\ud55c\uae00\ud83d\ude00\"\\r\\n' if task == \"key\" else 'key = \"changed\"\\r\\n'\n        )\n        self.native.replace_lines(observation[\"read_ref\"], replacement)\n        expected = \"[tool]\\r\\n\" + replacement + \"other = 2\"\n        if self.target.read_bytes() != expected.encode():\n            raise AssertionError(\"TOML line mismatch\")\n\n    def setup(self, _task: str) -> None:\n        \"\"\"Prepare existing config text.\"\"\"\n        self.temporary = TemporaryDirectory(prefix=\"utility-asv-toml-\")\n        require_provider(\"native\")\n        self.root = Path(self.temporary.name)\n        self.target = self.root / \"config.toml\"\n        self.original = '[tool]\\r\\nkey = \"\ud55c\uae00\ud83d\ude00\"\\r\\nother = 2'\n        self.native = NativeFiles(Workspace(self.root))",
+        "min_run_count": 2,
+        "name": "independent_rw.NativeTomlTask.time_edit",
+        "number": 1,
+        "param_names": [
+            "task"
+        ],
+        "params": [
+            [
+                "'key'",
+                "'value'"
+            ]
+        ],
+        "repeat": 3,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "type": "time",
+        "unit": "seconds",
+        "version": "11ad15f85202b92ff6522c3b9d46231d9598efd9ff3e3f468c5bc22fa3555a23",
+        "warmup_time": 0
+    },
+    "independent_rw.TrailBuild.time_build": {
+        "code": "class TrailBuild:\n    def time_build(self) -> None:\n        \"\"\"Build upstream graph in an isolated scope copy.\"\"\"\n        TrailGraph(Workspace(self.root), os.environ[\"UTILITY_MCP_TRAIL\"]).build(\n            [\"sample.py\"]\n        )\n\n    def setup(self) -> None:\n        \"\"\"Create one original file outside measured build.\"\"\"\n        self.temporary = TemporaryDirectory(prefix=\"utility-asv-build-\")\n        require_provider(\"trail\")\n        self.root = Path(self.temporary.name)\n        (self.root / \"sample.py\").write_bytes(SOURCE.encode())",
+        "min_run_count": 2,
+        "name": "independent_rw.TrailBuild.time_build",
+        "number": 1,
+        "param_names": [],
+        "params": [],
+        "repeat": 3,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "type": "time",
+        "unit": "seconds",
+        "version": "72843f8b3f947bd13b486a3fd5771a9b88536d65ac08d5d7f682a69e4561f636",
+        "warmup_time": 0
+    },
+    "independent_rw.TrailRefresh.time_rebuild_after_change": {
+        "code": "class TrailRefresh:\n    def time_rebuild_after_change(self) -> None:\n        \"\"\"Rebuild an updated scope; not an upstream incremental cache benchmark.\"\"\"\n        self.api.build([\"sample.py\"])\n        observed = self.api.inspect(\"sample.py#target\")\n        if \"x + 2\" not in observed[\"source\"]:\n            raise AssertionError(\"refresh missed updated source\")\n\n    def setup(self) -> None:\n        \"\"\"Observe an index before an external file change.\"\"\"\n        self.temporary = TemporaryDirectory(prefix=\"utility-asv-refresh-\")\n        require_provider(\"trail\")\n        self.root = Path(self.temporary.name)\n        self.target = self.root / \"sample.py\"\n        self.target.write_bytes(b\"def target(x): return x + 1\\n\")\n        self.api = TrailGraph(Workspace(self.root), os.environ[\"UTILITY_MCP_TRAIL\"])\n        self.api.build([\"sample.py\"])\n        self.target.write_bytes(b\"def target(x): return x + 2\\n\")",
+        "min_run_count": 2,
+        "name": "independent_rw.TrailRefresh.time_rebuild_after_change",
+        "number": 1,
+        "param_names": [],
+        "params": [],
+        "repeat": 3,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "type": "time",
+        "unit": "seconds",
+        "version": "15c775620dd1762e265f9d2d4a44ed343e194226e5473cd4c925c95fb27df293",
+        "warmup_time": 0
+    },
+    "integration_tests.IntegrationTestBenchmarks.time_integration_tests_loadgroup": {
+        "code": "class IntegrationTestBenchmarks:\n    def time_integration_tests_loadgroup(self, workers: int) -> None:\n        \"\"\"Time integration tests with loadgroup scheduler.\"\"\"\n        self._run(workers, \"loadgroup\")\n\n    def setup(self, _workers: int) -> None:\n        \"\"\"Validate the interpreter, installed package and test checkout.\"\"\"\n        env_dir = Path(os.environ[\"ASV_ENV_DIR\"]).resolve()\n        commit = os.environ[\"ASV_COMMIT\"]\n        # ASV 0.6.6 omits ASV_BUILD_DIR when the commit is already installed.\n        self.root = Path(os.environ.get(\"ASV_BUILD_DIR\", env_dir / \"project\")).resolve()\n        if self.root != env_dir / \"project\":\n            raise RuntimeError(f\"Unexpected ASV checkout: {self.root}\")\n        if Path(sys.prefix).resolve() != env_dir:\n            raise RuntimeError(f\"Unexpected Python environment: {sys.prefix}\")\n    \n        git = shutil.which(\"git\")\n        if git is None:\n            raise FileNotFoundError(\"git executable not found\")\n        head = subprocess.check_output(  # noqa: S603 - fixed Git command\n            [git, \"rev-parse\", \"HEAD\"],\n            cwd=self.root,\n            text=True,\n        ).strip()\n        if head != commit:\n            raise RuntimeError(f\"ASV checkout mismatch: expected {commit}, got {head}\")\n        changes = subprocess.check_output(  # noqa: S603 - fixed Git command\n            [git, \"status\", \"--porcelain\", \"--untracked-files=all\"],\n            cwd=self.root,\n            text=True,\n        ).strip()\n        if changes:\n            raise RuntimeError(f\"ASV checkout is dirty: {changes}\")\n        spec = importlib.util.find_spec(\"utility_mcp\")\n        if (\n            spec is None\n            or spec.origin is None\n            or not Path(spec.origin).resolve().is_relative_to(env_dir)\n            or Path(spec.origin).resolve().is_relative_to(self.root)\n        ):\n            raise RuntimeError(\"utility_mcp must be installed in the ASV environment\")",
+        "min_run_count": 2,
+        "name": "integration_tests.IntegrationTestBenchmarks.time_integration_tests_loadgroup",
+        "number": 1,
+        "param_names": [
+            "workers"
+        ],
+        "params": [
+            [
+                "2",
+                "3",
+                "4",
+                "5"
+            ]
+        ],
+        "repeat": 7,
+        "rounds": 1,
+        "sample_time": 0.01,
+        "timeout": 300,
+        "type": "time",
+        "unit": "seconds",
+        "version": "d90fcab251b2928a9400f8ac5021d2274e3253bb29bd8e4f426f5df7cf4fd9c3",
+        "warmup_time": 0
+    },
+    "integration_tests.IntegrationTestBenchmarks.time_integration_tests_loadscope": {
+        "code": "class IntegrationTestBenchmarks:\n    def time_integration_tests_loadscope(self, workers: int) -> None:\n        \"\"\"Time integration tests with loadscope scheduler.\"\"\"\n        self._run(workers, \"loadscope\")\n\n    def setup(self, _workers: int) -> None:\n        \"\"\"Validate the interpreter, installed package and test checkout.\"\"\"\n        env_dir = Path(os.environ[\"ASV_ENV_DIR\"]).resolve()\n        commit = os.environ[\"ASV_COMMIT\"]\n        # ASV 0.6.6 omits ASV_BUILD_DIR when the commit is already installed.\n        self.root = Path(os.environ.get(\"ASV_BUILD_DIR\", env_dir / \"project\")).resolve()\n        if self.root != env_dir / \"project\":\n            raise RuntimeError(f\"Unexpected ASV checkout: {self.root}\")\n        if Path(sys.prefix).resolve() != env_dir:\n            raise RuntimeError(f\"Unexpected Python environment: {sys.prefix}\")\n    \n        git = shutil.which(\"git\")\n        if git is None:\n            raise FileNotFoundError(\"git executable not found\")\n        head = subprocess.check_output(  # noqa: S603 - fixed Git command\n            [git, \"rev-parse\", \"HEAD\"],\n            cwd=self.root,\n            text=True,\n        ).strip()\n        if head != commit:\n            raise RuntimeError(f\"ASV checkout mismatch: expected {commit}, got {head}\")\n        changes = subprocess.check_output(  # noqa: S603 - fixed Git command\n            [git, \"status\", \"--porcelain\", \"--untracked-files=all\"],\n            cwd=self.root,\n            text=True,\n        ).strip()\n        if changes:\n            raise RuntimeError(f\"ASV checkout is dirty: {changes}\")\n        spec = importlib.util.find_spec(\"utility_mcp\")\n        if (\n            spec is None\n            or spec.origin is None\n            or not Path(spec.origin).resolve().is_relative_to(env_dir)\n            or Path(spec.origin).resolve().is_relative_to(self.root)\n        ):\n            raise RuntimeError(\"utility_mcp must be installed in the ASV environment\")",
+        "min_run_count": 2,
+        "name": "integration_tests.IntegrationTestBenchmarks.time_integration_tests_loadscope",
+        "number": 1,
+        "param_names": [
+            "workers"
+        ],
+        "params": [
+            [
+                "2",
+                "3",
+                "4",
+                "5"
+            ]
+        ],
+        "repeat": 7,
+        "rounds": 1,
+        "sample_time": 0.01,
+        "timeout": 300,
+        "type": "time",
+        "unit": "seconds",
+        "version": "b14e4eab05fe6741e725d9fd06b6ea4c5f3b33b552abee5da5c325562b555f09",
+        "warmup_time": 0
+    },
+    "measurement_middleware.MiddlewareCalls.time_concurrent_calls": {
+        "code": "class MiddlewareCalls:\n    def time_concurrent_calls(self, endpoint: str, _recording: str) -> None:\n        \"\"\"Time 32 concurrent application calls on the existing inline runtime.\"\"\"\n        self.runner.run(self._calls(endpoint, concurrent=True))\n\n    def setup(self, endpoint: str, recording: str) -> None:\n        \"\"\"Create identical server and SQLite configuration for each sample group.\"\"\"\n        _verify_source()\n        self.directory = TemporaryDirectory()\n        variant = Measurement if recording == \"enabled\" else DisabledMeasurement\n        self.store = variant(Path(self.directory.name) / \"calls.sqlite\")\n        self.server = build_server(measurement=self.store)\n        self.runner = asyncio.Runner()\n        self.arguments = (\n            {}\n            if endpoint == \"list_tools\"\n            else {\n                \"tid\": \"calendar.compute.nth_weekday_of_month\",\n                \"args\": {\n                    \"year\": 2026,\n                    \"month\": 12,\n                    \"ordinal\": 2,\n                    \"weekday\": \"wednesday\",\n                },\n            }\n        )\n        # Prime FastMCP caches outside the measured boundary for both revisions.\n        response = self.runner.run(self.server.call_tool(endpoint, self.arguments))\n        if response.is_error:\n            raise RuntimeError(\"Benchmark priming call failed\")\n        self.successful_calls = 1\n        self.recording = recording",
+        "min_run_count": 2,
+        "name": "measurement_middleware.MiddlewareCalls.time_concurrent_calls",
+        "number": 1,
+        "param_names": [
+            "endpoint",
+            "recording"
+        ],
+        "params": [
+            [
+                "'list_tools'",
+                "'exec_tool'"
+            ],
+            [
+                "'enabled'",
+                "'disabled'"
+            ]
+        ],
+        "repeat": 7,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "type": "time",
+        "unit": "seconds",
+        "version": "553853c4c86aa3351bf4273be2928e27805d2caa48512559dd38f57e6adfc4ee",
+        "warmup_time": 0
+    },
+    "measurement_middleware.MiddlewareCalls.time_sequential_calls": {
+        "code": "class MiddlewareCalls:\n    def time_sequential_calls(self, endpoint: str, _recording: str) -> None:\n        \"\"\"Time a batch of 32 successful sequential application calls.\"\"\"\n        self.runner.run(self._calls(endpoint, concurrent=False))\n\n    def setup(self, endpoint: str, recording: str) -> None:\n        \"\"\"Create identical server and SQLite configuration for each sample group.\"\"\"\n        _verify_source()\n        self.directory = TemporaryDirectory()\n        variant = Measurement if recording == \"enabled\" else DisabledMeasurement\n        self.store = variant(Path(self.directory.name) / \"calls.sqlite\")\n        self.server = build_server(measurement=self.store)\n        self.runner = asyncio.Runner()\n        self.arguments = (\n            {}\n            if endpoint == \"list_tools\"\n            else {\n                \"tid\": \"calendar.compute.nth_weekday_of_month\",\n                \"args\": {\n                    \"year\": 2026,\n                    \"month\": 12,\n                    \"ordinal\": 2,\n                    \"weekday\": \"wednesday\",\n                },\n            }\n        )\n        # Prime FastMCP caches outside the measured boundary for both revisions.\n        response = self.runner.run(self.server.call_tool(endpoint, self.arguments))\n        if response.is_error:\n            raise RuntimeError(\"Benchmark priming call failed\")\n        self.successful_calls = 1\n        self.recording = recording",
+        "min_run_count": 2,
+        "name": "measurement_middleware.MiddlewareCalls.time_sequential_calls",
+        "number": 1,
+        "param_names": [
+            "endpoint",
+            "recording"
+        ],
+        "params": [
+            [
+                "'list_tools'",
+                "'exec_tool'"
+            ],
+            [
+                "'enabled'",
+                "'disabled'"
+            ]
+        ],
+        "repeat": 7,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "type": "time",
+        "unit": "seconds",
+        "version": "5e3a5267c6951d76d4354a636e8e7ff8f144e85bc16d90778e203e38e44f92d5",
+        "warmup_time": 0
+    },
+    "measurement_middleware.MiddlewareSaturation.track_missing_completed_pairs": {
+        "code": "class MiddlewareSaturation:\n    def track_missing_completed_pairs(self) -> int:\n        \"\"\"Count missing responses after 1200 successful calls and a full drain.\"\"\"\n    \n        async def calls() -> None:\n            for _ in range(SATURATION_COUNT):\n                response = await self.server.call_tool(\"list_tools\", {})\n                if response.is_error:\n                    raise RuntimeError(\"Saturated application call failed\")\n    \n        try:\n            asyncio.run(calls())\n        finally:\n            self.store.release.set()\n            self.store.close()\n        with closing(sqlite3.connect(self.store.path)) as connection:\n            completed = connection.execute(\"SELECT COUNT(*) FROM responses\").fetchone()[\n                0\n            ]\n        if self.store._failed:  # noqa: SLF001 - benchmark validates actual writer failures\n            raise RuntimeError(\"Saturation writer failed\")\n        return SATURATION_COUNT - completed\n\n    def setup(self) -> None:\n        \"\"\"Build a server with the ordinary queue and a paused writer connection.\"\"\"\n        _verify_source()\n        self.directory = TemporaryDirectory()\n        self.store = GatedMeasurement(Path(self.directory.name) / \"calls.sqlite\")\n        self.server = build_server(measurement=self.store)",
+        "name": "measurement_middleware.MiddlewareSaturation.track_missing_completed_pairs",
+        "param_names": [],
+        "params": [],
+        "type": "track",
+        "unit": "unit",
+        "version": "60fb7e953a8fbad9fa0c229eec26bc2c339ff63385deb34102cbde253537f34c"
+    },
+    "rf01_concurrency.SingleCall.time_single_call": {
+        "code": "class SingleCall:\n    def time_single_call(self, mode, boundary):\n        if boundary == \"direct\":\n            value = self.catalog.tools[self.tid].run(**self.args)\n        elif boundary == \"catalog\":\n            value = self.catalog.execute(self.tid, self.args, access=AccessMode.READ)\n        elif boundary == \"dispatch\":\n            value = dispatch(\n                self.catalog, self.tid, self.args, AccessMode.READ\n            ).structured_content\n        elif boundary == \"serialization\":\n            value = result(self.expected).structured_content\n        elif boundary == \"observation\":\n            value = observe_call(\n                self.meter,\n                \"exec_read_tool\",\n                {\"tid\": self.tid, \"args\": self.args},\n                lambda: dispatch(self.catalog, self.tid, self.args, AccessMode.READ),\n                tid=self.tid,\n            ).structured_content\n            self.observed += 1\n        else:\n            self._endpoint(boundary == \"symbols_endpoint\")\n            return\n        if value != self.expected:\n            raise AssertionError(\"wrong result\")\n\n    def setup(self, mode, boundary):\n        import utility_mcp  # noqa: PLC0415\n        from lab.performance.rf01.server import Experiment  # noqa: PLC0415\n    \n        if (\n            Path(utility_mcp.__file__).resolve()\n            != (ROOT / \"src/utility_mcp/__init__.py\").resolve()\n        ):\n            raise RuntimeError(\"ASV imported wrong product source\")\n        if sys._is_gil_enabled():  # noqa: SLF001 - actual measured interpreter\n            raise RuntimeError(\"ASV benchmark unexpectedly enabled GIL\")\n        self.temp = TemporaryDirectory()\n        root = Path(self.temp.name)\n        (root / \"a.py\").write_bytes(b\"def target(): return 1\\n\")\n        self.meter = Measurement(root / \"calls.sqlite3\")\n        self.experiment = Experiment(mode, 2, root, self.meter)\n        self.server = self.experiment.build()\n        self.catalog = self.experiment.actual_catalog\n        self.runner = asyncio.Runner()\n        self.tid = \"calendar.compute.nth_weekday_of_month\"\n        self.args = {\"year\": 2026, \"month\": 12, \"ordinal\": 2, \"weekday\": \"wednesday\"}\n        self.expected = {\"date\": \"2026-12-09\"}\n        self.observed = 0\n        self.boundary = boundary\n        self._endpoint(False)",
+        "min_run_count": 2,
+        "name": "rf01_concurrency.SingleCall.time_single_call",
+        "number": 16,
+        "param_names": [
+            "mode",
+            "boundary"
+        ],
+        "params": [
+            [
+                "'B0'",
+                "'B1'",
+                "'B2'"
+            ],
+            [
+                "'direct'",
+                "'catalog'",
+                "'dispatch'",
+                "'serialization'",
+                "'observation'",
+                "'calendar_endpoint'",
+                "'symbols_endpoint'"
+            ]
+        ],
+        "repeat": 5,
+        "rounds": 5,
+        "sample_time": 0.01,
+        "type": "time",
+        "unit": "seconds",
+        "version": "fce5acebfcee11fd838abc87c0f5c565c12a69c76bdf3d6068840d67e51e30a2",
+        "warmup_time": 0.01
+    },
+    "sqlite_writer.SQLiteWriterBenchmarks.time_baseline_writer": {
+        "code": "class SQLiteWriterBenchmarks:\n    def time_baseline_writer(self, _load: str) -> None:\n        \"\"\"Time the baseline per-event connection writer.\"\"\"\n        with TemporaryDirectory() as directory:\n            db = Path(directory) / \"measurement.db\"\n            measure(db, PerEventConnection, self.interval)\n\n    def setup(self, load: str) -> None:\n        \"\"\"Configure the selected workload.\"\"\"\n        self.interval = 0 if load == \"burst\" else 0.002\n        self.variants = (PerEventConnection, Measurement)",
+        "min_run_count": 2,
+        "name": "sqlite_writer.SQLiteWriterBenchmarks.time_baseline_writer",
+        "number": 0,
+        "param_names": [
+            "load"
+        ],
+        "params": [
+            [
+                "'burst'",
+                "'paced_2ms'"
+            ]
+        ],
+        "repeat": 0,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "type": "time",
+        "unit": "seconds",
+        "version": "f522e3433471c7141b3d62835a6c3d90d8b723dbf3d9ae0716687f188f213af2",
+        "warmup_time": -1
+    },
+    "sqlite_writer.SQLiteWriterBenchmarks.time_reuse_writer": {
+        "code": "class SQLiteWriterBenchmarks:\n    def time_reuse_writer(self, _load: str) -> None:\n        \"\"\"Time the connection reuse writer.\"\"\"\n        with TemporaryDirectory() as directory:\n            db = Path(directory) / \"measurement.db\"\n            measure(db, Measurement, self.interval)\n\n    def setup(self, load: str) -> None:\n        \"\"\"Configure the selected workload.\"\"\"\n        self.interval = 0 if load == \"burst\" else 0.002\n        self.variants = (PerEventConnection, Measurement)",
+        "min_run_count": 2,
+        "name": "sqlite_writer.SQLiteWriterBenchmarks.time_reuse_writer",
+        "number": 0,
+        "param_names": [
+            "load"
+        ],
+        "params": [
+            [
+                "'burst'",
+                "'paced_2ms'"
+            ]
+        ],
+        "repeat": 0,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "type": "time",
+        "unit": "seconds",
+        "version": "90dd9a51aa9b99c6200b4c37fe3152abb6779aceea354d2d6779f9701b42d518",
+        "warmup_time": -1
+    },
+    "sqlite_writer.SQLiteWriterBenchmarks.track_commit_visible_p95_ms_baseline": {
+        "code": "class SQLiteWriterBenchmarks:\n    def track_commit_visible_p95_ms_baseline(self, _load: str) -> int | float:\n        \"\"\"Track commit visible p95 latency for baseline writer.\"\"\"\n        with TemporaryDirectory() as directory:\n            db = Path(directory) / \"measurement.db\"\n            metrics = measure(db, PerEventConnection, self.interval)\n        return metrics.get(\"visible_after_submission_p95_ms\", 0)\n\n    def setup(self, load: str) -> None:\n        \"\"\"Configure the selected workload.\"\"\"\n        self.interval = 0 if load == \"burst\" else 0.002\n        self.variants = (PerEventConnection, Measurement)",
+        "name": "sqlite_writer.SQLiteWriterBenchmarks.track_commit_visible_p95_ms_baseline",
+        "param_names": [
+            "load"
+        ],
+        "params": [
+            [
+                "'burst'",
+                "'paced_2ms'"
+            ]
+        ],
+        "type": "track",
+        "unit": "unit",
+        "version": "ca8e5cc8fd00ed101d7ae73871a1e98dfb90241ddcf50aeb3c2cf9f3e3a88b59"
+    },
+    "sqlite_writer.SQLiteWriterBenchmarks.track_commit_visible_p95_ms_reuse": {
+        "code": "class SQLiteWriterBenchmarks:\n    def track_commit_visible_p95_ms_reuse(self, _load: str) -> int | float:\n        \"\"\"Track commit visible p95 latency for reuse writer.\"\"\"\n        with TemporaryDirectory() as directory:\n            db = Path(directory) / \"measurement.db\"\n            metrics = measure(db, Measurement, self.interval)\n        return metrics.get(\"visible_after_submission_p95_ms\", 0)\n\n    def setup(self, load: str) -> None:\n        \"\"\"Configure the selected workload.\"\"\"\n        self.interval = 0 if load == \"burst\" else 0.002\n        self.variants = (PerEventConnection, Measurement)",
+        "name": "sqlite_writer.SQLiteWriterBenchmarks.track_commit_visible_p95_ms_reuse",
+        "param_names": [
+            "load"
+        ],
+        "params": [
+            [
+                "'burst'",
+                "'paced_2ms'"
+            ]
+        ],
+        "type": "track",
+        "unit": "unit",
+        "version": "ccfe8ac11a5b7430020f85f37eea532dfc1d8810eaa922e48dd1e05f285e7866"
+    },
+    "sqlite_writer.SQLiteWriterBenchmarks.track_committed_calls_per_second_baseline": {
+        "code": "class SQLiteWriterBenchmarks:\n    def track_committed_calls_per_second_baseline(self, _load: str) -> int | float:\n        \"\"\"Track committed calls per second for baseline writer.\"\"\"\n        with TemporaryDirectory() as directory:\n            db = Path(directory) / \"measurement.db\"\n            metrics = measure(db, PerEventConnection, self.interval)\n        return metrics[\"committed_calls_s\"]\n\n    def setup(self, load: str) -> None:\n        \"\"\"Configure the selected workload.\"\"\"\n        self.interval = 0 if load == \"burst\" else 0.002\n        self.variants = (PerEventConnection, Measurement)",
+        "name": "sqlite_writer.SQLiteWriterBenchmarks.track_committed_calls_per_second_baseline",
+        "param_names": [
+            "load"
+        ],
+        "params": [
+            [
+                "'burst'",
+                "'paced_2ms'"
+            ]
+        ],
+        "type": "track",
+        "unit": "unit",
+        "version": "146bffa32aae1e6ec543ece4fb93f37fe52646b7cfab13b3c53ba7336c4e55ba"
+    },
+    "sqlite_writer.SQLiteWriterBenchmarks.track_committed_calls_per_second_reuse": {
+        "code": "class SQLiteWriterBenchmarks:\n    def track_committed_calls_per_second_reuse(self, _load: str) -> int | float:\n        \"\"\"Track committed calls per second for reuse writer.\"\"\"\n        with TemporaryDirectory() as directory:\n            db = Path(directory) / \"measurement.db\"\n            metrics = measure(db, Measurement, self.interval)\n        return metrics[\"committed_calls_s\"]\n\n    def setup(self, load: str) -> None:\n        \"\"\"Configure the selected workload.\"\"\"\n        self.interval = 0 if load == \"burst\" else 0.002\n        self.variants = (PerEventConnection, Measurement)",
+        "name": "sqlite_writer.SQLiteWriterBenchmarks.track_committed_calls_per_second_reuse",
+        "param_names": [
+            "load"
+        ],
+        "params": [
+            [
+                "'burst'",
+                "'paced_2ms'"
+            ]
+        ],
+        "type": "track",
+        "unit": "unit",
+        "version": "105fac0db6b86725b5d58470237370a83b62c741980c4c2f42278a1a9c554ef1"
+    },
+    "sqlite_writer.SQLiteWriterBenchmarks.track_query_p95_ms_baseline": {
+        "code": "class SQLiteWriterBenchmarks:\n    def track_query_p95_ms_baseline(self, _load: str) -> int | float:\n        \"\"\"Track query p95 latency for baseline writer.\"\"\"\n        with TemporaryDirectory() as directory:\n            db = Path(directory) / \"measurement.db\"\n            metrics = measure(db, PerEventConnection, self.interval)\n        return metrics.get(\"query_p95_ms\", 0)\n\n    def setup(self, load: str) -> None:\n        \"\"\"Configure the selected workload.\"\"\"\n        self.interval = 0 if load == \"burst\" else 0.002\n        self.variants = (PerEventConnection, Measurement)",
+        "name": "sqlite_writer.SQLiteWriterBenchmarks.track_query_p95_ms_baseline",
+        "param_names": [
+            "load"
+        ],
+        "params": [
+            [
+                "'burst'",
+                "'paced_2ms'"
+            ]
+        ],
+        "type": "track",
+        "unit": "unit",
+        "version": "5685559ae3ffee4489cab6479d93971115bb129df92b9efa4b4fcd507d0256f3"
+    },
+    "sqlite_writer.SQLiteWriterBenchmarks.track_query_p95_ms_reuse": {
+        "code": "class SQLiteWriterBenchmarks:\n    def track_query_p95_ms_reuse(self, _load: str) -> int | float:\n        \"\"\"Track query p95 latency for reuse writer.\"\"\"\n        with TemporaryDirectory() as directory:\n            db = Path(directory) / \"measurement.db\"\n            metrics = measure(db, Measurement, self.interval)\n        return metrics.get(\"query_p95_ms\", 0)\n\n    def setup(self, load: str) -> None:\n        \"\"\"Configure the selected workload.\"\"\"\n        self.interval = 0 if load == \"burst\" else 0.002\n        self.variants = (PerEventConnection, Measurement)",
+        "name": "sqlite_writer.SQLiteWriterBenchmarks.track_query_p95_ms_reuse",
+        "param_names": [
+            "load"
+        ],
+        "params": [
+            [
+                "'burst'",
+                "'paced_2ms'"
+            ]
+        ],
+        "type": "track",
+        "unit": "unit",
+        "version": "ff4faf8f4c91b8c91faa4de2721584950b20d34d0af242cbf3c533d02ccbe1c3"
+    },
+    "sqlite_writer.SQLiteWriterBenchmarks.track_response_p95_ms_baseline": {
+        "code": "class SQLiteWriterBenchmarks:\n    def track_response_p95_ms_baseline(self, _load: str) -> int | float:\n        \"\"\"Track response p95 latency for baseline writer.\"\"\"\n        with TemporaryDirectory() as directory:\n            db = Path(directory) / \"measurement.db\"\n            metrics = measure(db, PerEventConnection, self.interval)\n        return metrics.get(\"response_p95_ms\", 0)\n\n    def setup(self, load: str) -> None:\n        \"\"\"Configure the selected workload.\"\"\"\n        self.interval = 0 if load == \"burst\" else 0.002\n        self.variants = (PerEventConnection, Measurement)",
+        "name": "sqlite_writer.SQLiteWriterBenchmarks.track_response_p95_ms_baseline",
+        "param_names": [
+            "load"
+        ],
+        "params": [
+            [
+                "'burst'",
+                "'paced_2ms'"
+            ]
+        ],
+        "type": "track",
+        "unit": "unit",
+        "version": "4b067036f0e1c51438e1e9b109c3c9ef6480896ae2cdb5bf194c0d6e345411f6"
+    },
+    "sqlite_writer.SQLiteWriterBenchmarks.track_response_p95_ms_reuse": {
+        "code": "class SQLiteWriterBenchmarks:\n    def track_response_p95_ms_reuse(self, _load: str) -> int | float:\n        \"\"\"Track response p95 latency for reuse writer.\"\"\"\n        with TemporaryDirectory() as directory:\n            db = Path(directory) / \"measurement.db\"\n            metrics = measure(db, Measurement, self.interval)\n        return metrics.get(\"response_p95_ms\", 0)\n\n    def setup(self, load: str) -> None:\n        \"\"\"Configure the selected workload.\"\"\"\n        self.interval = 0 if load == \"burst\" else 0.002\n        self.variants = (PerEventConnection, Measurement)",
+        "name": "sqlite_writer.SQLiteWriterBenchmarks.track_response_p95_ms_reuse",
+        "param_names": [
+            "load"
+        ],
+        "params": [
+            [
+                "'burst'",
+                "'paced_2ms'"
+            ]
+        ],
+        "type": "track",
+        "unit": "unit",
+        "version": "1bfb72a09414729f63046344e94d8746a57a29b7d81aa6468484fd24d418ef74"
+    },
+    "verify_structure.VerifyStructure.time_task": {
+        "code": "class VerifyStructure:\n    def time_task(self, size: int, workload: str, method: str) -> None:  # noqa: ARG002 - ASV signature\n        \"\"\"Include evaluator and version observations at adapter boundary.\"\"\"\n        self.scenario.run(workload, method)\n\n    def setup(self, size: int, workload: str, method: str) -> None:  # noqa: ARG002 - ASV signature\n        \"\"\"Create a fresh exact fixture outside timed calls.\"\"\"\n        self.temporary = TemporaryDirectory()\n        self.scenario = Scenario(Path(self.temporary.name), size)",
+        "min_run_count": 2,
+        "name": "verify_structure.VerifyStructure.time_task",
+        "number": 1,
+        "param_names": [
+            "bytes",
+            "workload",
+            "method"
+        ],
+        "params": [
+            [
+                "4096",
+                "65536",
+                "262144"
+            ],
+            [
+                "'B01'",
+                "'B02'",
+                "'B03'"
+            ],
+            [
+                "'baseline'",
+                "'verify'"
+            ]
+        ],
+        "repeat": 3,
+        "rounds": 1,
+        "sample_time": 0.01,
+        "type": "time",
+        "unit": "seconds",
+        "version": "9aea8df09ce02fcf7a02a0e3531785e136070b2a436567fe6d523ae0059d5499",
+        "warmup_time": -1
+    },
+    "version": 2
+}

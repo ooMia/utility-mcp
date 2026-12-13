@@ -1,0 +1,60 @@
+{
+  "versions": {
+    "fastmcp": "4.2.7",
+    "fastmcp-slim": "4.2.7",
+    "anyio": "4.16.0",
+    "mcp": "2.3.0",
+    "asv": "0.6.6",
+    "asv-runner": "0.3.2"
+  },
+  "context7": {
+    "fastmcp": "requested 4.2.7; current docs fallback, exact tag verified separately",
+    "anyio": "4.16.0 exact indexed",
+    "asv": "v0.6.6 exact indexed"
+  },
+  "firecrawl": "retrieved exact tagged FunctionTool and AnyIO asyncio backend, HTTP 200",
+  "modules": [
+    {
+      "module": "fastmcp.tools.function_tool",
+      "url": "https://raw.githubusercontent.com/PrefectHQ/fastmcp/v4.2.7/fastmcp_slim/fastmcp/tools/function_tool.py",
+      "installed_sha256": "36319d5bb552e02d69384840ce8fb9979482dde0ba635926b93597084685b4a8",
+      "tag_sha256": "36319d5bb552e02d69384840ce8fb9979482dde0ba635926b93597084685b4a8",
+      "exact_match": true
+    },
+    {
+      "module": "fastmcp.server.dependencies",
+      "url": "https://raw.githubusercontent.com/PrefectHQ/fastmcp/v4.2.7/fastmcp_slim/fastmcp/server/dependencies.py",
+      "installed_sha256": "7cbbe60050eb80ea15b5e0811542972c5b619bbf32e6f1846589d960c0db841d",
+      "tag_sha256": "7cbbe60050eb80ea15b5e0811542972c5b619bbf32e6f1846589d960c0db841d",
+      "exact_match": true
+    },
+    {
+      "module": "fastmcp.utilities.async_utils",
+      "url": "https://raw.githubusercontent.com/PrefectHQ/fastmcp/v4.2.7/fastmcp_slim/fastmcp/utilities/async_utils.py",
+      "installed_sha256": "00947ff9dfa76176a094ba5b0c62d2d3aeb62c1ec9c2f48373ec7f1b3b482ee0",
+      "tag_sha256": "00947ff9dfa76176a094ba5b0c62d2d3aeb62c1ec9c2f48373ec7f1b3b482ee0",
+      "exact_match": true
+    },
+    {
+      "module": "anyio.to_thread",
+      "url": "https://raw.githubusercontent.com/agronholm/anyio/4.16.0/src/anyio/to_thread.py",
+      "installed_sha256": "f0c3d5aeb42af2db46bd5db571277af2b32da396e1c49d3e8bd0aea576a0e46b",
+      "tag_sha256": "f0c3d5aeb42af2db46bd5db571277af2b32da396e1c49d3e8bd0aea576a0e46b",
+      "exact_match": true
+    },
+    {
+      "module": "anyio._backends._asyncio",
+      "url": "https://raw.githubusercontent.com/agronholm/anyio/4.16.0/src/anyio/_backends/_asyncio.py",
+      "installed_sha256": "b8a895e8b5f53777ab174c8ec6faec328fd56a278b7ce78cee2fdf27727a9bb7",
+      "tag_sha256": "b8a895e8b5f53777ab174c8ec6faec328fd56a278b7ce78cee2fdf27727a9bb7",
+      "exact_match": true
+    },
+    {
+      "module": "asv.commands.run",
+      "url": "https://raw.githubusercontent.com/airspeed-velocity/asv/v0.6.6/asv/commands/run.py",
+      "installed_sha256": "eb71380337acb1668ec2d93af69b41f676856b060aa4f00e3797bf2e5fd10f31",
+      "tag_sha256": "eb71380337acb1668ec2d93af69b41f676856b060aa4f00e3797bf2e5fd10f31",
+      "exact_match": true
+    }
+  ]
+}

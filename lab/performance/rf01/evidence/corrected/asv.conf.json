@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "project": "utility-mcp",
+  "repo": "/mnt/c/Users/user/.codex/worktrees/rf01/utility-mcp",
+  "branches": [
+    "lab/rf01-concurrency-poc"
+  ],
+  "benchmark_dir": "/mnt/c/Users/user/.codex/worktrees/rf01/utility-mcp/lab/performance/benchmarks",
+  "environment_type": "existing",
+  "env_dir": "/tmp/rf01-concurrency-p01-20261208/asv/env",
+  "results_dir": "/tmp/rf01-concurrency-p01-20261208/asv/results",
+  "html_dir": "/tmp/rf01-concurrency-p01-20261208/asv/html"
+}

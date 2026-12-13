@@ -1,0 +1,100 @@
+t0-B1-c4-native0
+[12/08/26 01:21:22] INFO     Starting MCP server 'utility-mcp'  transport.py:241
+                             with transport 'stdio'                             
+t0-B2-c4-native0
+[12/08/26 01:21:28] INFO     Starting MCP server 'utility-mcp'  transport.py:241
+                             with transport 'stdio'                             
+t0-B0-c4-native0
+[12/08/26 01:21:34] INFO     Starting MCP server 'utility-mcp'  transport.py:241
+                             with transport 'stdio'                             
+t0-B2-c2-native0
+[12/08/26 01:21:41] INFO     Starting MCP server 'utility-mcp'  transport.py:241
+                             with transport 'stdio'                             
+t0-B0-c2-native0
+[12/08/26 01:22:09] INFO     Starting MCP server 'utility-mcp'  transport.py:241
+                             with transport 'stdio'                             
+t0-B1-c2-native0
+[12/08/26 01:22:36] INFO     Starting MCP server 'utility-mcp'  transport.py:241
+                             with transport 'stdio'                             
+t0-B2-c2-native1
+[12/08/26 01:23:04] INFO     Starting MCP server 'utility-mcp'  transport.py:241
+                             with transport 'stdio'                             
+t0-B0-c2-native1
+[12/08/26 01:23:28] INFO     Starting MCP server 'utility-mcp'  transport.py:241
+                             with transport 'stdio'                             
+t0-B1-c2-native1
+[12/08/26 01:23:52] INFO     Starting MCP server 'utility-mcp'  transport.py:241
+                             with transport 'stdio'                             
+t0-B0-c1-native0
+[12/08/26 01:24:18] INFO     Starting MCP server 'utility-mcp'  transport.py:241
+                             with transport 'stdio'                             
+  + Exception Group Traceback (most recent call last):
+  |   File "<frozen runpy>", line 201, in _run_module_as_main
+  |   File "<frozen runpy>", line 87, in _run_code
+  |   File "/mnt/c/Users/user/.codex/worktrees/rf01/utility-mcp/lab/performance/rf01/matrix.py", line 360, in <module>
+  |     asyncio.run(main("--smoke" in sys.argv))
+  |     ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/home/mia/.local/share/uv/python/cpython-3.15.2+freethreaded-linux-x86_64-gnu/lib/python3.15t/asyncio/runners.py", line 205, in run
+  |     return runner.run(main)
+  |            ~~~~~~~~~~^^^^^^
+  |   File "/home/mia/.local/share/uv/python/cpython-3.15.2+freethreaded-linux-x86_64-gnu/lib/python3.15t/asyncio/runners.py", line 128, in run
+  |     return self._loop.run_until_complete(task)
+  |            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  |   File "/home/mia/.local/share/uv/python/cpython-3.15.2+freethreaded-linux-x86_64-gnu/lib/python3.15t/asyncio/base_events.py", line 724, in run_until_complete
+  |     return future.result()
+  |            ~~~~~~~~~~~~~^^
+  |   File "/mnt/c/Users/user/.codex/worktrees/rf01/utility-mcp/lab/performance/rf01/matrix.py", line 332, in main
+  |     result = await asyncio.wait_for(
+  |              ^^^^^^^^^^^^^^^^^^^^^^^
+  |         session(mode, cap, trial, native, smoke), 300
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |     )
+  |     ^
+  |   File "/home/mia/.local/share/uv/python/cpython-3.15.2+freethreaded-linux-x86_64-gnu/lib/python3.15t/asyncio/tasks.py", line 495, in wait_for
+  |     return await fut
+  |            ^^^^^^^^^
+  |   File "/mnt/c/Users/user/.codex/worktrees/rf01/utility-mcp/lab/performance/rf01/matrix.py", line 205, in session
+  |     async with stdio_client(params) as streams, ClientSession(*streams) as client:
+  |                ~~~~~~~~~~~~^^^^^^^^
+  |   File "/home/mia/.local/share/uv/python/cpython-3.15.2+freethreaded-linux-x86_64-gnu/lib/python3.15t/contextlib.py", line 297, in __aexit__
+  |     await self.gen.athrow(value)
+  |   File "/tmp/rf01-concurrency-p01-20261208/venv/lib/python3.15t/site-packages/mcp/client/stdio.py", line 201, in stdio_client
+  |     async with anyio.create_task_group() as tg:
+  |                ~~~~~~~~~~~~~~~~~~~~~~~^^
+  |   File "/tmp/rf01-concurrency-p01-20261208/venv/lib/python3.15t/site-packages/anyio/_backends/_asyncio.py", line 871, in __aexit__
+  |     raise BaseExceptionGroup(
+  |         "unhandled errors in a TaskGroup", self._exceptions
+  |     ) from None
+  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+  +-+---------------- 1 ----------------
+    | Exception Group Traceback (most recent call last):
+    |   File "/tmp/rf01-concurrency-p01-20261208/venv/lib/python3.15t/site-packages/mcp/client/stdio.py", line 205, in stdio_client
+    |     yield read_stream, write_stream
+    |   File "/mnt/c/Users/user/.codex/worktrees/rf01/utility-mcp/lab/performance/rf01/matrix.py", line 205, in session
+    |     async with stdio_client(params) as streams, ClientSession(*streams) as client:
+    |                                                 ~~~~~~~~~~~~~^^^^^^^^^^
+    |   File "/tmp/rf01-concurrency-p01-20261208/venv/lib/python3.15t/site-packages/mcp/client/session.py", line 514, in __aexit__
+    |     result = await self._task_group.__aexit__(exc_type, exc_val, exc_tb)
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/tmp/rf01-concurrency-p01-20261208/venv/lib/python3.15t/site-packages/anyio/_backends/_asyncio.py", line 871, in __aexit__
+    |     raise BaseExceptionGroup(
+    |         "unhandled errors in a TaskGroup", self._exceptions
+    |     ) from None
+    | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+    +-+---------------- 1 ----------------
+      | Traceback (most recent call last):
+      |   File "/mnt/c/Users/user/.codex/worktrees/rf01/utility-mcp/lab/performance/rf01/matrix.py", line 206, in session
+      |     await client.initialize()
+      |   File "/tmp/rf01-concurrency-p01-20261208/venv/lib/python3.15t/site-packages/mcp/client/session.py", line 654, in initialize
+      |     result = await self.send_request(
+      |              ^^^^^^^^^^^^^^^^^^^^^^^^
+      |     ...<9 lines>...
+      |     )
+      |     ^
+      |   File "/tmp/rf01-concurrency-p01-20261208/venv/lib/python3.15t/site-packages/mcp/client/session.py", line 586, in send_request
+      |     raw = await self._dispatcher.send_raw_request(method, data.get("params"), opts)
+      |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      |   File "/tmp/rf01-concurrency-p01-20261208/venv/lib/python3.15t/site-packages/mcp/shared/jsonrpc_dispatcher.py", line 461, in send_raw_request
+      |     raise MCPError(code=outcome.code, message=outcome.message, data=outcome.data)
+      | mcp.shared.exceptions.MCPError: Connection closed
+      +------------------------------------

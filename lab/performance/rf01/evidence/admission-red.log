@@ -1,0 +1,16 @@
+
+==================================== ERRORS ====================================
+___________ ERROR collecting lab/performance/rf01/test_admission.py ____________
+ImportError while importing test module '/mnt/c/Users/user/.codex/worktrees/rf01/utility-mcp/lab/performance/rf01/test_admission.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/home/mia/.local/share/uv/python/cpython-3.15.2+freethreaded-linux-x86_64-gnu/lib/python3.15t/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lab/performance/rf01/test_admission.py:13: in <module>
+    from lab.performance.rf01.admission import Admission
+E   ModuleNotFoundError: No module named 'lab.performance.rf01.admission'. Did you mean: 'lab.performance.rf01.test_admission'?
+=========================== short test summary info ============================
+ERROR lab/performance/rf01/test_admission.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 2.22s

@@ -1,0 +1,44 @@
+ASV21cases25samples16calls; all finite; raw medians verified
+B0 direct 18.968
+B0 catalog 79.372
+B0 dispatch 97.071
+B0 serialization 19.519
+B0 observation 153.764
+B0 calendar_endpoint 781.773
+B0 symbols_endpoint 1443.589
+B1 direct 28.331
+B1 catalog 108.504
+B1 dispatch 141.781
+B1 serialization 29.852
+B1 observation 206.898
+B1 calendar_endpoint 2045.678
+B1 symbols_endpoint 2037.154
+B2 direct 18.333
+B2 catalog 83.231
+B2 dispatch 108.446
+B2 serialization 19.806
+B2 observation 150.721
+B2 calendar_endpoint 784.646
+B2 symbols_endpoint 2488.117
+B2_vs_B1 {"throughput": {"paired_ratios": [0.9378534991149426, 0.9766627288214422, 0.9524986712506123, 1.0449577315742877, 1.2393693558908547], "median_ratio": 0.9766627288214422, "bootstrap_95": [0.9378534991149426, 1.2393693558908547], "base_median": 309.19873321134065, "candidate_median": 327.76410815087854}, "p95_ns": {"paired_ratios": [1.0182330461114963, 1.0627482953991088, 1.005262132034723, 0.9302475131574299, 0.7122305082262556], "median_ratio": 1.005262132034723, "bootstrap_95": [0.7122305082262556, 1.0627482953991088], "base_median": 14751896, "candidate_median": 13300617}, "session_rss_peak_kib": {"paired_ratios": [0.9889118635306281, 0.9714248771657615, 1.0403105558126382, 1.0268832458504753, 0.920715642423871], "median_ratio": 0.9889118635306281, "bootstrap_95": [0.920715642423871, 1.0403105558126382], "base_median": 155592, "candidate_median": 161864}}
+TRAIL {
+  "version": "0.30.5",
+  "node_sha256": "a7ec1b37e6ff9d187e4198c5b6df9a4eb1c74dd31804fb3bac55cc4ceca1ac01",
+  "entrypoint_sha256": "e1121c1fcca295bb3f0f9576e73b398a828e1013f8be9b60bf523e985408e5d9",
+  "wrapper_sha256": "d20093fb2bce20ac6e2419790210c2e95ea1990c78bab53eeae83353776b2ce7",
+  "environment": "whitelist; fixture-only, no provider credentials",
+  "failed_publication": {
+    "error": "injected_post_publication_failure",
+    "failed_build_replaced_graph": true,
+    "published_version_paths": [
+      "b.py"
+    ],
+    "bytes_preserved": true
+  },
+  "two_scope": {
+    "exception": "KeyError",
+    "detail": "'a.py'",
+    "bytes_preserved": true
+  }
+}
+

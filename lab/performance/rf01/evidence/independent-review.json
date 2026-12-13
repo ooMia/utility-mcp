@@ -1,0 +1,17 @@
+{
+  "core": "Independent read-only whole-branch and targeted review: no Critical/Important remaining",
+  "data": "Independent report/ratio/ASV/controller/negative-control cross-check: no Important mismatch",
+  "not_performed_by_reviewers": "No independent performance rerun",
+  "resolved_findings": [
+    "actual DB override isolation",
+    "B1 worker telemetry",
+    "query limit100 oracle",
+    "equal phase record memory",
+    "actual Symbols read/write race",
+    "failure telemetry retention",
+    "pre-start reservation leak",
+    "transport default limiter separation",
+    "default ASV snapshot helper absence"
+  ],
+  "deferred_minor": "manifest.py writes default evidence directory despite RF01_OUTPUT; current measured manifests valid"
+}

@@ -1,0 +1,55 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_____ test_cancelled_before_child_starts_releases_outstanding_reservation ______
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x4e1523ad6d0>
+
+    def test_cancelled_before_child_starts_releases_outstanding_reservation(monkeypatch):
+        import lab.performance.rf01.admission as module
+        async def case():
+            gate=Admission(Catalog(None,(tool("a",lambda:{"ok":True}),)),{"a":"a"},cap=1,queue_limit=1)
+            create=asyncio.create_task
+            def cancelled_child(coro):
+                task=create(coro)
+                task.cancel()
+                return task
+            with monkeypatch.context() as patcher:
+                patcher.setattr(module.asyncio,"create_task",cancelled_child)
+                with pytest.raises(asyncio.CancelledError):
+                    await gate.execute("a",{},None)
+            assert gate.pending==0
+            assert not (await gate.execute("a",{},None)).is_error
+>       asyncio.run(case())
+
+lab/performance/rf01/test_admission.py:569: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/mia/.local/share/uv/python/cpython-3.15.2+freethreaded-linux-x86_64-gnu/lib/python3.15t/asyncio/runners.py:205: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/mia/.local/share/uv/python/cpython-3.15.2+freethreaded-linux-x86_64-gnu/lib/python3.15t/asyncio/runners.py:128: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/mia/.local/share/uv/python/cpython-3.15.2+freethreaded-linux-x86_64-gnu/lib/python3.15t/asyncio/base_events.py:724: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def case():
+        gate=Admission(Catalog(None,(tool("a",lambda:{"ok":True}),)),{"a":"a"},cap=1,queue_limit=1)
+        create=asyncio.create_task
+        def cancelled_child(coro):
+            task=create(coro)
+            task.cancel()
+            return task
+        with monkeypatch.context() as patcher:
+            patcher.setattr(module.asyncio,"create_task",cancelled_child)
+            with pytest.raises(asyncio.CancelledError):
+                await gate.execute("a",{},None)
+>       assert gate.pending==0
+E       assert 1 == 0
+E        +  where 1 = <lab.performance.rf01.admission.Admission object at 0x4e150434890>.pending
+
+lab/performance/rf01/test_admission.py:567: AssertionError
+=========================== short test summary info ============================
+FAILED lab/performance/rf01/test_admission.py::test_cancelled_before_child_starts_releases_outstanding_reservation
+1 failed, 24 deselected in 2.04s

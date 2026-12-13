@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 201, in _run_module_as_main
+  File "<frozen runpy>", line 87, in _run_code
+  File "/mnt/c/Users/user/.codex/worktrees/rf01/utility-mcp/lab/performance/summarize_rf01_asv.py", line 10, in <module>
+    fields=dict(zip(columns,values,strict=True))
+ValueError: zip() argument 2 is shorter than argument 1

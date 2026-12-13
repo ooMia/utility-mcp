@@ -1,0 +1,12 @@
+{
+  "timeout_exception": "MCPError",
+  "code": -32000,
+  "worker_tokens_retained_until_completion": true,
+  "mutation_completed_despite_timeout": true,
+  "before_sha256": "d6666ca7a71c64447696fa7b35e44f8e34bc98dc3cdf047ceab508f9e0a3699a",
+  "after_sha256": "050321540c0f20236b4f2f647da248c69d8ba5490831437dc51b9cdb102eb39a",
+  "replay_preserved_receipt_and_inode": true,
+  "two_writer_cross_endpoint_one_success_one_stale": true,
+  "two_writer_final_sha256": "dd286da9967950dca67c09b7f9446c100007e8814a5e2bb1d5549229a39fbb7f",
+  "boundary": "actual FunctionTool.run metadata timeout; real Catalog/PythonSymbols; post-performance check"
+}

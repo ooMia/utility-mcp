@@ -1,0 +1,114 @@
+unformatted: File would be reformatted
+  --> lab/performance/rf01/inventory.py:2:1
+   |
+1  | """Sanitized RF01 baseline inventory; never reads operational database payloads."""
+2  +
+3  | import hashlib, json, os, subprocess, sys, sysconfig, platform
+4  | from pathlib import Path
+5  | from datetime import datetime, timezone
+   - ROOT=Path(__file__).resolve().parents[3]
+   - CONTROL=Path("/home/mia/Github/mcp/utility-mcp")
+   - OUT=ROOT/"lab/performance/rf01/evidence"
+6  +
+7  + ROOT = Path(__file__).resolve().parents[3]
+8  + CONTROL = Path("/home/mia/Github/mcp/utility-mcp")
+9  + OUT = ROOT / "lab/performance/rf01/evidence"
+10 | OUT.mkdir(exist_ok=True)
+   - def git(root,*args):
+   -     return subprocess.check_output(["git","-c","core.filemode=false",*args],cwd=root,env={**os.environ,"GIT_OPTIONAL_LOCKS":"0"})
+   - def digest(data): return hashlib.sha256(data).hexdigest()
+11 +
+12 +
+13 + def git(root, *args):
+14 +     return subprocess.check_output(
+15 +         ["git", "-c", "core.filemode=false", *args],
+16 +         cwd=root,
+17 +         env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"},
+18 +     )
+19 +
+20 +
+21 + def digest(data):
+22 +     return hashlib.sha256(data).hexdigest()
+23 +
+24 +
+25 | def controller():
+   -     status=git(CONTROL,"status","--porcelain=v1","-z")
+   -     files=[]
+26 +     status = git(CONTROL, "status", "--porcelain=v1", "-z")
+27 +     files = []
+28 |     for part in status.decode().split("\0"):
+   -         if not part: continue
+   -         path=part[3:]; p=CONTROL/path
+   -         files.append([path,digest(p.read_bytes()) if p.is_file() else None])
+   -     return {"head":git(CONTROL,"rev-parse","HEAD").decode().strip(),
+   -             "branch":git(CONTROL,"branch","--show-current").decode().strip(),
+   -             "main":git(CONTROL,"rev-parse","main").decode().strip(),
+   -             "index_digest":digest(git(CONTROL,"ls-files","--stage","-z")),
+   -             "status_digest":digest(status),"changed_file_digests":files}
+   - phase=sys.argv[1]
+   - record={"at":datetime.now(timezone.utc).isoformat(),"controller":controller(),
+   -  "baseline_sha":"63bdcfc761742158a639a64d79a66b4cf5a3ac1c",
+   -  "baseline_tree":git(ROOT,"rev-parse","63bdcfc^{tree}").decode().strip(),
+   -  "worktree_head":git(ROOT,"rev-parse","HEAD").decode().strip(),
+   -  "lock_sha256":digest((ROOT/"uv.lock").read_bytes()),
+   -  "python":sys.version,"executable":sys.executable,"gil_disabled_build":sysconfig.get_config_var("Py_GIL_DISABLED"),
+   -  "gil_enabled":getattr(sys,"_is_gil_enabled",lambda:None)(),"platform":platform.platform(),
+   -  "cpu":next((x.split(":",1)[1].strip() for x in Path("/proc/cpuinfo").read_text().splitlines() if x.startswith("model name")),None),
+   -  "filesystem":subprocess.check_output(["stat","-f","-c","%T",str(ROOT)]).decode().strip(),
+   -  "tmp_filesystem":subprocess.check_output(["stat","-f","-c","%T","/tmp"]).decode().strip()}
+   - if phase=="finish":
+   -     before=json.loads((OUT/"start.json").read_text())
+   -     record["controller_unchanged"]=before["controller"]==record["controller"]
+   - (OUT/(phase+".json")).write_text(json.dumps(record,indent=2)+"\n")
+   - print(json.dumps({k:v for k,v in record.items() if k!="controller"},indent=2))
+29 +         if not part:
+30 +             continue
+31 +         path = part[3:]
+32 +         p = CONTROL / path
+33 +         files.append([path, digest(p.read_bytes()) if p.is_file() else None])
+34 +     return {
+35 +         "head": git(CONTROL, "rev-parse", "HEAD").decode().strip(),
+36 +         "branch": git(CONTROL, "branch", "--show-current").decode().strip(),
+37 +         "main": git(CONTROL, "rev-parse", "main").decode().strip(),
+38 +         "index_digest": digest(git(CONTROL, "ls-files", "--stage", "-z")),
+39 +         "status_digest": digest(status),
+40 +         "changed_file_digests": files,
+41 +     }
+42 +
+43 +
+44 + phase = sys.argv[1]
+45 + record = {
+46 +     "at": datetime.now(timezone.utc).isoformat(),
+47 +     "controller": controller(),
+48 +     "baseline_sha": "63bdcfc761742158a639a64d79a66b4cf5a3ac1c",
+49 +     "baseline_tree": git(ROOT, "rev-parse", "63bdcfc^{tree}").decode().strip(),
+50 +     "worktree_head": git(ROOT, "rev-parse", "HEAD").decode().strip(),
+51 +     "lock_sha256": digest((ROOT / "uv.lock").read_bytes()),
+52 +     "python": sys.version,
+53 +     "executable": sys.executable,
+54 +     "gil_disabled_build": sysconfig.get_config_var("Py_GIL_DISABLED"),
+55 +     "gil_enabled": getattr(sys, "_is_gil_enabled", lambda: None)(),
+56 +     "platform": platform.platform(),
+57 +     "cpu": next(
+58 +         (
+59 +             x.split(":", 1)[1].strip()
+60 +             for x in Path("/proc/cpuinfo").read_text().splitlines()
+61 +             if x.startswith("model name")
+62 +         ),
+63 +         None,
+64 +     ),
+65 +     "filesystem": subprocess.check_output(["stat", "-f", "-c", "%T", str(ROOT)])
+66 +     .decode()
+67 +     .strip(),
+68 +     "tmp_filesystem": subprocess.check_output(["stat", "-f", "-c", "%T", "/tmp"])
+69 +     .decode()
+70 +     .strip(),
+71 + }
+72 + if phase == "finish":
+73 +     before = json.loads((OUT / "start.json").read_text())
+74 +     record["controller_unchanged"] = before["controller"] == record["controller"]
+75 + (OUT / (phase + ".json")).write_text(json.dumps(record, indent=2) + "\n")
+76 + print(json.dumps({k: v for k, v in record.items() if k != "controller"}, indent=2))
+   |
+
+1 file would be reformatted, 102 files already formatted

@@ -1,0 +1,99 @@
+· Discovering benchmarks
+· Running 1 total benchmarks (1 commits * 1 environments * 1 benchmarks)
+[ 0.00%] · For utility-mcp commit 04c70c19 <lab/rf01-concurrency-poc>:
+[ 0.00%] ·· Building for existing-py_tmp_rf01-concurrency-p01-20261208_venv_bin_python
+[ 0.00%] ·· Benchmarking existing-py_tmp_rf01-concurrency-p01-20261208_venv_bin_python
+[20.00%] ··· Running (rf01_concurrency.SingleCall.time_single_call--).
+[40.00%] ··· Running (rf01_concurrency.SingleCall.time_single_call--).
+[60.00%] ··· Running (rf01_concurrency.SingleCall.time_single_call--).
+[80.00%] ··· Running (rf01_concurrency.SingleCall.time_single_call--).
+[100.00%] ··· rf01_concurrency.SingleCall.time_single_call                    ok
+[100.00%] ··· ====== =================== ============
+               mode        boundary                  
+              ------ ------------------- ------------
+                B0          direct        19.0±0.9μs 
+                B0         catalog         79.4±7μs  
+                B0         dispatch        97.1±5μs  
+                B0      serialization      19.5±1μs  
+                B0       observation       154±10μs  
+                B0    calendar_endpoint   782±100μs  
+                B0     symbols_endpoint   1.44±0.5ms 
+                B1          direct         28.3±7μs  
+                B1         catalog         109±9μs   
+                B1         dispatch        142±20μs  
+                B1      serialization      29.9±2μs  
+                B1       observation       207±10μs  
+                B1    calendar_endpoint   2.05±0.4ms 
+                B1     symbols_endpoint   2.04±0.5ms 
+                B2          direct         18.3±2μs  
+                B2         catalog         83.2±7μs  
+                B2         dispatch        108±20μs  
+                B2      serialization      19.8±2μs  
+                B2       observation       151±8μs   
+                B2    calendar_endpoint    785±30μs  
+                B2     symbols_endpoint   2.49±0.5ms 
+              ====== =================== ============
+
+[100.00%] ···· For parameters: 'B0', 'direct'
+               asv: rf01_concurrency.SingleCall.time_single_call: setup hooks re-run between the 16 individually timed calls of each sample
+               
+               For parameters: 'B0', 'catalog'
+               asv: rf01_concurrency.SingleCall.time_single_call: setup hooks re-run between the 16 individually timed calls of each sample
+               
+               For parameters: 'B0', 'dispatch'
+               asv: rf01_concurrency.SingleCall.time_single_call: setup hooks re-run between the 16 individually timed calls of each sample
+               
+               For parameters: 'B0', 'serialization'
+               asv: rf01_concurrency.SingleCall.time_single_call: setup hooks re-run between the 16 individually timed calls of each sample
+               
+               For parameters: 'B0', 'observation'
+               asv: rf01_concurrency.SingleCall.time_single_call: setup hooks re-run between the 16 individually timed calls of each sample
+               
+               For parameters: 'B0', 'calendar_endpoint'
+               asv: rf01_concurrency.SingleCall.time_single_call: setup hooks re-run between the 16 individually timed calls of each sample
+               
+               For parameters: 'B0', 'symbols_endpoint'
+               asv: rf01_concurrency.SingleCall.time_single_call: setup hooks re-run between the 16 individually timed calls of each sample
+               
+               For parameters: 'B1', 'direct'
+               asv: rf01_concurrency.SingleCall.time_single_call: setup hooks re-run between the 16 individually timed calls of each sample
+               
+               For parameters: 'B1', 'catalog'
+               asv: rf01_concurrency.SingleCall.time_single_call: setup hooks re-run between the 16 individually timed calls of each sample
+               
+               For parameters: 'B1', 'dispatch'
+               asv: rf01_concurrency.SingleCall.time_single_call: setup hooks re-run between the 16 individually timed calls of each sample
+               
+               For parameters: 'B1', 'serialization'
+               asv: rf01_concurrency.SingleCall.time_single_call: setup hooks re-run between the 16 individually timed calls of each sample
+               
+               For parameters: 'B1', 'observation'
+               asv: rf01_concurrency.SingleCall.time_single_call: setup hooks re-run between the 16 individually timed calls of each sample
+               
+               For parameters: 'B1', 'calendar_endpoint'
+               asv: rf01_concurrency.SingleCall.time_single_call: setup hooks re-run between the 16 individually timed calls of each sample
+               
+               For parameters: 'B1', 'symbols_endpoint'
+               asv: rf01_concurrency.SingleCall.time_single_call: setup hooks re-run between the 16 individually timed calls of each sample
+               
+               For parameters: 'B2', 'direct'
+               asv: rf01_concurrency.SingleCall.time_single_call: setup hooks re-run between the 16 individually timed calls of each sample
+               
+               For parameters: 'B2', 'catalog'
+               asv: rf01_concurrency.SingleCall.time_single_call: setup hooks re-run between the 16 individually timed calls of each sample
+               
+               For parameters: 'B2', 'dispatch'
+               asv: rf01_concurrency.SingleCall.time_single_call: setup hooks re-run between the 16 individually timed calls of each sample
+               
+               For parameters: 'B2', 'serialization'
+               asv: rf01_concurrency.SingleCall.time_single_call: setup hooks re-run between the 16 individually timed calls of each sample
+               
+               For parameters: 'B2', 'observation'
+               asv: rf01_concurrency.SingleCall.time_single_call: setup hooks re-run between the 16 individually timed calls of each sample
+               
+               For parameters: 'B2', 'calendar_endpoint'
+               asv: rf01_concurrency.SingleCall.time_single_call: setup hooks re-run between the 16 individually timed calls of each sample
+               
+               For parameters: 'B2', 'symbols_endpoint'
+               asv: rf01_concurrency.SingleCall.time_single_call: setup hooks re-run between the 16 individually timed calls of each sample
+

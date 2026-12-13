@@ -1,0 +1,29 @@
+usage: asv machine [-h] [--machine MACHINE] [--os OS] [--arch ARCH]
+                   [--cpu CPU] [--num_cpu NUM_CPU] [--ram RAM] [--yes]
+                   [--verbose] [--config CONFIG] [--version]
+
+Defines information about this machine. If no arguments are provided, an
+interactive console session will be used to ask questions about the machine.
+
+options:
+  -h, --help         show this help message and exit
+  --machine MACHINE  A unique name to identify this machine in the results.
+                     May be anything, as long as it is unique across all the
+                     machines used to benchmark this project. NOTE: If changed
+                     from the default, it will no longer match the hostname of
+                     this machine, and you may need to explicitly use the
+                     --machine argument to asv.
+  --os OS            The OS type and version of this machine. For example,
+                     'Macintosh OS-X 10.8'.
+  --arch ARCH        The generic CPU architecture of this machine. For
+                     example, 'i386' or 'x86_64'.
+  --cpu CPU          A specific description of the CPU of this machine,
+                     including its speed and class. For example, 'Intel(R)
+                     Core(TM) i5-2520M CPU @ 2.50GHz (4 cores)'.
+  --num_cpu NUM_CPU  The number of CPUs in the system. For example, '4'.
+  --ram RAM          The amount of physical RAM on this machine. For example,
+                     '4GB'.
+  --yes              Accept all questions
+  --verbose, -v      Increase verbosity
+  --config CONFIG    Benchmark configuration file
+  --version          Print program version

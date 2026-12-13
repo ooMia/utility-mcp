@@ -1,0 +1,15 @@
+{
+  "pid": 664434,
+  "args": [
+    "/tmp/rf01-concurrency-p01-20261208/venv/bin/python",
+    "-m",
+    "lab.performance.rf01.server",
+    "B0",
+    "1",
+    "/tmp/rf01-concurrency-p01-20261208/fixtures/trial-s4h5nel0",
+    "/tmp/rf01-concurrency-p01-20261208/fixtures/trial-s4h5nel0/trace.json"
+  ],
+  "cause": "AnyIO default limiter=1 also caps stdio wrap_file read/write; stdin worker retains only token while writer waits",
+  "action": "SIGTERM only verified RF01 child; invalid partial run",
+  "not_performance_evidence": true
+}

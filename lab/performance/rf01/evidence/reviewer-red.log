@@ -1,0 +1,57 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+________________ test_query_large_oracle_rejects_small_results _________________
+
+    def test_query_large_oracle_rejects_small_results():
+        from lab.performance.rf01.matrix import verify
+>       with pytest.raises(AssertionError):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE AssertionError
+
+lab/performance/rf01/test_admission.py:386: Failed
+_______________________ test_b1_actual_worker_telemetry ________________________
+
+tmp_path = PosixPath('/tmp/rf01-concurrency-p01-20261208/tmp/pytest-of-mia/pytest-4/test_b1_actual_worker_telemetr0')
+
+    def test_b1_actual_worker_telemetry(tmp_path):
+        from utility_mcp.measurement import Measurement
+        from lab.performance.rf01.server import Experiment
+        async def case():
+            meter=Measurement(tmp_path/"meter.sqlite3")
+            experiment=Experiment("B1",2,tmp_path,meter)
+            service=experiment.build()
+            try:
+                await service.call_tool("exec_read_tool",{"tid":"calendar.nth_weekday_of_month",
+                    "args":{"year":2026,"month":12,"ordinal":2,"weekday":"wednesday"}})
+                assert experiment.summary()["peak_worker"]==1
+            finally: meter.close()
+>       asyncio.run(case())
+
+lab/performance/rf01/test_admission.py:401: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/mia/.local/share/uv/python/cpython-3.15.2+freethreaded-linux-x86_64-gnu/lib/python3.15t/asyncio/runners.py:205: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/mia/.local/share/uv/python/cpython-3.15.2+freethreaded-linux-x86_64-gnu/lib/python3.15t/asyncio/runners.py:128: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/mia/.local/share/uv/python/cpython-3.15.2+freethreaded-linux-x86_64-gnu/lib/python3.15t/asyncio/base_events.py:724: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def case():
+        meter=Measurement(tmp_path/"meter.sqlite3")
+        experiment=Experiment("B1",2,tmp_path,meter)
+        service=experiment.build()
+        try:
+            await service.call_tool("exec_read_tool",{"tid":"calendar.nth_weekday_of_month",
+                "args":{"year":2026,"month":12,"ordinal":2,"weekday":"wednesday"}})
+>           assert experiment.summary()["peak_worker"]==1
+E           assert 0 == 1
+
+lab/performance/rf01/test_admission.py:399: AssertionError
+=========================== short test summary info ============================
+FAILED lab/performance/rf01/test_admission.py::test_query_large_oracle_rejects_small_results
+FAILED lab/performance/rf01/test_admission.py::test_b1_actual_worker_telemetry
+2 failed, 20 deselected in 2.14s

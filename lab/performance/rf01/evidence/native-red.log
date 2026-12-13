@@ -1,0 +1,86 @@
+..F                                                                      [100%]
+=================================== FAILURES ===================================
+____ test_running_cancellation_retains_tokens_until_actual_mutation[native] ____
+
+kind = 'native'
+tmp_path = PosixPath('/tmp/rf01-concurrency-p01-20261208/tmp/pytest-of-mia/pytest-1/test_running_cancellation_reta0')
+
+    @pytest.mark.parametrize("kind",["native","scope","timeout"])
+    def test_running_cancellation_retains_tokens_until_actual_mutation(kind,tmp_path):
+        async def case():
+            entered,release=Event(),Event(); draining=asyncio.Event()
+            target=tmp_path/"bytes"; target.write_bytes(b"before")
+            def run():
+                entered.set()
+                if not release.wait(5): raise TimeoutError("release")
+                target.write_bytes(b"after")
+                return {"ok":True}
+            c=Catalog(None,(tool("a",run,write=True),))
+            gate=Admission(c,{"a":"a"},cap=1,
+                           on_phase=lambda p,t: draining.set() if p=="draining" else None)
+            scopes=[]
+            async def invoke():
+                if kind=="native": return await gate.execute("a",{},None)
+                with anyio.CancelScope() as scope:
+                    scopes.append(scope)
+                    return await gate.execute("a",{},None)
+            first=asyncio.create_task(invoke()); await seen(entered)
+            if kind=="native": first.cancel()
+            elif kind=="scope": scopes[0].cancel()
+            else: scopes[0].deadline=anyio.current_time()
+            await asyncio.wait_for(draining.wait(),4)
+            assert gate.workers.borrowed_tokens==1
+            assert gate.domains["a"].locked()
+            assert target.read_bytes()==b"before"
+            if kind=="native": first.cancel()
+            release.set()
+            await asyncio.wait_for(asyncio.gather(first,return_exceptions=True),5)
+            assert target.read_bytes()==b"after"
+            assert gate.workers.borrowed_tokens==0
+            assert not gate.domains["a"].locked()
+>       asyncio.run(case())
+
+lab/performance/rf01/test_admission.py:135: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/mia/.local/share/uv/python/cpython-3.15.2+freethreaded-linux-x86_64-gnu/lib/python3.15t/asyncio/runners.py:205: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/mia/.local/share/uv/python/cpython-3.15.2+freethreaded-linux-x86_64-gnu/lib/python3.15t/asyncio/runners.py:128: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/mia/.local/share/uv/python/cpython-3.15.2+freethreaded-linux-x86_64-gnu/lib/python3.15t/asyncio/base_events.py:724: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def case():
+        entered,release=Event(),Event(); draining=asyncio.Event()
+        target=tmp_path/"bytes"; target.write_bytes(b"before")
+        def run():
+            entered.set()
+            if not release.wait(5): raise TimeoutError("release")
+            target.write_bytes(b"after")
+            return {"ok":True}
+        c=Catalog(None,(tool("a",run,write=True),))
+        gate=Admission(c,{"a":"a"},cap=1,
+                       on_phase=lambda p,t: draining.set() if p=="draining" else None)
+        scopes=[]
+        async def invoke():
+            if kind=="native": return await gate.execute("a",{},None)
+            with anyio.CancelScope() as scope:
+                scopes.append(scope)
+                return await gate.execute("a",{},None)
+        first=asyncio.create_task(invoke()); await seen(entered)
+        if kind=="native": first.cancel()
+        elif kind=="scope": scopes[0].cancel()
+        else: scopes[0].deadline=anyio.current_time()
+        await asyncio.wait_for(draining.wait(),4)
+>       assert gate.workers.borrowed_tokens==1
+E       assert 0 == 1
+E        +  where 0 = <anyio._backends._asyncio.CapacityLimiter object at 0x3ca34412070>.borrowed_tokens
+E        +    where <anyio._backends._asyncio.CapacityLimiter object at 0x3ca34412070> = <lab.performance.rf01.admission.Admission object at 0x3ca3812c7d0>.workers
+
+lab/performance/rf01/test_admission.py:126: AssertionError
+=========================== short test summary info ============================
+FAILED lab/performance/rf01/test_admission.py::test_running_cancellation_retains_tokens_until_actual_mutation[native]
+1 failed, 2 passed, 8 deselected in 3.46s

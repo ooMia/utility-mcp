@@ -1,0 +1,7 @@
+{
+  "reason": "Existing runner snapshots only benchmarks; opt-in lab helpers must not be imported for default/historical discovery",
+  "timed_method_ast_identical": true,
+  "measured_source_commit": "04c70c19f4be113ce6bc48e493bdf0c873b3d8b2",
+  "change": "only untimed setup guard and lazy imports; measured original source archived",
+  "helper_absent_snapshot_import_and_opt_out_verified": true
+}

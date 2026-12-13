@@ -1,0 +1,191 @@
+{
+  "default": {
+    "active_tids": [
+      "calendar.compute.nth_weekday_of_month",
+      "measurement.read.calls"
+    ],
+    "tools": [
+      {
+        "tid": "calendar.compute.nth_weekday_of_month",
+        "aliases": [
+          "calendar.nth_weekday_of_month"
+        ],
+        "access": "read",
+        "schema_sha256": "607b0b286cc518b327d50712aeaf46954c17f1b5d2925b4c95b734bd0ff13a8c"
+      },
+      {
+        "tid": "measurement.read.calls",
+        "aliases": [
+          "measurement.query_calls"
+        ],
+        "access": "read",
+        "schema_sha256": "9f2e4600102260a1e7a76bdb9463ac4f43dcf28920fa86367260128bd4fd50c1"
+      }
+    ]
+  },
+  "symbols": {
+    "active_tids": [
+      "calendar.compute.nth_weekday_of_month",
+      "fs.read.symbols.inspect",
+      "fs.read.symbols.inspect_change",
+      "fs.read.symbols.search",
+      "fs.write.symbols.edit",
+      "measurement.read.calls"
+    ],
+    "tools": [
+      {
+        "tid": "calendar.compute.nth_weekday_of_month",
+        "aliases": [
+          "calendar.nth_weekday_of_month"
+        ],
+        "access": "read",
+        "schema_sha256": "607b0b286cc518b327d50712aeaf46954c17f1b5d2925b4c95b734bd0ff13a8c"
+      },
+      {
+        "tid": "fs.read.symbols.search",
+        "aliases": [
+          "search"
+        ],
+        "access": "read",
+        "schema_sha256": "00a9e82a24bc70aab4a5100312b18bfebf79a1901e153748dad9c8fc023cf3d5"
+      },
+      {
+        "tid": "fs.read.symbols.inspect",
+        "aliases": [
+          "inspect"
+        ],
+        "access": "read",
+        "schema_sha256": "5a144900c5d1329f06a0709f9288c959732cb7fdaae7b2d4875f2709bd6a3445"
+      },
+      {
+        "tid": "fs.write.symbols.edit",
+        "aliases": [
+          "edit"
+        ],
+        "access": "write",
+        "schema_sha256": "d5ffa1339513f9cff8e544e3491684b78b77edb903d49e1572699ca613ac615a"
+      },
+      {
+        "tid": "fs.read.symbols.inspect_change",
+        "aliases": [
+          "inspect_change"
+        ],
+        "access": "read",
+        "schema_sha256": "836890bc1811a2732662877e8c890e7c933d6a7abec7b39a88f1486f2f8f2cb9"
+      },
+      {
+        "tid": "measurement.read.calls",
+        "aliases": [
+          "measurement.query_calls"
+        ],
+        "access": "read",
+        "schema_sha256": "9f2e4600102260a1e7a76bdb9463ac4f43dcf28920fa86367260128bd4fd50c1"
+      }
+    ]
+  },
+  "native_opt_in": {
+    "active_tids": [
+      "calendar.compute.nth_weekday_of_month",
+      "fs.read.native.discover",
+      "fs.read.native.lines",
+      "fs.read.native.literal_search",
+      "fs.read.native.verify_structure",
+      "fs.read.symbols.inspect",
+      "fs.read.symbols.inspect_change",
+      "fs.read.symbols.search",
+      "fs.write.native.replace_lines",
+      "fs.write.symbols.edit",
+      "measurement.read.calls"
+    ],
+    "tools": [
+      {
+        "tid": "calendar.compute.nth_weekday_of_month",
+        "aliases": [
+          "calendar.nth_weekday_of_month"
+        ],
+        "access": "read",
+        "schema_sha256": "607b0b286cc518b327d50712aeaf46954c17f1b5d2925b4c95b734bd0ff13a8c"
+      },
+      {
+        "tid": "fs.read.symbols.search",
+        "aliases": [
+          "search"
+        ],
+        "access": "read",
+        "schema_sha256": "00a9e82a24bc70aab4a5100312b18bfebf79a1901e153748dad9c8fc023cf3d5"
+      },
+      {
+        "tid": "fs.read.symbols.inspect",
+        "aliases": [
+          "inspect"
+        ],
+        "access": "read",
+        "schema_sha256": "5a144900c5d1329f06a0709f9288c959732cb7fdaae7b2d4875f2709bd6a3445"
+      },
+      {
+        "tid": "fs.write.symbols.edit",
+        "aliases": [
+          "edit"
+        ],
+        "access": "write",
+        "schema_sha256": "d5ffa1339513f9cff8e544e3491684b78b77edb903d49e1572699ca613ac615a"
+      },
+      {
+        "tid": "fs.read.symbols.inspect_change",
+        "aliases": [
+          "inspect_change"
+        ],
+        "access": "read",
+        "schema_sha256": "836890bc1811a2732662877e8c890e7c933d6a7abec7b39a88f1486f2f8f2cb9"
+      },
+      {
+        "tid": "fs.read.native.discover",
+        "aliases": [
+          "native_discover"
+        ],
+        "access": "read",
+        "schema_sha256": "9284f72895b68d5da186e57484e6016aaea4ebb94234017590759919bde51cc4"
+      },
+      {
+        "tid": "fs.read.native.lines",
+        "aliases": [
+          "native_read_lines"
+        ],
+        "access": "read",
+        "schema_sha256": "6fc9c6166a9e3652364940a02acf297183f876ae38b1197fefcc2156f9212f26"
+      },
+      {
+        "tid": "fs.read.native.literal_search",
+        "aliases": [
+          "native_literal_search"
+        ],
+        "access": "read",
+        "schema_sha256": "0a133fbaecba9dbe4c6fd6ae2455295edc2fbda73f5d90961b1aa8efc9adb8ca"
+      },
+      {
+        "tid": "fs.read.native.verify_structure",
+        "aliases": [
+          "native_verify_structure"
+        ],
+        "access": "read",
+        "schema_sha256": "644c6fa16f3283e2150f1125dd11c68452d0c9e9159ae6f2efa068cde14016a6"
+      },
+      {
+        "tid": "fs.write.native.replace_lines",
+        "aliases": [
+          "native_replace_lines"
+        ],
+        "access": "write",
+        "schema_sha256": "51b6676f0ee7f6f5e34043b00c24bd20658d4953073d98ed33ff485023934223"
+      },
+      {
+        "tid": "measurement.read.calls",
+        "aliases": [
+          "measurement.query_calls"
+        ],
+        "access": "read",
+        "schema_sha256": "9f2e4600102260a1e7a76bdb9463ac4f43dcf28920fa86367260128bd4fd50c1"
+      }
+    ]
+  }
+}
