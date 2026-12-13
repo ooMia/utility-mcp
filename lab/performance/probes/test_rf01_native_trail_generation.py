@@ -30,9 +30,14 @@ def _adapter(root: Path, path: str, executable: str):
     workspace = Workspace(root)
     adapter = TrailGraph(workspace, executable)
     old = adapter.build([path])
-    return workspace, adapter, next(
-        node["id"] for node in old["nodes"]
-        if node["path"] == path and node["name"] == "alpha"
+    return (
+        workspace,
+        adapter,
+        next(
+            node["id"]
+            for node in old["nodes"]
+            if node["path"] == path and node["name"] == "alpha"
+        ),
     )
 
 
@@ -57,7 +62,9 @@ def test_native_source_read_pins_graph_generation(tmp_path, trail, monkeypatch):
         adapter.related(old)
 
 
-def test_native_failed_publication_preserves_earlier_scope(tmp_path, trail, monkeypatch):
+def test_native_failed_publication_preserves_earlier_scope(
+    tmp_path, trail, monkeypatch
+):
     workspace, adapter, old = _adapter(tmp_path, "a.py", trail)
     before = adapter.inspect(old)
     read = workspace.read

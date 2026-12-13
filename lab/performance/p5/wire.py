@@ -3,6 +3,7 @@
 import asyncio
 import json
 import sys
+from pathlib import Path
 from time import perf_counter_ns as clock
 
 
@@ -68,6 +69,7 @@ class Wire:
             self.row["mode"],
             "on" if self.row["measure"] else "off",
             env={
+                "PYTHONPATH": str(Path.cwd() / "src"),
                 "UTILITY_MCP_MEASUREMENT_FILE": str(
                     root / f"calls-{self.child_index}.sqlite3"
                 ),

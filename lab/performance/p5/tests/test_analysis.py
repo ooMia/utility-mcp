@@ -55,3 +55,74 @@ def test_source_and_harness(monkeypatch):
     source, harness = runner.revisions()
     assert source.startswith("d8c742c")
     assert harness == "1" * 40
+
+
+def test_wrong_rejection_fails_preflight(tmp_path, monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+
+    from lab.performance.p5 import runner
+
+    def wrong(root):
+        raise ImportError("unrelated")
+
+    monkeypatch.setattr(runner, "Manager", wrong)
+    wire = SimpleNamespace(
+        root=tmp_path, row=dict(change="schema-error", mode="preflight-restart")
+    )
+    with pytest.raises(ImportError):
+        asyncio.run(runner.apply(wire, True))
+
+
+def test_failure_counts_but_missing_does_not(monkeypatch):
+    from lab.performance.p5 import analysis
+
+    jobs = [("add", "hmr", i, "pilot", True) for i in range(3)]
+    monkeypatch.setattr(analysis, "schedule", lambda: jobs)
+    rows = [
+        dict(
+            change=c,
+            mode=m,
+            pair=i,
+            label=label,
+            measure=b,
+            id=str(i),
+            ok=False,
+            failure=f,
+        )
+        for (c, m, i, label, b), f in zip(
+            jobs,
+            ["TimeoutError()", "wrong output", "missing measurements"],
+            strict=True,
+        )
+    ]
+    report = analysis.analyze(rows)
+    assert report["groups"]["add/hmr"]["n"] == 2
+    assert set(report["failures"]) == {"0", "1"}
+    assert report["unusable"] == ["2"]
+
+
+def test_balanced_matrix_and_precision():
+    from lab.performance.p5.matrix import blocks
+    from lab.performance.p5.report import report
+
+    rows = [
+        dict(
+            id=f"{change}-{pair}-{mode}",
+            change=change,
+            pair=pair,
+            mode=mode,
+            ok=True,
+            save_to_success_ms=10 if mode == "hmr" else 1100,
+            recovery_ms=12,
+        )
+        for change, pair, order in blocks()
+        for mode in order
+    ]
+    assert len(rows) == 450
+    summary = report(rows)
+    assert summary["edit"]["comparison"]["median_saved_ms"] == 1090
+    assert summary["logic"]["comparison"]["zero_event_upper95"] > 0.09
+    assert summary["provider-error"]["hmr"]["median_ms"] == 12
+    with pytest.raises(ValueError, match="incomplete"):
+        report(rows[:-1])

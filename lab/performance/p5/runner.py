@@ -37,6 +37,7 @@ def save(root, kind, token):
 async def apply(wire, broken):
     root = wire.root
     row = wire.row
+    expected = {"schema-error": "SchemaError", "provider-error": "ImportError"}
     if row["mode"] == "hmr":
         (root / "activate").touch()
         reply = root / "reply"
@@ -45,7 +46,6 @@ async def apply(wire, broken):
         result, generation, duration = reply.read_text().split()
         reply.unlink()
         row["activation"].append([result, int(generation), int(duration)])
-        expected = {"schema-error": "SchemaError", "provider-error": "ImportError"}
         if result != (expected[row["change"]] if broken else "accepted") or int(
             generation
         ) != (1 if broken else 2):
@@ -54,18 +54,17 @@ async def apply(wire, broken):
         if row["mode"] == "preflight-restart":
             try:
                 Manager(root).close()
-            except ValueError, ImportError, SchemaError:
-                if broken:
+            except (ValueError, ImportError, SchemaError) as exc:
+                if broken and type(exc).__name__ == expected[row["change"]]:
                     return
                 raise
+            if broken:
+                raise ValueError("invalid candidate passed preflight")
         await wire.stop()
         await wire.start(broken)
         if broken:
             await wire.stop()
-            expected = (
-                "SchemaError" if row["change"] == "schema-error" else "ImportError"
-            )
-            if expected not in row["startup_errors"][-1][0]:
+            if expected[row["change"]] != row["startup_errors"][-1][0]:
                 raise ValueError("unexpected rejection")
 
 
@@ -102,23 +101,24 @@ async def scenario(wire, diagnostic):
     change = r["change"]
     token = r["id"]
     edit = change == "edit"
-    tid = "fixture.edit" if edit else "fixture.hmr.read"
+    existing = edit or change == "logic"
+    tid = "fixture.edit" if existing else "fixture.hmr.read"
 
     async def entries():
         return (await wire.call("list_tools", query=tid))["tools"]
 
     before = await entries()
-    old = await wire.call("exec_read_tool", tid=tid, args={"text": "hello"})
+    old = await wire.call("exec_read_tool", tid=tid, args={"text": "monday"})
     if (
         not await stable(wire)
         or (
-            edit
+            existing
             and (
                 before[0]["input_schema"]["required"] != ["text"]
-                or old != {"token": "old", "echo": "hello"}
+                or old != {"token": "old", "date": "2026-01-05"}
             )
         )
-        or (not edit and (before or old != {"error": "unknown_tool"}))
+        or (not existing and (before or old != {"error": "unknown_tool"}))
     ):
         raise ValueError("bad baseline")
     initial_stream = wire.child.stdin
@@ -151,7 +151,9 @@ async def scenario(wire, diagnostic):
         found = clock()
         item = tools[0]
         output = await wire.call(
-            "exec_read_tool", tid=item["tid"], args=item["example_args"]
+            "exec_read_tool",
+            tid=item["tid"],
+            args={"value" if edit else "text": "monday"},
         )
         end = clock()
         trace = [
@@ -163,7 +165,12 @@ async def scenario(wire, diagnostic):
         elapsed = validate(
             trace,
             token,
-            output == {"token": token, "echo": "hello"} and item["tid"] == tid,
+            output
+            == {
+                "token": token,
+                "date": "2026-01-12" if change == "logic" else "2026-01-05",
+            }
+            and item["tid"] == tid,
             pids,
             [wire.child.stdin]
             if r["mode"] != "hmr" or wire.child.stdin is initial_stream
@@ -227,7 +234,9 @@ async def trial(change, mode, diagnostic=False, measure=True):
                     ).fetchone()[0]
             row["persisted"] = persisted
             if persisted != row["calls"]:
-                row.update(ok=False, failure="missing measurements")
+                row.update(
+                    ok=False, measurement_missing=True, failure="missing measurements"
+                )
         if row.get("forced_stop"):
             row["ok"] = False
     return row

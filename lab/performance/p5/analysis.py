@@ -43,9 +43,14 @@ def analyze(rows):
         c, m, label = r["change"], r["mode"], r["label"]
         key = c + "/" + m if label in ("pilot", "probe") else label
         if not r["ok"]:
-            failures[r["id"]] = r.get("failure", "forced stop")
-            if failures[r["id"]] != "TimeoutError()":
+            if (
+                r.get("measurement_missing")
+                or r.get("failure") == "missing measurements"
+            ) and not r.get("forced_stop"):
                 missing.append(r["id"])
+                continue
+            failures[r["id"]] = r.get("failure", "forced stop")
+            if label == "probe":
                 continue
         if label == "probe":
             probes[key] = dict(

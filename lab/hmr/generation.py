@@ -1,6 +1,7 @@
 """Lab-only trusted read fixtures with admission and retirement under one lock."""
 
 import json
+import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -12,7 +13,7 @@ from typing import Protocol
 from utility_mcp.registry import READ, Catalog, Tool
 
 _ENDPOINTS = {"list_tools", "exec_tool", "exec_read_tool", "exec_write_tool"}
-_KINDS = {"base", "edit", "add", "schema-error", "provider-error"}
+_KINDS = {"logic", "base", "edit", "add", "schema-error", "provider-error"}
 
 
 class Resource(Protocol):
@@ -86,6 +87,7 @@ def _prepare(path: Path, number: int) -> Generation:
     module = module_from_spec(spec)
     spec.loader.exec_module(module)
     provider = module.Provider(data["token"])
+    provider.ordinal = 2 if kind == "logic" else 1
     try:
         tools = _tools(provider, kind)
         catalog = Catalog(None, tools)
@@ -102,6 +104,15 @@ def _prepare(path: Path, number: int) -> Generation:
     except BaseException:
         provider.close()
         raise
+
+
+def retire(gen):
+    try:
+        gen.provider.close()
+    except Exception:
+        logging.getLogger(__name__).exception(
+            "Retirement failed for generation %s", gen.id
+        )
 
 
 class Manager:
@@ -121,9 +132,10 @@ class Manager:
             candidate = _prepare(self._path, previous.id + 1)
             with self._lock:
                 self._active = candidate
-                if previous.readers == 0:
-                    previous.provider.close()
-            return candidate.id
+                idle = previous.readers == 0
+        if idle:
+            retire(previous)
+        return candidate.id
 
     @contextmanager
     def pin(self) -> Iterator[Generation]:
@@ -137,13 +149,16 @@ class Manager:
         finally:
             with self._lock:
                 self.completed.append(gen.id)
+                del self.completed[:-128]
                 gen.readers -= 1
-                if self._active is not gen and gen.readers == 0:
-                    gen.provider.close()
+                last = self._active is not gen and gen.readers == 0
+            if last:
+                retire(gen)
 
     def close(self) -> None:
         with self._publish, self._lock:
             previous = self._active
             self._active = None
-            if previous and previous.readers == 0:
-                previous.provider.close()
+            idle = previous and previous.readers == 0
+        if idle:
+            retire(previous)

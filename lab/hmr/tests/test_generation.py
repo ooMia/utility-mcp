@@ -253,3 +253,86 @@ def test_workspace_and_legacy_policy_survive_rejection(tmp_path, monkeypatch):
         with pytest.raises(ImportError):
             live.activate()
     live.close()
+
+
+@pytest.mark.parametrize("delayed", [False, True])
+def test_retirement_error_does_not_reject_or_mask(manager, tmp_path, caplog, delayed):
+    attempts = []
+
+    def fail():
+        assert manager._lock.acquire(blocking=False)
+        manager._lock.release()
+        attempts.append(1)
+        raise RuntimeError("retirement error")
+
+    with manager.pin() as old:
+        old.provider.close = fail
+        save(tmp_path, "add", "B")
+        if delayed:
+            assert manager.activate() == 2
+            assert not attempts
+    if not delayed:
+        assert manager.activate() == 2
+    with manager.pin() as active:
+        assert active.id == 2
+    assert attempts == [1]
+    assert "Retirement failed for generation 1" in caplog.text
+
+
+def test_repeated_changes_release_old_providers(manager, tmp_path):
+    import gc
+    import weakref
+
+    refs = []
+    for n in range(150):
+        with manager.pin() as gen:
+            refs.append(weakref.ref(gen.provider))
+        save(tmp_path, "add" if n % 2 else "base", str(n))
+        manager.activate()
+        assert gen.provider.closed
+    del gen
+    gc.collect()
+    assert all(ref() is None for ref in refs)
+    assert len(manager.completed) <= 128
+
+
+def test_v2_delayed_completion_uses_admission_id(manager, tmp_path, monkeypatch):
+    import sqlite3
+    from contextlib import closing
+    from types import SimpleNamespace
+
+    from utility_mcp.measurement import Measurement
+    from utility_mcp.middleware import _Observation
+
+    db = tmp_path / "observer.sqlite3"
+    monkeypatch.setenv("UTILITY_MCP_INSTANCE_MODE", "test")
+    monkeypatch.setenv("UTILITY_MCP_MEASUREMENT_FILE", str(db))
+    admissions = {}
+    with closing(Measurement.from_environment()) as store:
+        store.register_names(("exec_read_tool", "fixture.edit"))
+
+        def admit(gen):
+            obs = _Observation(store, "exec_read_tool")
+            obs.start({}, tid="fixture.edit")
+            assert obs.call_id and obs.call_id not in admissions
+            admissions[obs.call_id] = gen.id
+            result = gen.catalog.execute("fixture.edit", {"text": "monday"})
+            return obs, SimpleNamespace(structured_content=result, is_error=False)
+
+        with manager.pin() as old:
+            first, a = admit(old)
+        save(tmp_path, "logic", "B")
+        manager.activate()
+        with manager.pin() as new:
+            second, b = admit(new)
+        second.finish(b, None)
+        first.finish(a, None)
+    assert a.structured_content["date"] == "2026-01-05"
+    assert b.structured_content["date"] == "2026-01-12"
+    with closing(sqlite3.connect(db)) as conn:
+        rows = conn.execute(
+            "SELECT call_id FROM calls FULL JOIN responses USING(call_id) WHERE finished_at IS NOT NULL"
+        ).fetchall()
+        assert conn.execute("SELECT count(*) FROM calls").fetchone() == (2,)
+        assert not conn.execute("PRAGMA foreign_key_check").fetchall()
+    assert sorted(admissions[key] for (key,) in rows) == [1, 2]

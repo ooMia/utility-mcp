@@ -1,0 +1,18 @@
+restart add restart None 1546.75
+restart schema-error unavailable {'code': -32603, 'message': 'failed to get client: MCP startup failed: handshaking with MCP server failed: connection closed: initialize response: con
+restart edit restart None 1606.37
+restart logic restart None 1464.93
+restart add restart None 1557.32
+restart base restart None 1810.11
+preflight-restart add restart None 2760.71
+preflight-restart schema-error rejected None 10.68
+preflight-restart edit restart None 1790.85
+preflight-restart logic restart None 1554.25
+preflight-restart add restart None 1649.2
+preflight-restart base restart None 1613.47
+hmr add accepted 2 25.85
+hmr schema-error SchemaError 2 15.33
+hmr edit accepted 3 14.32
+hmr logic accepted 4 21.06
+hmr add accepted 5 20.72
+hmr base accepted 6 20.33
