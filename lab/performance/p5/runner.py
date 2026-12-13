@@ -7,6 +7,7 @@ import os
 import platform
 import random
 import sqlite3
+import subprocess
 import sys
 from contextlib import closing
 from datetime import UTC, datetime
@@ -120,6 +121,7 @@ async def scenario(wire, diagnostic):
         or (not edit and (before or old != {"error": "unknown_tool"}))
     ):
         raise ValueError("bad baseline")
+    initial_stream = wire.child.stdin
     start = clock()
     done = asyncio.Event()
     monitor_task = (
@@ -163,7 +165,9 @@ async def scenario(wire, diagnostic):
             token,
             output == {"token": token, "echo": "hello"} and item["tid"] == tid,
             pids,
-            [wire.child.stdin],
+            [wire.child.stdin]
+            if r["mode"] != "hmr" or wire.child.stdin is initial_stream
+            else [],
         )
         r.update(
             trace=list(map(list, trace)),
@@ -248,11 +252,22 @@ def schedule():
             yield "add", "hmr", i, label, measure
 
 
+def revisions():
+    """Bind the baseline only when source and dependency inputs still match."""
+    baseline = "d8c742cc3345a1de0941c5f97a22b3573a4e2d2f"
+    subprocess.run(  # noqa: S603
+        ["git", "diff", "--quiet", baseline, "--", "src", "uv.lock", "pyproject.toml"],  # noqa: S607
+        check=True,
+    )
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()  # noqa: S607
+    return baseline, head
+
+
 async def main():
     path = Path("lab/performance/runs/p5-pilot.jsonl")
     path.parent.mkdir(exist_ok=True)
     batch = uuid4().hex
-    source = "d8c742cc3345a1de0941c5f97a22b3573a4e2d2f"
+    source, harness_head = revisions()
     env = dict(
         python=sys.version,
         platform=platform.platform(),
@@ -267,10 +282,12 @@ async def main():
         },
     )
     config = sha256(json.dumps(env, sort_keys=True).encode()).hexdigest()
+    success = True
     for change, mode, pair, label, measure in schedule():
         start = datetime.now(UTC)
         t = clock()
         r = await trial(change, mode, label == "probe", measure)
+        success &= r["ok"]
         r.update(batch=batch, environment=env, pair=pair, label=label)
         record = dict(
             schema_version=1,
@@ -282,7 +299,7 @@ async def main():
             finished_at=datetime.now(UTC).isoformat(),
             duration_ms=(clock() - t) // 1000000,
             source_sha=source,
-            harness_head=source,
+            harness_head=harness_head,
             config_hash=config,
             status="succeeded" if r["ok"] else "failed",
             exit_code=int(not r["ok"]),
@@ -303,6 +320,8 @@ async def main():
             flush=True,
         )
 
+    return int(not success)
+
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    sys.exit(asyncio.run(main()))

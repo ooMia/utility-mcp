@@ -28,9 +28,9 @@ LAB 밖의 코드·운영 DB·터널은 변경하지 않는다. 운영 allowlist
 - [x] WP-01 · lab/performance/p5에서 순서·누락·중복·실행 ID·응답값과 프로세스 교체를 검출한다. A/A와 계측 비활성 대조를 둔다. JSONL은 전용 runs 디렉터리에 기록한다.
 - [x] WP-02 · lab/hmr에서 파일 명령으로 미등록 fixture.hmr.read를 활성화한다. 동일 스트림에서 list_tools의 예제 인자와 exec_read_tool을 사용하고 기존 도구를 다시 호출한다.
 - [x] WP-03 · JSON, 이름·alias, schema, 예제, import, 권한 오류를 주입한다. A₁→B→A₂와 이전 호출, 지연 완료, 취소, drain을 대조한다. 실제 middleware DB의 세대별 귀속은 제품화 전 별도 검증한다.
-- [ ] WP-04 · 추가와 필수 인자 수정은 자동 재시작과 HMR을 비교한다. schema·provider 오류에서는 사전 검증 후 재시작을 추가하고 최초 저장 2초 뒤 수정을 시도한다.
+- [x] WP-04 · 추가와 필수 인자 수정은 자동 재시작과 HMR을 비교한다. schema·provider 오류에서는 사전 검증 후 재시작을 추가하고 최초 저장 2초 뒤 수정을 시도한다.
 - [x] WP-05 · 동일한 integration and not packaging 범위에서 직렬과 4-worker loadgroup을 비교한다. 좁은 경계 34개에서 3종 결함을 재현하고 수집·setup·call·teardown·외부 첫 실패 출력을 분리한다. [검증 결과](../../../lab/performance/reports/p5-verification.md)
-- [ ] WP-06 · [파일럿 보고서](../../../lab/performance/reports/2026-12-13-p5-development-feedback.md)에 비교와 측정 한계, 실패 원인을 적고 실호스트 계획을 별도로 보존한다.
+- [x] WP-06 · [파일럿 보고서](../../../lab/performance/reports/2026-12-13-p5-development-feedback.md)에 비교와 측정 한계, 실패 원인을 적고 실호스트 계획을 별도로 보존한다.
 
 ## 측정 계약
 

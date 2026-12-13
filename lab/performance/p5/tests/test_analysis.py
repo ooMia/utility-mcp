@@ -1,3 +1,5 @@
+import pytest
+
 from lab.performance.p5.analysis import compare, outage
 from lab.performance.p5.runner import schedule
 
@@ -29,3 +31,27 @@ def test_two_separate_interruptions():
             for i, v in enumerate([True, False, True, False, False, True])
         ]
     ) == [100, 200]
+
+
+def test_reject_incomplete_batch():
+    from lab.performance.p5.analysis import analyze
+
+    with pytest.raises(ValueError, match="incomplete"):
+        analyze([])
+
+
+def test_source_and_harness(monkeypatch):
+    from lab.performance.p5 import runner
+
+    def check(command, *, check):
+        assert check
+        assert command[:3] == ["git", "diff", "--quiet"]
+        assert command[-3:] == ["src", "uv.lock", "pyproject.toml"]
+
+    monkeypatch.setattr(runner.subprocess, "run", check)
+    monkeypatch.setattr(
+        runner.subprocess, "check_output", lambda command, text: "1" * 40
+    )
+    source, harness = runner.revisions()
+    assert source.startswith("d8c742c")
+    assert harness == "1" * 40
