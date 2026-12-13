@@ -82,8 +82,10 @@ def read_usage():
     if not _QUERY_LOCK.acquire(blocking=False):
         raise UsageUnavailable("query_busy")
     try:
-        default_cli = Path(__file__).resolve().parents[3] / ".venv/bin/utility-mcp-usage"
-        executable = _absolute_path(os.environ.get("NODEPULSE_USAGE_EXECUTABLE", str(default_cli)))
+        cli = os.environ.get("NODEPULSE_USAGE_EXECUTABLE")
+        if cli is None:
+            cli = str(Path(__file__).resolve().parents[3] / ".venv/bin/utility-mcp-usage")
+        executable = _absolute_path(cli)
         db = _absolute_path(database)
         argv = [str(executable), "--database", str(db), "--format", "json"]
         archive = os.environ.get("NODEPULSE_LEGACY_ARCHIVE")

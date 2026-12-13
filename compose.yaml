@@ -1,0 +1,76 @@
+name: utility-production
+x-runtime: &runtime
+  image: utility-mcp:production
+  pull_policy: never
+  restart: unless-stopped
+  init: true
+  user: "1000:1000"
+  stop_grace_period: 45s
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  logging:
+    options: {max-size: 10m, max-file: "3"}
+services:
+  mcp:
+    <<: *runtime
+    working_dir: /workspace
+    command: [tunnel-client, run, --profile-file, /run/secrets/profile.yaml, --health.listen-addr, "127.0.0.1:35983"]
+    secrets: [{source: profile, target: profile.yaml}, runtime_key]
+    environment:
+      UTILITY_MCP_INSTANCE_MODE: production
+      UTILITY_MCP_MEASUREMENT_FILE: /state/production/measurement.sqlite3
+      UTILITY_MCP_RW_ROOT: /workspace
+      UTILITY_MCP_GIT_ROOT: /workspace
+      UTILITY_MCP_SYMBOL_ROOT: /workspace
+      UTILITY_MCP_AST_GREP: /usr/local/bin/ast-grep
+      UTILITY_MCP_TRAIL: /usr/local/bin/trail
+      UTILITY_MCP_SG_PY: "1"
+    volumes:
+      - ${UTILITY_WORKSPACE:-../utility-mcp}:/workspace
+      - measurement:/state/production
+    healthcheck:
+      test: ["CMD-SHELL", "test -s /state/production/measurement.sqlite3 && tunnel-client health --port 35983 --require-control-plane-poll"]
+      interval: 15s
+      timeout: 8s
+      retries: 4
+  wal:
+    <<: *runtime
+    network_mode: none
+    command: [python3, /app/wal.py]
+    volumes:
+      - measurement:/state/production
+    depends_on:
+      mcp: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /state/production/measurement.sqlite3-shm"]
+      interval: 5s
+  observer:
+    <<: *runtime
+    working_dir: /app
+    command: [/opt/ui/bin/python3, -m, uvicorn, web:app, --host, 0.0.0.0, --port, "8000"]
+    depends_on:
+      wal: {condition: service_healthy}
+    environment:
+      NODEPULSE_LOCAL: "1"
+      NODEPULSE_DB_PATH: /observer/observer.db
+      NODEPULSE_MEASUREMENT_DB: /state/production/measurement.sqlite3
+      NODEPULSE_USAGE_EXECUTABLE: /usr/local/bin/utility-mcp-usage
+    ports:
+      - "127.0.0.1:${UI_PORT:-5173}:8000"
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    volumes:
+      - measurement:/state/production:ro
+      - observer:/observer
+    healthcheck:
+      test: ["CMD", "/opt/ui/bin/python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4)"]
+      interval: 15s
+      timeout: 6s
+      retries: 4
+volumes:
+  measurement:
+  observer:
+secrets:
+  profile:
+    file: ${HOME}/.config/utility-mcp/compose-profile.yaml
+  runtime_key:
+    file: ${HOME}/.config/utility-mcp/runtime.key

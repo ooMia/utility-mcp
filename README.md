@@ -93,6 +93,10 @@ ASV 실행 방법 및 결과 관리 정책은 [벤치마크 실행 안내](lab/p
 
 ### Observer UI
 
+운영 환경의 서버·대시보드와 SQLite 볼륨은 [Docker Compose 배포 안내](deploy/README.md)를 참고하세요.
+
+Observer UI는 [모두의 AI 실험실 바이브 코딩 서비스](https://aitestbed.kr)를 활용하여 최초 생성되었습니다.
+
 [공식 로컬 관측 앱](apps/observer-ui/README.md)에서 실행 환경과 계측 DB의 가용성, 상태 전환 이력, MCP 호출 통계를 확인할 수 있습니다. Ubuntu/WSL과 Node.js 24 환경에서 저장소 루트 기준으로 실행합니다.
 
 ```sh
