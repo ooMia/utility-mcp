@@ -6,8 +6,11 @@ import os
 import shlex
 import shutil
 import signal
+import sqlite3
 import sys
+from contextlib import closing
 from pathlib import Path
+from time import monotonic
 from urllib.parse import urlsplit
 
 import httpx2
@@ -70,6 +73,7 @@ class Tunnel(ProtocolClient):
         check(result["protocolVersion"] == "2025-11-25", "protocol")
         await self.rpc("notifications/initialized", {}, True)
         await self.surface()
+        self.first_call = self.row["calls"]
         self.row["initializes"] += 1
         self.ready = True
 
@@ -155,13 +159,50 @@ class Tunnel(ProtocolClient):
         if not broken:
             await self.handshake()
 
+    async def wait_for_records(self):
+        """The proxy may kill the child before its asynchronous writer drains."""
+        expected = self.row["calls"] - self.first_call
+        if not expected:
+            return
+        boot = next(e[1] for e in reversed(self.events()) if e[0] == "spawn")
+        db = self.root / f"calls-{boot}.sqlite3"
+        started = monotonic()
+        observed = None
+        try:
+            with closing(
+                sqlite3.connect(db.as_uri() + "?mode=ro", uri=True, timeout=0.1)
+            ) as conn:
+                while True:
+                    observed = conn.execute(
+                        "SELECT count(*) FROM calls JOIN responses USING(call_id)"
+                    ).fetchone()[0]
+                    if observed >= expected or monotonic() - started >= 3:
+                        break
+                    await asyncio.sleep(0.005)
+        except sqlite3.Error as exc:
+            self.row.setdefault("drain_errors", []).append(type(exc).__name__)
+        self.row.setdefault("drains", []).append(
+            dict(
+                boot=boot,
+                expected=expected,
+                observed=observed,
+                ms=(monotonic() - started) * 1000,
+            )
+        )
+
     async def stop(self):
+        was_ready = self.ready
         self.ready = False
         if hasattr(self, "http"):
             await self.http.aclose()
         if self.child:
             if self.child.returncode is None:
-                self.child.terminate()
+                try:
+                    if was_ready and self.row["measure"]:
+                        await self.wait_for_records()
+                finally:
+                    if self.child.returncode is None:
+                        self.child.terminate()
             try:
                 await asyncio.wait_for(self.child.wait(), 6)
             except TimeoutError:
