@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from typing import Never
 
 import pytest
 
@@ -44,7 +45,7 @@ def test_dispatch_result_survives_observation_failure() -> None:
 def test_interruption_is_observed_without_swallowing_it() -> None:
     recorder = Recorder()
 
-    def interrupt(_hook: object) -> None:
+    def interrupt(_hook: object) -> Never:
         raise KeyboardInterrupt
 
     with pytest.raises(KeyboardInterrupt):
@@ -72,7 +73,7 @@ def test_inactive_observer_invokes_the_handler_only_once() -> None:
     recorder = Recorder(binding=None)
     invocations = []
 
-    def fail(_hook: object) -> None:
+    def fail(_hook: object) -> Never:
         invocations.append("called")
         raise ValueError("handler failed")
 

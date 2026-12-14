@@ -124,21 +124,26 @@ def observe_invocation(
     tid: str | None = None,
 ) -> CallToolResult:
     """Observe one completed call without interfering with the application result."""
+    capture = None
     try:
         binding = recorder.binding
         if binding is not None:
-            start = monotonic_ns()
-            start_us = time_ns() // 1000
-            request_bytes = safe_envelope_size(arguments)
+            capture = (
+                binding,
+                monotonic_ns(),
+                time_ns() // 1000,
+                safe_envelope_size(arguments),
+            )
     except Exception:  # noqa: BLE001 - observation startup is best effort
         _notify_failure(recorder)
-        binding = None
-    if binding is None:
+    if capture is None:
         return invoke(None)
 
+    binding, start, start_us, request_bytes = capture
     response = None
     try:
         response = invoke(None)
+        return response
     finally:
         try:
             duration = monotonic_ns() - start
@@ -160,4 +165,3 @@ def observe_invocation(
             )
         except Exception:  # noqa: BLE001 - observation cannot mask a tool result or interruption
             _notify_failure(recorder)
-    return response

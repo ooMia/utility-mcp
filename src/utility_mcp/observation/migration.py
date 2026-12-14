@@ -372,7 +372,7 @@ def _transfer(
     sessions = _map_sessions(target, source, mapping, verify=verify)
     completed = normalized = 0
     for old_id, row, was_normalized in _converted(target, source):
-        record = ["call", old_id, UUID(bytes=row[0]).hex]
+        record: list[str | int] = ["call", old_id, UUID(bytes=row[0]).hex]
         if verify:
             if json.loads(mapping.readline()) != record:
                 raise ValueError("legacy invocation id mapping differs")

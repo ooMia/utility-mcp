@@ -1,0 +1,12 @@
+[project]
+environment = "development"
+[paths]
+workspace = "${PROJECT_ROOT}"
+state = "${PROJECT_ROOT}/.runtime/development"
+[mcp]
+measurement_db = "${paths.state}/measurement.sqlite3"
+[observer]
+measurement_db = "${mcp.measurement_db}"
+database = "${paths.state}/observer.db"
+ui_port = 5174
+api_port = 8001

@@ -2,24 +2,26 @@
 
 ## 운영 전환
 
-새 버전의 첫 실행부터 기본 운영 DB는
+기본 운영 DB는
 `$XDG_STATE_HOME/utility-mcp/production/measurement.sqlite3`다.
 `XDG_STATE_HOME`이 비어 있으면 `~/.local/state`를 쓴다.
 `UTILITY_MCP_MEASUREMENT_FILE=/state/custom.db`를 지정하면
 `/state/production/custom.db`를 사용한다. 바로 위 디렉터리가 이미
 `production`이면 그대로 사용하므로 **배포 전에 대상이 새 경로인지 확인한다**.
-새 파일은 서버가 카탈로그를 등록할 때 생성한다. 기존 v2 writer를 유지한다.
+새 서버는 [v3 계측](measurement.md)을 사용한다. 기존 운영 경로의 지원되는 v1·v2 DB는 첫 시작 때 백업·변환·검증을 거친다.
 
-1. 이전 서버를 모두 정상 종료해 쓰기 큐를 비운다. [보관 절차](observation-migration.md)에 따라 기존 파일의 일관된 SQLite 백업과 SHA-256을 보존한다. 기록이 섞였을 수 있으므로 과거 행을 새 운영 DB로 가져오지 않는다.
+1. 이전 서버를 모두 정상 종료해 쓰기 큐를 비운다. [보관 절차](observation-migration.md)에 따라 기존 파일의 일관된 SQLite 백업과 SHA-256을 보존한다. 운영 디렉터리 밖의 기존 혼합 기록은 자동으로 가져오지 않는다.
 2. 새 실행 파일로 모든 운영 인스턴스를 시작한다. 같은 경로를 쓰는 인스턴스는 기록을 공유한다. 새 경로를 열 수 없으면 설정이나 권한을 수정한다. 이전 DB로 자동 복귀하지 않는다.
 3. 실제 사용 후 동일 환경에서 `uv run --locked utility-mcp-usage --format json`으로 확인한다. 조회 전용 CLI는 MCP 호출을 추가하지 않는다. Observer UI의 `NODEPULSE_MEASUREMENT_DB`에는 실제 신규 DB 절대 경로를 지정하고 이력 결합 옵션은 비운다.
-4. 복구할 때 새 서버를 모두 종료하고 새 DB를 별도로 보존한 뒤 이전 실행 파일과 설정을 복구한다. 이력을 병합하지 않는다.
+4. 복구할 때 새 서버를 모두 종료하고 새 DB를 별도로 보존한 뒤 이전 실행 파일과 설정, 이전 버전 백업의 복사본을 함께 복구한다. 이력을 병합하지 않는다.
 
 ## 인스턴스 격리
 
 `UTILITY_MCP_INSTANCE_MODE` 기본값은 `production`이다. 운영 인스턴스에 들어온
 통계 조회와 점검도 운영 호출로 집계한다. 계측 경계에 도달하기 전에 거절된 요청이나
 기록 누락은 포함되지 않는다. `run_id`는 운영 판정에 쓰지 않는다.
+
+`./utility dev mcp`와 `./utility dev tunnel`은 [개발 전용 설정](development-hmr.md)을 사용한다. 기본 경로는 `.runtime/development/measurement.sqlite3`이고 재시작 후에도 같은 기록을 읽는다. `./utility dev`로 이 DB의 대시보드를 연다.
 
 수동 점검에는 MCP 클라이언트에서 별도 stdio 명령
 `uv run --locked utility-mcp-diagnostic`을 실행한다. 임시 관측 DB는 종료 시 삭제된다.
@@ -64,7 +66,7 @@ truncated는 상세 하위 목록을 포함해 잘린 결과가 있음을 알린
 조회는 5초 SQLite 실행 제한과 읽기 트랜잭션을 사용한다. 아직 커밋되지 않은 기록은
 후속 조회에서 확인한다. 운영 MCP가 과거 DB를 자동으로 결합하지 않는다.
 이전 v2 DB는 `utility-mcp-usage --database /state/custom.db --current-only`처럼
-명시적으로 읽는다. v3 후보에서 전체 이력을 조회할 때는 CLI로 --database와
+명시적으로 읽는다. v3에서 전체 이력을 조회할 때는 CLI로 --database와
 --legacy-archive를 지정하거나 설정된 archive를 사용한다.
 
 ## 증거용 스냅샷
@@ -100,7 +102,7 @@ sha256sum "$LEGACY_ARCHIVE" "$legacy_dir/usage-v2.json"
 
 ## 스냅샷 보고 실행
 
-`SOURCE`에는 검증할 v3 후보 파일의 절대 경로를 지정한다. 스냅샷은 새 비공개 작업 디렉터리에 둔다.
+`SOURCE`에는 검증할 v3 파일의 절대 경로를 지정한다. 스냅샷은 새 비공개 작업 디렉터리에 둔다.
 
 ```bash
 umask 077
@@ -146,7 +148,7 @@ W01 이후 alias 호환을 비교할 때는 W01 이전 목록을 같은 근거�
 | 결과 | Legacy는 응답 행이 없는 호출을 미완료로 센다. 오류율의 분모는 응답이 기록된 호출이다. v3는 완료 행만 표현하며 미수집·진행 중 호출은 이 데이터에서 추정할 수 없다. |
 | 크기·지연 | NULL을 제외한 표본 수와 최솟값·최댓값·nearest-rank p50·p95. 0은 유효한 관측값이다. 지연은 ns, 크기는 bytes다. 표본이 없으면 해당 분포 행이 없다. |
 | 원문 | Legacy는 요청·응답 원문을 저장하지 않는다. v3 요청 본문은 스냅샷 내 CAS 데이터 유무를 보고하고 최초 capture 상태도 함께 집계한다. 응답 원문은 저장하지 않는다. |
-| 벤치마크 라벨 | Legacy `run_id IS NOT NULL` 호출 수를 포함한다. NULL 라벨은 운영 호출임을 증명하지 않는다. v3에는 같은 라벨 필드가 없다. |
+| 벤치마크 라벨 | Legacy `run_id IS NOT NULL` 호출 수를 포함한다. NULL 라벨은 운영 호출임을 증명하지 않는다. v3 집계에서는 라벨을 계산하지 않는다. 호환 조회에서는 run_id를 확인할 수 있다. |
 | Lifecycle | 제공된 목록의 canonical/alias/미등재와 검토된 대체 관계를 표시한다. 호출량이 낮아도 기능, 소비자 및 관측 범위를 확인해야 제거를 판단할 수 있다. |
 
 전체 기간 보고서는 계측 도입 시점이나 workload가 섞일 수 있다.

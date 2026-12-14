@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Run the same checks from a clean checkout, CI, or an agent worktree.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export FASTMCP_CHECK_FOR_UPDATES=off
+export RUFF_CACHE_DIR="$PWD/.runtime/cache/ruff"
+scope=${1:-product}
+if (( $# > 1 )); then
+  echo "Expected at most one check name" >&2
+  exit 2
+fi
+case "$scope" in
+  observer)
+    cd apps/observer-ui
+    npm ci --prefer-offline --no-audit --no-fund
+    npm run typecheck
+    npm test
+    npm run build
+    exit 0
+    ;;
+  live)
+    for tool in ast-grep trail tunnel-client; do
+      command -v "$tool" >/dev/null || { echo "Missing $tool on PATH" >&2; exit 2; }
+    done
+    export P5_LIVE=1
+    UTILITY_MCP_AST_GREP="$(command -v ast-grep)"
+    UTILITY_MCP_TRAIL="$(command -v trail)"
+    export UTILITY_MCP_AST_GREP UTILITY_MCP_TRAIL
+    ;;
+  unit|integration|product) ;;
+  *) echo "Usage: scripts/check [product|unit|integration|live|observer]" >&2; exit 2 ;;
+esac
+
+uv sync --locked
+export PATH="$PWD/.venv/bin:$PATH"
+case "$scope" in
+  unit|integration) exec python -m pytest -q -rs -m "$scope" tests ;;
+  live) exec python -m pytest -q -rs tests ;;
+esac
+
+ruff check utility src tests deploy
+ruff format --check utility src tests deploy
+uvx --from 'pyright==1.1.414' pyright --pythonpath "$PWD/.venv/bin/python"
+# Pytest exits with 5 when the two selections partition the full suite.
+status=0
+python -m pytest --collect-only -q -m '(not unit and not integration) or (unit and integration)' tests || status=$?
+if (( status != 5 )); then
+  echo "Every test must have exactly one of the unit and integration markers" >&2
+  exit 1
+fi
+python -m pytest -q -rs tests
+uv build --out-dir .runtime/dist

@@ -49,6 +49,7 @@ def test_main_translates_environment(
     server.main()
     builder.assert_called_once_with(
         (tmp_path / "enabled.json").resolve() if configured else None,
+        hmr=False,
         measurement=measurement,
         symbol_root=Path("symbols") if configured else None,
         rw_root=Path("workspace") if configured else None,

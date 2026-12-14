@@ -41,32 +41,14 @@ allowed_commands = [
 kind = "lint"
 permission = "uv.run.ruff.lint"
 argv = [
-    "uv",
-    "run",
-    "--locked",
-    "ruff",
-    "check",
-    "--quiet",
-    "--output-format",
-    "concise",
-    "src",
-    "tests",
+    "uv", "run", "--locked", "ruff", "check", "--quiet", "--output-format", "concise",
+    "src", "tests",
 ]
 
 [jobs.format_check]
 kind = "lint"
 permission = "uv.run.ruff.format_check"
-argv = [
-    "uv",
-    "run",
-    "--locked",
-    "ruff",
-    "format",
-    "--check",
-    "--quiet",
-    "src",
-    "tests",
-]
+argv = ["uv", "run", "--locked", "ruff", "format", "--check", "--quiet", "src", "tests"]
 
 [jobs.format]
 kind = "format"
@@ -83,18 +65,9 @@ kind = "test"
 level = "unit"
 permission = "uv.run.pytest.unit"
 argv = [
-    "uv",
-    "run",
-    "--locked",
-    "pytest",
-    "--verbosity=-1",
-    "--tb=short",
-    "--no-header",
-    "-rfE",
-    "-n",
-    "0",
-    "-m",
-    "unit",
+    "uv", "run", "--locked", "pytest",
+    "--verbosity=-1", "--tb=short", "--no-header", "-rfE",
+    "-n", "0", "-m", "unit",
 ]
 default_targets = ["tests"]
 timeout_seconds = 600
@@ -104,146 +77,22 @@ kind = "test"
 level = "integration"
 permission = "uv.run.pytest.integration"
 argv = [
-    "uv",
-    "run",
-    "--locked",
-    "pytest",
-    "--verbosity=-1",
-    "--tb=short",
-    "--no-header",
-    "-rfE",
-    "-n",
-    "4",
-    "--dist=loadgroup",
-    "-m",
-    "integration and not packaging",
+    "uv", "run", "--locked", "pytest",
+    "--verbosity=-1", "--tb=short", "--no-header", "-rfE",
+    "-n", "4", "--dist=loadgroup", "-m", "integration and not packaging",
 ]
 default_targets = ["tests"]
 timeout_seconds = 900
 
-# 루트 conftest.py와 unit/integration marker 분류 도입 이전 이력의 명시적 검사.
-# 해당 SHA의 docs/testing.md와 대조해 선택한다. 실패 시 자동 fallback하지 않는다.
-[jobs.historical_lint]
-kind = "lint"
-permission = "uv.run.ruff.lint"
-argv = [
-    "uv",
-    "run",
-    "--locked",
-    "ruff",
-    "check",
-    "--quiet",
-    "--output-format",
-    "concise",
-    "src",
-    "tests",
-]
-
-[jobs.historical_format_check]
-kind = "lint"
-permission = "uv.run.ruff.format_check"
-argv = [
-    "uv",
-    "run",
-    "--locked",
-    "ruff",
-    "format",
-    "--check",
-    "--quiet",
-    "src",
-    "tests",
-]
-
-[jobs.historical_tests]
-kind = "test"
-level = "integration"
-permission = "uv.run.pytest.integration"
-argv = [
-    "uv",
-    "run",
-    "--locked",
-    "pytest",
-    "--verbosity=-1",
-    "--tb=short",
-    "--no-header",
-    "-rfE",
-    "-n",
-    "2",
-    "--dist=loadscope",
-    "-m",
-    "not packaging",
-]
-default_targets = ["tests"]
-timeout_seconds = 900
-
-# ASV 측정 작업의 kind는 MCP가 제공하는 고정 argv 실행 분류다.
-
-[jobs.asv_check]
-kind = "lint"
-permission = "uv.run.asv"
-argv = ["uv", "run", "--locked", "--group", "benchmark", "python", "lab/performance/run_asv.py", "check"]
-timeout_seconds = 900
-
-[jobs.asv_measurement_smoke]
-kind = "lint"
-permission = "uv.run.asv"
-argv = ["uv", "run", "--locked", "--group", "benchmark", "python", "lab/performance/run_asv.py", "measurement-smoke"]
-timeout_seconds = 900
-
-[jobs.asv_baseline_smoke]
-kind = "lint"
-permission = "uv.run.asv"
-argv = ["uv", "run", "--locked", "--group", "benchmark", "python", "lab/performance/run_asv.py", "baseline-smoke"]
-timeout_seconds = 900
-
-[jobs.asv_baseline]
-kind = "lint"
-permission = "uv.run.asv"
-argv = ["uv", "run", "--locked", "--group", "benchmark", "python", "lab/performance/run_asv.py", "baseline"]
-timeout_seconds = 3600
-
-[jobs.asv_sdk_baseline_smoke]
-kind = "lint"
-permission = "uv.run.asv"
-argv = ["uv", "run", "--locked", "--group", "benchmark", "python", "lab/performance/run_asv.py", "sdk-baseline-smoke"]
-timeout_seconds = 900
-
-[jobs.asv_sdk_baseline]
-kind = "lint"
-permission = "uv.run.asv"
-argv = ["uv", "run", "--locked", "--group", "benchmark", "python", "lab/performance/run_asv.py", "sdk-baseline"]
-timeout_seconds = 3600
-
-[jobs.asv_target_smoke]
-kind = "lint"
-permission = "uv.run.asv"
-argv = ["uv", "run", "--locked", "--group", "benchmark", "python", "lab/performance/run_asv.py", "target-smoke"]
-timeout_seconds = 900
-
-[jobs.asv_target]
-kind = "lint"
-permission = "uv.run.asv"
-argv = ["uv", "run", "--locked", "--group", "benchmark", "python", "lab/performance/run_asv.py", "target"]
-timeout_seconds = 3600
-
-[jobs.asv_sdk_target_smoke]
-kind = "lint"
-permission = "uv.run.asv"
-argv = ["uv", "run", "--locked", "--group", "benchmark", "python", "lab/performance/run_asv.py", "sdk-target-smoke"]
-timeout_seconds = 900
-
-[jobs.asv_sdk_target]
-kind = "lint"
-permission = "uv.run.asv"
-argv = ["uv", "run", "--locked", "--group", "benchmark", "python", "lab/performance/run_asv.py", "sdk-target"]
-timeout_seconds = 3600
-
-# ASV와 독립적인 직렬 pytest 수집 및 시간 기록.
+# 직렬 pytest 수집 및 시간 기록.
 [jobs.integration_collect]
 kind = "test"
 level = "integration"
 permission = "uv.run.pytest.integration"
-argv = ["uv", "run", "--locked", "pytest", "-n", "0", "-m", "integration", "--collect-only", "-q"]
+argv = [
+    "uv", "run", "--locked", "pytest",
+    "-n", "0", "-m", "integration", "--collect-only", "-q",
+]
 default_targets = ["tests"]
 timeout_seconds = 900
 
@@ -251,103 +100,9 @@ timeout_seconds = 900
 kind = "test"
 level = "integration"
 permission = "uv.run.pytest.integration"
-argv = ["uv", "run", "--locked", "pytest", "-n", "0", "-m", "integration", "--durations=0", "--durations-min=0", "-ra"]
+argv = [
+    "uv", "run", "--locked", "pytest",
+    "-n", "0", "-m", "integration", "--durations=0", "--durations-min=0", "-ra",
+]
 default_targets = ["tests"]
-timeout_seconds = 900
-
-[jobs.git_best_lint]
-kind = "lint"
-permission = "uv.run.ruff.lint"
-argv = [
-    "uv",
-    "run",
-    "--locked",
-    "ruff",
-    "check",
-    "--output-format",
-    "concise",
-    "lab/performance/benchmarks/git_best_diff.py",
-    "tests/test_git_best_diff.py",
-]
-timeout_seconds = 300
-
-[jobs.git_best_format_check]
-kind = "lint"
-permission = "uv.run.ruff.format_check"
-argv = [
-    "uv",
-    "run",
-    "--locked",
-    "ruff",
-    "format",
-    "--check",
-    "lab/performance/benchmarks/git_best_diff.py",
-    "tests/test_git_best_diff.py",
-]
-timeout_seconds = 300
-
-[jobs.git_best_unit]
-kind = "test"
-level = "unit"
-permission = "uv.run.pytest.unit"
-argv = [
-    "uv",
-    "run",
-    "--locked",
-    "--group",
-    "git-experimental",
-    "pytest",
-    "-n",
-    "0",
-    "-m",
-    "unit",
-    "-ra",
-    "--tb=short",
-]
-default_targets = ["tests/test_git_best_diff.py"]
-timeout_seconds = 600
-
-[jobs.asv_git_best_smoke]
-kind = "lint"
-permission = "uv.run.asv"
-argv = [
-    "uv",
-    "run",
-    "--locked",
-    "--group",
-    "benchmark",
-    "python",
-    "lab/performance/run_asv.py",
-    "git-best-smoke",
-]
-timeout_seconds = 900
-
-[jobs.asv_git_best]
-kind = "lint"
-permission = "uv.run.asv"
-argv = [
-    "uv",
-    "run",
-    "--locked",
-    "--group",
-    "benchmark",
-    "python",
-    "lab/performance/run_asv.py",
-    "git-best",
-]
-timeout_seconds = 3600
-
-[jobs.asv_rf01_formal]
-kind = "lint"
-permission = "uv.run.asv"
-argv = [
-    "uv",
-    "run",
-    "--locked",
-    "--group",
-    "benchmark",
-    "python",
-    "lab/performance/run_asv.py",
-    "rf01-formal",
-]
 timeout_seconds = 900

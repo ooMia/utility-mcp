@@ -1,5 +1,6 @@
-# graft's local graph cache — regenerable, not committed (run `graft build`).
+# Local code indexes
 /graft/
+/.trail/
 
 # Generated files and local configuration
 .venv/
@@ -12,12 +13,13 @@ dist/
 .env.*
 *:Zone.Identifier
 enabled.local.json
+/config/development.toml
+/config/production.toml
 
-# Managed implementation worktrees
-/.lab/worktrees/
-
-# Temporary ASV configs are created next to the stable benchmark config.
-/lab/performance/.asv-trial-*.json
+# Private development state and worktrees
+/.lab/
+/.runtime/
+/.superpowers/
 
 # Local measurement files and root-level conversion outputs.
 /measurement.sqlite3
@@ -28,3 +30,19 @@ enabled.local.json
 /conversion.json
 /conversion.json.ids.jsonl
 /usage-v2.json
+
+# Preserve local results when switching from older checkouts.
+/lab/results/runs.jsonl
+/lab/performance/.asv/
+/lab/performance/runs/
+/lab/performance/archive/runs/
+/.asv-trial-*.json
+/docs/history/observer-ui/
+
+# Local tool output and private snapshots
+/.ignore
+/*.log
+/*.jsonl
+/*.sqlite*
+/*.db*
+/*.v[12]-*/

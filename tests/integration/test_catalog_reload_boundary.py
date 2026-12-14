@@ -6,17 +6,18 @@ Owns: live activation changes, invalid-state failure, repair and stable endpoint
 """
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import AsyncGenerator, Generator
 from pathlib import Path
 
 import pytest
-from mcp import ClientSession, StdioServerParameters
+from mcp import ClientSession
 
 from utility_mcp.registry import Object
 
 from .client_helpers import (
     MCP_TOOL_NAMES,
     call,
+    connect,
     execute,
     fixture_stdio_params,
     listing,
@@ -29,13 +30,28 @@ pytestmark = [pytest.mark.integration, pytest.mark.anyio]
 
 
 @pytest.fixture(scope="module")
-def stdio_params_factory() -> Callable[[Path], StdioServerParameters]:
-    return fixture_stdio_params
+def mutable_registry_path(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    path = tmp_path_factory.mktemp("mutable_registry") / "enabled.json"
+    set_enabled(path, BASE_TID)
+    return path
 
 
 @pytest.fixture(scope="module")
-def enabled_tids() -> tuple[str, ...]:
-    return (BASE_TID,)
+async def mutable_client(
+    mutable_registry_path: Path, anyio_backend: str
+) -> AsyncGenerator[ClientSession]:
+    async with connect(fixture_stdio_params(mutable_registry_path)) as session:
+        yield session
+
+
+@pytest.fixture
+def mutable_registry(mutable_registry_path: Path) -> Generator[Path]:
+    # Each test can run alone, even after a previous test left invalid JSON.
+    try:
+        set_enabled(mutable_registry_path, BASE_TID)
+        yield mutable_registry_path
+    finally:
+        set_enabled(mutable_registry_path, BASE_TID)
 
 
 CATALOG_CALLS = [
