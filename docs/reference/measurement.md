@@ -1,5 +1,7 @@
 # 호출 계측: 현재 v2 구현
 
+[개발용 HMR](development-hmr.md)에서는 `catalog_calls`에 호출 시점의 세대와 소스 해시를 함께 기록한다. 이 보조 테이블은 개발 HMR에서만 생성하며 운영 DB의 스키마 버전은 유지한다.
+
 > v2 저장 계약 기준: `a44d945`; 호출 경계는 아래 FastMCP middleware 절을 따른다. [완료 관측 모델](../adr/0003-completed-observations-and-legacy-archive.md), [배치 writer](../adr/0004-bounded-observation-writer.md), [요청 CAS](../adr/0005-opt-in-request-cas.md), [관측 조회](../adr/0006-observation-query-and-bounded-expansion.md)는 Proposed 명세이며 이 문서의 현행 동작을 아직 대체하지 않았다.
 
 `list_tools`, `exec_read_tool`, `exec_write_tool`, `exec_tool`의 application 호출은 핸들러를 실행하기 전에 요청 이벤트를, 결과를 반환하기 전에 응답 이벤트를 제출한다. 두 이벤트는 같은 `call_id`로 연결한다. writer는 호출 경로와 독립적으로 SQLite에 기록하므로 도구 응답은 커밋 완료를 기다리지 않는다.

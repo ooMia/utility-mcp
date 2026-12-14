@@ -7,6 +7,7 @@
 | 문서 | 내용 |
 | --- | --- |
 | [프로젝트 실행 안내](../README.md) | 설치, stdio 실행, 현재 네 MCP endpoint, 관리 CLI |
+| [개발 전용 HMR](reference/development-hmr.md) | 실제 캘린더 편집, stdio와 로컬 터널, 세대와 권한 확인 |
 | [운영 참조](reference/operations.md) | 도구 계약, 관리 명령어, 테스트·성능·계측·Git operations |
 | [파일 읽기·쓰기 provider 계약](reference/independent-read-write.md) | 활성화, 현재 alias와 API, 관찰 참조·편집의 보장과 한계 |
 | [호출 관측 통계](reference/observation-usage.md) | 운영 DB 전환, 점검 인스턴스, 도구별 오류율과 지연시간 |

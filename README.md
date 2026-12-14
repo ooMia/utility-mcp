@@ -22,6 +22,17 @@ uv sync --locked
 uv run utility-mcp
 ```
 
+### 개발 전용 HMR과 로컬 터널
+
+```sh
+./utility init
+./utility dev mcp --hmr
+```
+
+로컬 HTTP MCP가 필요하면 `./utility dev tunnel --hmr`로 시작하고 출력된 `mcp_url`을 사용합니다.
+신뢰된 개발 체크아웃에서 캘린더 소스를 저장한 뒤 `list_tools`를 호출하면 같은 세션에서 변경을 확인할 수 있습니다.
+기본값은 꺼져 있습니다. [사용법과 지원 범위](docs/reference/development-hmr.md)에서 권한 설정과 오류 복구 방법을 확인하세요.
+
 ### 2. tunnel-client (ChatGPT)
 
 1. `CONTROL_PLANE_TUNNEL_ID`, `CONTROL_PLANE_API_KEY` 발급
