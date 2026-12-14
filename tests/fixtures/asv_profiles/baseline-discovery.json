@@ -1,0 +1,26 @@
+{
+  "source_sha": "71c835aa0414efe40afdcf46525e9a1cd17a72ee",
+  "asv_version": "0.6.6",
+  "benchmarks": {
+    "catalog_reads.KnownTarget.time_read": [["'provider'", "'catalog'"]],
+    "independent_rw.CrossFileCalls.time_related": [],
+    "independent_rw.IndependentReadWrite.time_task": [["'native'", "'trail'", "'ast-grep-cli'", "'ast-grep-py'"], ["'function'", "'body'", "'expression'"]],
+    "independent_rw.MarkdownTask.time_edit": [["'native'", "'ast-grep-cli'"], ["'heading'", "'section'"]],
+    "independent_rw.MultiplePatterns.time_rewrite": [["'ast-grep-cli'", "'ast-grep-py'"]],
+    "independent_rw.NativeTomlTask.time_edit": [["'key'", "'value'"]],
+    "independent_rw.TrailBuild.time_build": [],
+    "independent_rw.TrailRefresh.time_rebuild_after_change": [],
+    "integration_tests.IntegrationTestBenchmarks.time_integration_tests_loadgroup": [["2", "3", "4", "5"]],
+    "integration_tests.IntegrationTestBenchmarks.time_integration_tests_loadscope": [["2", "3", "4", "5"]],
+    "sqlite_writer.SQLiteWriterBenchmarks.time_baseline_writer": [["'burst'", "'paced_2ms'"]],
+    "sqlite_writer.SQLiteWriterBenchmarks.time_reuse_writer": [["'burst'", "'paced_2ms'"]],
+    "sqlite_writer.SQLiteWriterBenchmarks.track_commit_visible_p95_ms_baseline": [["'burst'", "'paced_2ms'"]],
+    "sqlite_writer.SQLiteWriterBenchmarks.track_commit_visible_p95_ms_reuse": [["'burst'", "'paced_2ms'"]],
+    "sqlite_writer.SQLiteWriterBenchmarks.track_committed_calls_per_second_baseline": [["'burst'", "'paced_2ms'"]],
+    "sqlite_writer.SQLiteWriterBenchmarks.track_committed_calls_per_second_reuse": [["'burst'", "'paced_2ms'"]],
+    "sqlite_writer.SQLiteWriterBenchmarks.track_query_p95_ms_baseline": [["'burst'", "'paced_2ms'"]],
+    "sqlite_writer.SQLiteWriterBenchmarks.track_query_p95_ms_reuse": [["'burst'", "'paced_2ms'"]],
+    "sqlite_writer.SQLiteWriterBenchmarks.track_response_p95_ms_baseline": [["'burst'", "'paced_2ms'"]],
+    "sqlite_writer.SQLiteWriterBenchmarks.track_response_p95_ms_reuse": [["'burst'", "'paced_2ms'"]]
+  }
+}

@@ -18,6 +18,8 @@ dev = [
     "pytest-xdist>=3.8.0,<4",
     "ruff>=0.17.6,<0.18",
 ]
+benchmark = ["asv>=0.6.6,<0.7"]
+git-experimental = ["dulwich==1.2.22"]
 
 [project.scripts]
 utility-mcp = "utility_mcp.server:main"
@@ -77,9 +79,17 @@ ignore = [
 ]
 
 [tool.pyright]
-include = ["src", "tests"]
+# Analyze live product, test and benchmark code; generated evidence is immutable.
+include = ["src", "tests", "lab/performance"]
+exclude = [
+    "lab/performance/.asv",
+    "lab/performance/runs",
+    "lab/performance/archive/runs",
+]
 typeCheckingMode = "standard"
+# Model the import roots used by the test harness and standalone lab scripts.
 executionEnvironments = [
-    { root = "tests", extraPaths = [".", "src"] },
+    { root = "tests", extraPaths = [".", "src", "lab/performance"] },
+    { root = "lab/performance", extraPaths = [".", "src", "lab/performance/benchmarks"] },
     { root = ".", extraPaths = ["src"] },
 ]

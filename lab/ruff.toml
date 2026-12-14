@@ -1,0 +1,5 @@
+# Share test rules while keeping the narrower checks for experimental scripts.
+extend = "../tests/ruff.toml"
+
+[lint]
+extend-ignore = ["UP", "ASYNC", "PT024"]
