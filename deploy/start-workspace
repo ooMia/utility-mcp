@@ -1,7 +1,13 @@
 #!/bin/sh
 set -eu
-if [ -z "$(ls -A .)" ]; then
-    git init -b main
+test "$(pwd -P)" = /workspace
+entries=$(ls -A .)
+if [ -z "$entries" ]; then
+    git init -q -b main
+    # GitOperations requires a real index, even before the first commit.
+    git read-tree --empty
 fi
-test -d .git && test "$(git rev-parse --show-toplevel)" = /workspace || exit 1
+test -d .git
+test "$(git rev-parse --show-toplevel)" = /workspace
+test -f .git/index
 exec "$@"

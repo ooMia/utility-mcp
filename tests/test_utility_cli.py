@@ -133,3 +133,37 @@ def test_development_commands_are_isolated(tmp_path, monkeypatch):
     assert commands[1][2]["UTILITY_MCP_HMR"] == "1"
     assert commands[1][1][1:3] == ["dev", "proxy"]
     assert commands[1][1].count("127.0.0.1:0") == 2
+
+
+def test_new_volume_initialization_preserves_index_on_reentry(tmp_path):
+    import subprocess
+
+    from utility_mcp.tools.git_operations import GitOperations
+
+    root = tmp_path / "workspace"
+    root.mkdir()
+    script = (cli["ROOT"] / "deploy/start-workspace").read_text()
+    isolated = script.replace("= /workspace", '= "$PWD"')
+
+    def launch():
+        subprocess.run(  # noqa: S603
+            ["/bin/sh", "-c", isolated, "start-workspace", "true"],
+            cwd=root,
+            check=True,
+        )
+
+    launch()
+    assert GitOperations(root).status()["entries"] == []
+    marker = root / "marker"
+    marker.write_text("staged")
+    subprocess.run(["git", "add", "marker"], cwd=root, check=True)  # noqa: S607
+    index = root / ".git/index"
+    staged = index.read_bytes()
+    marker.write_text("unstaged")
+    launch()
+    assert index.read_bytes() == staged
+    assert marker.read_text() == "unstaged"
+    index.unlink()
+    with pytest.raises(subprocess.CalledProcessError):
+        launch()
+    assert not index.exists()
