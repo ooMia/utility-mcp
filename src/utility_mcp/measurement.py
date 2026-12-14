@@ -31,6 +31,18 @@ if TYPE_CHECKING:
 
 
 LOGGER = logging.getLogger(__name__)
+type Statement = tuple[str, tuple[object, ...]]
+
+
+@dataclass(frozen=True)
+class Revision:
+    """Metadata captured before dispatch, independent of the writer's queue delay."""
+
+    generation: int
+    digest: str
+    target_known: bool
+
+
 QUEUE_CAPACITY = 1024
 WRITER_CONNECTION_LIMIT = 64
 
@@ -198,6 +210,22 @@ QUERY_TOOL_INPUT_SCHEMA = {
 QUERY_TOOL_EXAMPLE_ARGS = {"name": "calendar.nth_weekday_of_month"}
 
 
+def _development_path(
+    path: Path, previous: Path, configured: str | None, *, for_write: bool
+) -> None:
+    if (
+        not configured
+        or not path.is_absolute()
+        or path.parent.name != "development"
+        or "production" in path.parts
+        or path.resolve() != path
+        or path == previous.resolve()
+    ):
+        raise ValueError("Invalid development measurement path")
+    if for_write:
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+
+
 class MeasurementError(Exception):
     """The measurement store cannot satisfy its recording contract."""
 
@@ -250,7 +278,7 @@ class Measurement:
     session_id: str = field(default_factory=lambda: uuid4().hex)
 
     instance_mode: str = "injected"
-    _queue: Queue[tuple[str, tuple[object, ...]] | None] = field(
+    _queue: Queue[tuple[Statement, ...] | None] = field(
         default_factory=lambda: Queue(QUEUE_CAPACITY),
         init=False,
         repr=False,
@@ -262,7 +290,9 @@ class Measurement:
     _dropped: int = field(default=0, init=False, repr=False, compare=False)
     _failed: int = field(default=0, init=False, repr=False, compare=False)
 
-    def _submit(self, sql: str, values: tuple[object, ...]) -> bool:
+    def _submit(
+        self, sql: str, values: tuple[object, ...], *related: Statement
+    ) -> bool:
         with self._lock:
             if self._closed:
                 return False
@@ -273,7 +303,7 @@ class Measurement:
                 worker.start()
                 self._writer = worker
             try:
-                self._queue.put_nowait((sql, values))
+                self._queue.put_nowait(((sql, values), *related))
             except Full:
                 self._dropped += 1
                 return False
@@ -311,7 +341,8 @@ class Measurement:
 
                     with connection:
                         connection.execute(BEGIN_SQL)
-                        connection.execute(*event)
+                        for statement in event:
+                            connection.execute(*statement)
                     remaining -= 1
                 except OSError, sqlite3.Error, OverflowError, ValueError:
                     self._failed += 1
@@ -357,6 +388,8 @@ class Measurement:
             if path.parent.is_symlink() or path.is_symlink():
                 raise ValueError("Invalid measurement mode or database path")
             path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        elif mode == "development":
+            _development_path(path, previous, configured, for_write=for_write)
         elif mode in {"test", "benchmark", "diagnostic"}:
             if not configured or not path.is_absolute() or path.is_symlink():
                 raise ValueError("Invalid measurement mode or database path")
@@ -367,7 +400,7 @@ class Measurement:
             raise ValueError("Invalid measurement mode or database path")
         if path.exists() and (not path.is_file() or path.stat().st_nlink != 1):
             raise ValueError("Invalid measurement mode or database path")
-        if for_write and mode != "production":
+        if for_write and mode not in {"production", "development"}:
             # Claim a fresh file atomically, even for custom historical DB paths.
             path.touch(mode=0o600, exist_ok=False)
         return cls(
@@ -494,15 +527,37 @@ class Measurement:
             ).fetchall()
         return {CALLS_KEY: [dict(row) for row in rows]}
 
+    def enable_revisions(self) -> None:
+        """Attach development metadata without migrating existing production tables."""
+        if self.instance_mode != "development":
+            raise ValueError("Catalog revisions require development mode")
+        with self._connection(immediate=True) as connection:
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS catalog_calls (
+                    call_id TEXT PRIMARY KEY NOT NULL REFERENCES calls(call_id),
+                    generation INTEGER NOT NULL,
+                    content_sha256 TEXT NOT NULL
+                )
+            """)
+
     def record_call(
         self,
         tool: str,
         arguments: Object,
         *,
         tid: str | None = None,
+        revision: Revision | None = None,
     ) -> str | None:
         """Queue the request and return its ID if accepted."""
         call_id = uuid4().hex
+        related: tuple[Statement, ...] = ()
+        if revision is not None:
+            related = (
+                (
+                    "INSERT INTO catalog_calls(call_id, generation, content_sha256) VALUES (?, ?, ?)",
+                    (call_id, revision.generation, revision.digest),
+                ),
+            )
         accepted = self._submit(
             INSERT_CALL_SQL,
             (
@@ -510,12 +565,13 @@ class Measurement:
                 self.session_id,
                 self.run_id,
                 tool,
-                tid,
+                tid if revision is None or revision.target_known else None,
                 tool,
                 tid,
                 datetime.now(UTC).isoformat(),
                 payload_size(arguments),
             ),
+            *related,
         )
         return call_id if accepted else None
 

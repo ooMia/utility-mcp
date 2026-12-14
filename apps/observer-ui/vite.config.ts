@@ -6,7 +6,7 @@ export default defineConfig({
     fs: {deny: ["**/.env*", "**/*.{crt,pem}", "**/.git/**", "**/*.toml", "**/*.db*", "**/*.sqlite*", "**/graft/**", "**/.lab/**", "**/data/**"]},
     proxy: {
       '^(/v2/preview/[^/]+)?/api/': {
-        target: 'http://127.0.0.1:8000',
+        target: 'http://127.0.0.1:' + (process.env.API_PORT || '8000'),
         rewrite: (p) => p.replace(/^\/v2\/preview\/[^/]+/, ''),
       },
     },

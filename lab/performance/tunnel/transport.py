@@ -78,9 +78,6 @@ class Tunnel(ProtocolClient):
         self.ready = True
 
     async def start(self, broken=False):
-        self.ready = False
-        self.offset = len(self.events())
-        self.http = httpx2.AsyncClient(trust_env=False, timeout=15)
         command = shlex.join(
             [
                 sys.executable,
@@ -91,22 +88,35 @@ class Tunnel(ProtocolClient):
                 "on" if self.row["measure"] else "off",
             ]
         )
-        self.child = await asyncio.create_subprocess_exec(
-            shutil.which("tunnel-client"),
-            "dev",
-            "proxy",
-            "--backend",
-            "go",
-            "--listen",
-            "127.0.0.1:0",
-            "--health-listen-addr",
-            "127.0.0.1:0",
-            "--mcp-command",
-            command,
-            "--print-json",
+        await self.start_proxy(
+            [
+                shutil.which("tunnel-client"),
+                "dev",
+                "proxy",
+                "--backend",
+                "go",
+                "--listen",
+                "127.0.0.1:0",
+                "--health-listen-addr",
+                "127.0.0.1:0",
+                "--mcp-command",
+                command,
+                "--print-json",
+            ],
             env=dict(
                 HOME=str(self.root), XDG_STATE_HOME=str(self.root), PATH=os.defpath
             ),
+            broken=broken,
+        )
+
+    async def start_proxy(self, argv, *, env, broken=False):
+        """Use the same connection checks for LAB commands and the product CLI."""
+        self.ready = False
+        self.offset = len(self.events())
+        self.http = httpx2.AsyncClient(trust_env=False, timeout=15)
+        self.child = await asyncio.create_subprocess_exec(
+            *argv,
+            env=env,
             stdout=-1,
             stderr=-1,
             start_new_session=True,

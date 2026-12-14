@@ -1,0 +1,18 @@
+[project]
+environment = "production"
+[paths]
+workspace = "/workspace"
+state = "/state/production"
+[mcp]
+measurement_db = "${paths.state}/measurement.sqlite3"
+[observer]
+measurement_db = "${mcp.measurement_db}"
+database = "/observer/observer.db"
+ui_port = 5173
+api_port = 8000
+[docker]
+health_timeout = 120
+[tunnel]
+key_file = "${HOME}/.config/utility-mcp/runtime.key"
+base_url = "https://api.openai.com"
+tunnel_id = "REPLACE_WITH_TUNNEL_ID"
