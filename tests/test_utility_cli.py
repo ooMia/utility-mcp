@@ -254,3 +254,10 @@ def test_missing_uv_rejects_modified_download(first_run, monkeypatch):
     with pytest.raises(ValueError, match="digest mismatch"):
         first_run["ensure_uv"]()
     assert not list(first_run["STATE"].rglob("uv"))
+
+
+def test_onboarding_launcher_parses_on_system_python():
+    import ast
+
+    source = (cli["ROOT"] / "utility").read_text()
+    ast.parse(source, feature_version=(3, 11))

@@ -251,7 +251,7 @@ def activate(release: Path, timeout: int) -> None:
     try:
         compose(release, "up", "-d", "--wait", "--wait-timeout", str(timeout))
         link.replace(active)
-    except Exception, KeyboardInterrupt:
+    except (Exception, KeyboardInterrupt):  # fmt: skip
         if previous is None:
             compose(release, "down")
         else:
