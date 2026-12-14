@@ -38,6 +38,7 @@ class RecorderOptions:
     busy_timeout_ms: int = 50
     startup_timeout_ns: int = 2_000_000_000
     shutdown_timeout_ns: int = 2_000_000_000
+    admission_timeout_ms: int = 0
 
     def __post_init__(self) -> None:
         """Reject invalid queue and timing settings."""
@@ -52,7 +53,7 @@ class RecorderOptions:
             <= 0
         ):
             raise ValueError("observation deadlines must be positive")
-        if self.busy_timeout_ms < 0:
+        if min(self.busy_timeout_ms, self.admission_timeout_ms) < 0:
             raise ValueError("observation busy timeout must be nonnegative")
 
 
@@ -134,7 +135,7 @@ class ObservationRecorder:
             self._condition.notify_all()
 
     def try_submit(self, event: CompletedObservation) -> bool:
-        """Submit immediately when there is room, counting in-flight events."""
+        """Bound queue lock acquisition separately from SQLite I/O."""
         metadata = (event.endpoint, event.tid or "", event.error_code or "")
         try:
             if (
@@ -146,7 +147,9 @@ class ObservationRecorder:
         except UnicodeError:
             self.report_failure("metadata_invalid")
             return False
-        if not self._condition.acquire(blocking=False):
+        if not self._condition.acquire(
+            timeout=self._options.admission_timeout_ms / 1000
+        ):
             self.report_failure("admission_busy")
             return False
         try:

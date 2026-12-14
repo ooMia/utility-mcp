@@ -1,5 +1,5 @@
 import sqlite3
-from collections.abc import Generator
+from collections.abc import Generator, Sequence
 from contextlib import closing, contextmanager
 from dataclasses import replace
 from pathlib import Path
@@ -57,10 +57,17 @@ def test_full_inflight_batch_does_not_block_caller_or_close(
     release = Event()
     original = ObservationStore.write_batch
 
-    def blocked(store: ObservationStore, *args: object, **kwargs: object) -> None:
+    def blocked(
+        store: ObservationStore,
+        connection: sqlite3.Connection,
+        binding: StoreBinding,
+        events: Sequence[CompletedObservation],
+        *,
+        deadline_ns: int | None = None,
+    ) -> None:
         first_entered.set()
         assert release.wait(4)
-        original(store, *args, **kwargs)
+        original(store, connection, binding, events, deadline_ns=deadline_ns)
 
     monkeypatch.setattr(ObservationStore, "write_batch", blocked)
     path = tmp_path / "obs.sqlite"

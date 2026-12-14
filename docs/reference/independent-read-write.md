@@ -1,6 +1,6 @@
 # Independent Read/Write provider contracts
 
-> Current implementation at `a44d945`. For proposed endpoint changes, see [ADR 0002](../adr/0002-behavior-endpoints-and-public-errors.md). Historical setup, measurements and adoption evidence are preserved in the [dispatch report](../../lab/performance/reports/2026-12-06-dispatch-scheduling.md).
+> See the [MCP contract](operations.md#도구-계약) for current permissions.
 
 ## Scope
 
@@ -26,6 +26,12 @@ Use `list_tools(query="read-write")` to discover canonical tids, aliases, schema
 - `native_replace_lines {"read_ref":"<observed>","replacement":"def target(x):\r\n    return x + 2\r\n"}`: exact observed range only. The caller owns newline bytes; no normalization or implicit indentation.
 
 Existing `search`, `inspect`, `edit`, `inspect_change` remain PythonSymbols' stdlib ast/tokenize top-level-function baseline. Methods and nested functions are not added to that legacy contract. Generic Native line tools work for Python, Markdown, TOML and other existing UTF-8 text files. TOML edits are line edits, not structural config semantics.
+
+### Python structure verification
+
+Use `fs.read.native.verify_structure` with a workspace `.py` path, the observed SHA-256 in `expected_version` and 2–16 checks. Include one `python.compiles` check with `expected: true` and at least one `python.direct_call_count`. Give checks unique IDs and each count a distinct callee. The verifier compiles the bytes without executing them. It counts direct name calls across all scopes, including unreachable code, without resolving bindings.
+
+A syntax failure yields `FAIL` for compilation and `UNKNOWN` for call counts. Stale content, unsupported encoding or a resource limit can produce `UNKNOWN`. The verifier reads the digest again before returning. An intervening change that restores the original bytes can escape detection. `evidence_limit` bounds the returned locations, with three by default. It does not limit how many calls are counted. See [contract tests](../../tests/test_verify_structure.py).
 
 ## Trail contract
 
@@ -62,24 +68,6 @@ A same-directory temporary file is flushed and fsynced, mode preserved, version 
 
 Custom native grammars are not accepted from caller requests. No reviewed/allowlisted Markdown/TOML custom grammar binary exists in this workspace. CLI 0.51.3 supports built-in Markdown outline/heading/section and rejects `--lang toml`. Therefore Markdown built-in tasks are tested, while custom Markdown/TOML grammar loading, ABI compatibility and custom outline rules are blocked pending reviewed binary assets. They are not relabeled as successful custom-grammar coverage. JSON/YAML are outside this experiment's added scope.
 
-## Source provenance (2026-12-06)
-
-These sources and installed-tool observations supported the original implementation. Their versions and experiment conditions are historical; this documentation cleanup did not re-run optional engines.
-
-- Context7 `/trailhq/trail-code` and `/ast-grep/ast-grep.github.io` (current docs; no indexed ast-grep 0.51.3 docs).
-- https://ast-grep.github.io/guide/api-usage/py-api
-- https://ast-grep.github.io/guide/tools/json
-- https://ast-grep.github.io/reference/cli/run
-- https://ast-grep.github.io/reference/cli/outline
-- https://ast-grep.github.io/advanced/custom-language.html
-- Installed CLI help and execution are the version-specific authority. Actual node/edge JSON, Unicode offsets, root/subtree commit behavior and overlap skip were executed locally.
-
 ## Dispatch authority and reference lifetime
 
 The catalog validates the registered effect and world before serving requests. A constrained dispatch checks both before validating arguments or invoking the handler. A Trail rebuild replaces queryable graph state and requires write access. Filesystem observations may retain process-local references. Telemetry records calls asynchronously. Both are internal side effects of read operations. References belong to a provider instance and Trail span references expire on rebuild. Reference stores currently lack a general size bound. Production handlers run inline; threaded experiments must isolate or synchronize compound reference and graph operations. Workspace replacement serializes writes through one workspace instance. Independent processes and external writers do not share that lock.
-
-## MCP migration contract
-
-Discover canonical tids, legacy aliases, input schemas and access through `list_tools`. Submit `{tid, args}` to `exec_read_tool` for closed-world reads or `exec_write_tool` for closed-world writes. A mismatched access mode returns `access_denied` before invoking the provider. The operator allowlist still applies to every endpoint. Existing clients may continue calling `exec_tool` with either name. It exposes a mutable interface and records its original measurement name. The split endpoints record their own invocation names. Historical and canonical provider names resolve to the same measurement identity.
-
-The future behavioral endpoint and canonical-only contract is specified in [ADR 0002](../adr/0002-behavior-endpoints-and-public-errors.md). It is not active in this baseline.

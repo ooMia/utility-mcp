@@ -43,6 +43,17 @@ class MetadataOnly:
 
 
 @dataclass(frozen=True, slots=True)
+class CallContext:
+    """Preserve request identity and catalog metadata at admission."""
+
+    session_id: str
+    run_id: str | None
+    target_known: bool
+    generation: int | None
+    digest: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class CompletedObservation:
     """Represent the final metadata of one invocation."""
 
@@ -56,3 +67,4 @@ class CompletedObservation:
     response_bytes: int | None
     error_code: str | None
     capture: MetadataOnly
+    context: CallContext | None = None

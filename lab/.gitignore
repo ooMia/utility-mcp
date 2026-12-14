@@ -1,7 +1,0 @@
-# Performance generated environments, results and reports.
-performance/.asv/
-performance/runs/
-performance/archive/runs/
-
-# Generated canonical Lab result store; not a disposable cache.
-/results/runs.jsonl

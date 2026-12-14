@@ -1,0 +1,432 @@
+#!/usr/bin/env python3
+"""Checkout-local CLI for development and isolated, revision-based releases."""
+
+import fcntl
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import tomllib
+from pathlib import Path
+from typing import Any, BinaryIO, TextIO, TypedDict, Unpack
+
+type Config = dict[str, dict[str, Any]]
+MIN_PORT = 1024
+MAX_PORT = 65535
+
+
+class RunOptions(TypedDict, total=False):
+    """Only the subprocess options used by this CLI."""
+
+    cwd: Path
+    env: dict[str, str]
+    stdout: BinaryIO | TextIO | int
+    capture_output: bool
+
+
+ROOT = Path(__file__).resolve().parent
+STATE = ROOT / ".runtime"
+PROJECT = "utility-isolated"
+USAGE = """./utility init | doctor | config check/show dev/prod
+./utility dev                         # Observer UI
+./utility dev mcp [--hmr]             # stdio
+./utility dev tunnel [--hmr]          # loopback proxy and stdio
+./utility prod | status | logs | stop | restart | backup"""
+REMOTE = "https://github.com/ooMia/utility-mcp.git"
+
+
+def run(*args: str | Path, **kw: Unpack[RunOptions]) -> subprocess.CompletedProcess:
+    """Run a fixed operator command with separate arguments."""
+    return subprocess.run(args, check=True, **kw)  # noqa: S603 - fixed local commands
+
+
+def output(*args: str | Path) -> str:
+    """Collect one checked command result."""
+    return subprocess.check_output(args, text=True).strip()  # noqa: S603 - fixed local commands
+
+
+def resolve(data: Config) -> Config:
+    """Expand references inside this configuration and detect cycles."""
+
+    def lookup(key: str, stack: tuple[str, ...] = ()) -> object:
+        if key in stack:
+            raise ValueError(f"cycle: {key}")
+        if key == "HOME":
+            return str(Path.home())
+        if key == "PROJECT_ROOT":
+            return str(ROOT)
+        section, name = key.split(".", 1)
+        v = data[section][name]
+        if isinstance(v, str):
+            v = re.sub(r"\$\{([^}]+)\}", lambda m: str(lookup(m[1], (*stack, key))), v)
+            if "${" in v:
+                raise ValueError(key)
+        return v
+
+    return {s: {k: lookup(s + "." + k) for k in d} for s, d in data.items()}
+
+
+def _profile(name: str) -> Config:
+    data = tomllib.loads((ROOT / f"config/{name}.toml").read_text())
+    # The first development template used a production-named subdirectory.
+    # Resolve its unused default in memory, never redirect an existing store.
+    if (
+        name == "development"
+        and data.get("mcp", {}).get("measurement_db")
+        == "${paths.state}/production/measurement.sqlite3"
+        and not os.path.lexists(STATE / "development" / "production")
+    ):
+        data["mcp"]["measurement_db"] = "${paths.state}/measurement.sqlite3"
+    return resolve(data)
+
+
+def load(mode: str, source: Path = ROOT) -> Config:
+    """Check local values against the selected checkout's environment boundaries."""
+    name = {"dev": "development", "prod": "production"}[mode]
+    c = _profile(name)
+    schema = resolve(
+        tomllib.loads((source / f"config/{name}.example.toml").read_text())
+    )
+    if c.keys() != schema.keys():
+        raise ValueError("unexpected or missing section")
+    for s, d in schema.items():
+        if c[s].keys() != d.keys():
+            raise ValueError(f"check keys in {s}")
+        for k, v in d.items():
+            if type(c[s][k]) is not type(v):
+                raise ValueError(f"{s}.{k}")
+    o = c["observer"]
+    ports = [o["ui_port"], o["api_port"]]
+    if len(set(ports)) != len(ports) or not all(
+        MIN_PORT <= p <= MAX_PORT for p in ports
+    ):
+        raise ValueError("invalid ports")
+    if (
+        c["project"] != schema["project"]
+        or c["paths"] != schema["paths"]
+        or c["mcp"] != schema["mcp"]
+        or o["measurement_db"] != c["mcp"]["measurement_db"]
+        or o["database"] != schema["observer"]["database"]
+    ):
+        raise ValueError("invalid environment or storage boundary")
+    if mode == "prod":
+        t = c["tunnel"]
+        if (
+            not re.fullmatch(r"tunnel_[a-zA-Z0-9_-]+", t["tunnel_id"])
+            or not Path(t["key_file"]).is_absolute()
+            or Path(t["key_file"]).resolve().is_relative_to(ROOT)
+            or t["base_url"] != schema["tunnel"]["base_url"]
+            or not Path(t["key_file"]).is_file()
+            or c["docker"]["health_timeout"] < 1
+        ):
+            raise ValueError("check production tunnel, key and timeout")
+    return c
+
+
+def compose(
+    folder: Path, *args: str, **kw: Unpack[RunOptions]
+) -> subprocess.CompletedProcess:
+    """Address the isolated Compose project using its rendered release."""
+    return run(
+        "docker",
+        "compose",
+        "--env-file",
+        "/dev/null",
+        "-p",
+        PROJECT,
+        "-f",
+        folder / "compose.json",
+        *args,
+        **kw,
+    )
+
+
+def active_release() -> Path:
+    """Reject stale or redirected state before touching a project or its volumes."""
+    link = STATE / "active"
+    release = link.resolve(strict=True)
+    if (
+        not link.is_symlink()
+        or release.parent != STATE
+        or not re.fullmatch(r"[0-9a-f]{40}-[a-zA-Z0-9_-]+", release.name)
+        or not (release / "compose.json").is_file()
+    ):
+        raise ValueError("invalid active release")
+    return release
+
+
+def activate(release: Path, timeout: int) -> None:
+    """Commit the active pointer only after successful startup."""
+    active = STATE / "active"
+    previous = active_release() if active.is_symlink() else None
+    if previous is None and (
+        active.exists()
+        or output(
+            "docker",
+            "ps",
+            "-aq",
+            "--filter",
+            f"label=com.docker.compose.project={PROJECT}",
+        )
+    ):
+        raise ValueError("unmanaged isolated release; reconcile before activation")
+    if output(
+        "docker",
+        "ps",
+        "-q",
+        "--filter",
+        "label=com.docker.compose.project=utility-production",
+    ):
+        raise ValueError("stop the legacy deployment before activation")
+    link = release / "next"
+    link.symlink_to(release)
+    try:
+        compose(release, "up", "-d", "--wait", "--wait-timeout", str(timeout))
+        link.replace(active)
+    except Exception, KeyboardInterrupt:
+        if previous is None:
+            compose(release, "down")
+        else:
+            compose(previous, "up", "-d", "--wait", "--wait-timeout", str(timeout))
+        raise
+
+
+def deploy() -> None:
+    """Package the fetched main tree and activate a pinned release."""
+    if output("git", "remote", "get-url", "origin") != REMOTE:
+        raise ValueError("unexpected origin")
+    run(
+        "git",
+        "fetch",
+        "--no-tags",
+        "origin",
+        "refs/heads/main:refs/remotes/origin/main",
+    )
+    sha = output("git", "rev-parse", "refs/remotes/origin/main")
+    with tempfile.TemporaryDirectory() as tmp:
+        src = Path(tmp)
+        run("git", "archive", "-o", src / "source.tar", sha)
+        with tarfile.open(src / "source.tar") as archive:
+            archive.extractall(src, filter="data")
+        (src / "source.tar").unlink()
+        if not (src / "deploy/compose.isolated.yaml").is_file():
+            raise ValueError("origin/main lacks isolated deployment support")
+        c = load("prod", src)
+        t = c["tunnel"]
+        release = Path(tempfile.mkdtemp(dir=STATE, prefix=sha + "-"))
+        profile = {
+            "config_version": 1,
+            "control_plane": {
+                "base_url": t["base_url"],
+                "tunnel_id": t["tunnel_id"],
+                "api_key": "file:/run/secrets/runtime_key",
+            },
+            "health": {"listen_addr": "127.0.0.1:35983"},
+            "admin_ui": {"open_browser": False},
+            "log": {"level": "info", "format": "json"},
+            "mcp": {
+                "commands": [
+                    {"channel": "main", "command": "python3 -I -m utility_mcp.server"}
+                ]
+            },
+        }
+        (release / "profile.yaml").write_text(json.dumps(profile))
+        shutil.copy(src / "deploy/compose.isolated.yaml", release / "compose.yaml")
+        env = dict(
+            os.environ,
+            REVISION=sha,
+            UTILITY_IMAGE_REVISION=sha,
+            KEY_FILE=t["key_file"],
+            UI_PORT=str(c["observer"]["ui_port"]),
+            API_PORT=str(c["observer"]["api_port"]),
+        )
+        with (release / "compose.json").open("w") as f:
+            run(
+                "docker",
+                "compose",
+                "--env-file",
+                "/dev/null",
+                "-p",
+                PROJECT,
+                "-f",
+                release / "compose.yaml",
+                "config",
+                "--format",
+                "json",
+                stdout=f,
+                env=env,
+            )
+        compose(release, "config", "-q")
+        run("bash", "deploy/build.sh", cwd=src, env=env)
+        activate(release, c["docker"]["health_timeout"])
+        sys.stdout.write(sha + "\n")
+
+
+def development(args: list[str]) -> None:
+    """Launch a local Observer, stdio server or loopback proxy."""
+    config = load("dev")
+    observer = config["observer"]
+    folder = Path(config["paths"]["state"])
+    if folder.resolve() != folder:
+        raise ValueError("development state must not be a symlink")
+    folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+    run("uv", "sync", "--locked", "--inexact", stdout=sys.stderr)
+    if not args:
+        os.environ.update(
+            API_PORT=str(observer["api_port"]),
+            UI_PORT=str(observer["ui_port"]),
+            NODEPULSE_DB_PATH=observer["database"],
+            NODEPULSE_MEASUREMENT_DB=observer["measurement_db"],
+            NODEPULSE_USAGE_EXECUTABLE=str(ROOT / ".venv/bin/utility-mcp-usage"),
+        )
+        os.environ.pop("NODEPULSE_LEGACY_ARCHIVE", None)
+        ui = "apps/observer-ui"
+        if not Path(ui + "/node_modules/.bin/vite").exists():
+            run("npm", "--prefix", ui, "ci")
+        npm = shutil.which("npm")
+        if not npm:
+            raise ValueError("npm not installed")
+        os.execl(npm, npm, "--prefix", ui, "run", "start:local")  # noqa: S606 - operator CLI
+    # Never inherit a hosted profile, operator roots, API keys or production storage.
+    env = {
+        "PATH": os.environ["PATH"],
+        "HOME": str(folder),
+        "XDG_STATE_HOME": str(folder / "state"),
+        "FASTMCP_CHECK_FOR_UPDATES": "off",
+        "UTILITY_MCP_INSTANCE_MODE": "development",
+        "UTILITY_MCP_MEASUREMENT_FILE": observer["measurement_db"],
+        "UTILITY_MCP_HMR": "1" if "--hmr" in args else "0",
+    }
+    if policy := os.environ.get("UTILITY_MCP_ENABLED_FILE"):
+        env["UTILITY_MCP_ENABLED_FILE"] = str(Path(policy).absolute())
+    command = [str(ROOT / ".venv/bin/python"), "-I", "-m", "utility_mcp.server"]
+    if args[0] == "tunnel":
+        binary = shutil.which("tunnel-client")
+        if not binary:
+            raise ValueError("tunnel-client not installed")
+        command = [
+            binary,
+            "dev",
+            "proxy",
+            "--backend",
+            "go",
+            "--listen",
+            "127.0.0.1:0",
+            "--health-listen-addr",
+            "127.0.0.1:0",
+            "--mcp-command",
+            shlex.join(command),
+            "--print-json",
+        ]
+    os.execve(command[0], command, env)  # noqa: S606 - explicit child environment
+
+
+def backup(active: Path) -> None:
+    """Archive stopped volumes read-only and leave partial archives unadvertised."""
+    if compose(active, "ps", "-q", capture_output=True).stdout.strip():
+        raise ValueError("stop services before backup")
+    folder = Path(tempfile.mkdtemp(dir=STATE, prefix="backup-"))
+    for volume in ("workspace", "measurement", "observer"):
+        name = PROJECT + "_" + volume
+        run("docker", "volume", "inspect", name, stdout=subprocess.DEVNULL)
+        with (folder / (volume + ".tar")).open("xb") as stream:
+            run(
+                "docker",
+                "run",
+                "--rm",
+                "--network=none",
+                "-v",
+                name + ":/data:ro",
+                "utility-mcp:" + active.name[:40],
+                "tar",
+                "-C",
+                "/data",
+                "-cf",
+                "-",
+                ".",
+                stdout=stream,
+            )
+    sys.stdout.write(str(folder) + "\n")
+
+
+def manage(action: str) -> None:
+    """Serialize operator actions and resolve the release under the lock."""
+    with (STATE / "lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if action == "prod":
+            deploy()
+        elif action == "backup":
+            backup(active_release())
+        else:
+            compose(active_release(), action)
+
+
+def initialize() -> None:
+    """Install example configs without replacing private settings."""
+    for example in ROOT.glob("config/*.example.toml"):
+        target = example.with_suffix("").with_suffix(".toml")
+        try:
+            with target.open("xb") as stream:
+                stream.write(example.read_bytes())
+        except FileExistsError:
+            continue
+
+
+def show_config(action: str, mode: str) -> None:
+    """Validate settings and mask private tunnel metadata."""
+    config = load(mode)
+    if mode == "prod":
+        config["tunnel"].update(tunnel_id="***", key_file="***")
+    sys.stdout.write(
+        (json.dumps(config, indent=2) if action == "show" else "OK") + "\n"
+    )
+
+
+def doctor() -> None:
+    """Report host tool and Docker server versions without starting services."""
+    for tool in ["git", "uv", "node", "npm", "docker", "tunnel-client"]:
+        run(tool, "--version")
+    run("docker", "compose", "version")
+    run("docker", "info", "--format", "{{.ServerVersion}}")
+
+
+def main(args: list[str]) -> None:
+    """Dispatch only supported commands and flags."""
+    os.chdir(ROOT)
+    os.umask(0o077)
+    if STATE.is_symlink():
+        raise ValueError("runtime state must not be a symlink")
+    STATE.mkdir(exist_ok=True)
+    match args:
+        case [] | ["-h" | "--help"]:
+            sys.stdout.write(USAGE + "\n")
+        case ["init"]:
+            initialize()
+        case ["config", "show" | "check" as action, "prod" | "dev" as mode]:
+            show_config(action, mode)
+        case ["doctor"]:
+            doctor()
+        case ["dev"] | ["dev", "mcp" | "tunnel"] | ["dev", "mcp" | "tunnel", "--hmr"]:
+            development(args[1:])
+        case ["prod" | "stop" | "restart" | "backup" as action]:
+            manage(action)
+        case ["status"]:
+            active = active_release()
+            sys.stdout.write(active.name + "\n")
+            compose(active, "ps")
+        case ["logs"]:
+            compose(active_release(), "logs", "-f")
+        case _:
+            raise ValueError(USAGE)
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as e:
+        sys.exit(str(e))

@@ -9,7 +9,7 @@ from fastmcp.server.middleware import CallNext, Middleware, MiddlewareContext
 from fastmcp.tools import ToolResult
 from mcp.types import CallToolRequestParams
 
-from utility_mcp.measurement import Measurement
+from utility_mcp.measurement import Measurement, Revision
 from utility_mcp.registry import Object
 
 LOGGER = logging.getLogger(__name__)
@@ -25,14 +25,21 @@ class _Observation:
     call_id: str | None = None
     started_ns: int | None = None
 
-    def start(self, arguments: Object, *, tid: str | None) -> None:
+    def start(
+        self, arguments: Object, *, tid: str | None, revision: Revision | None = None
+    ) -> None:
         if self.entered or not self.active:
             return
         self.entered = True
         try:
-            self.call_id = self.measurement.record_call(
-                self.endpoint, arguments, tid=tid
-            )
+            if revision is None:
+                self.call_id = self.measurement.record_call(
+                    self.endpoint, arguments, tid=tid
+                )
+            else:
+                self.call_id = self.measurement.record_call(
+                    self.endpoint, arguments, tid=tid, revision=revision
+                )
             self.started_ns = perf_counter_ns()
         except Exception:
             LOGGER.warning("Measurement request submission failed", exc_info=True)
@@ -69,11 +76,13 @@ _CURRENT: ContextVar[_Observation | None] = ContextVar(
 )
 
 
-def start_call(arguments: Object, *, tid: str | None = None) -> None:
+def start_call(
+    arguments: Object, *, tid: str | None = None, revision: Revision | None = None
+) -> None:
     """Mark validated handler entry using its normalized application envelope."""
     observation = _CURRENT.get()
     if observation is not None:
-        observation.start(arguments, tid=tid)
+        observation.start(arguments, tid=tid, revision=revision)
 
 
 class MeasurementMiddleware(Middleware):

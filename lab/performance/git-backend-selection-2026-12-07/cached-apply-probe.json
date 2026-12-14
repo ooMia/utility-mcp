@@ -1,9 +1,0 @@
-{
-  "outcome": "reproduced_failure",
-  "type": "PatchApplicationFailure",
-  "message": "Patch does not apply to file-0000.txt",
-  "real_index_unchanged": true,
-  "working_unchanged": true,
-  "source": "def _load_patch_target(\n    r: \"Repo\",\n    fs_path: bytes,\n    tree_path: bytes,\n    expected_mode: int | None,\n    config: \"Config\",\n) -> tuple[bytes, int] | None:\n    \"\"\"Load the current content and mode of an existing patch target.\n\n    Reads the work tree, falling back to the index if the path is missing\n    there. The mode from the patch, if any, must match the type on disk.\n\n    Returns:\n      Tuple with content and mode, or None if the path can't be found\n    \"\"\"\n    from .index import ConflictedIndexEntry, IndexEntry\n\n    def index_entry() -> IndexEntry | None:\n        try:\n            entry = r.open_index(config=config)[tree_path]\n        except (FileNotFoundError, KeyError):\n            return None\n        if isinstance(entry, ConflictedIndexEntry):\n            return None\n        return entry\n\n    current = _read_patch_target(fs_path)\n    if current is None:\n        entry = index_entry()\n        if entry is None:\n            return None\n        obj = r.object_store[entry.sha]\n        if not isinstance(obj, Blob):\n            return None\n        return obj.data, entry.mode\n    content, mode = current\n    if expected_mode is not None:\n        _check_patch_target_type(tree_path, mode, expected_mode, config)\n        return content, expected_mode\n    if not stat.S_ISLNK(mode) and not config.get_boolean(b\"core\", b\"symlinks\", True):\n        # A link checked out as a plain file is only recognizable as such\n        # from the index.\n        entry = index_entry()\n        if entry is not None and stat.S_ISLNK(entry.mode):\n            return content, entry.mode\n    return content, mode\n",
-  "version": "dulwich1.2.22"
-}

@@ -43,3 +43,33 @@ curl -fsS http://127.0.0.1:8000/api/health
 중단은 `docker compose stop`, 재기동은 `docker compose start`를 사용한다.
 볼륨 삭제 옵션을 사용하지 않는다. 이전 방식으로 복귀할 때는 Compose를 먼저 멈추고
 원래 개발 폴더에서 기존 프로필과 로컬 UI를 재시작한다. 두 기간의 기록은 별도 보존한다.
+
+## 격리 배포 후보
+
+위 기존 경로와 별개로 [개발 CLI](../docs/reference/development-hmr.md)와 함께 `deploy/compose.isolated.yaml`을 제공한다. 운영 전환은 별도 승인 대상이다. `./utility init` 후에도 예시의 터널 ID는 유효하지 않다. 로컬 개발에는 운영 키가 필요 없다.
+
+### 운영 접속 없이 이미지 확인
+
+빌드 스크립트는 의존성과 UI 산출물을 준비한다. 아래 명령은 깨끗한 커밋의 임시 복사본에서만 실행한다. Git SHA로 태그하며 기존 `utility-mcp:production` 태그를 건드리지 않는다.
+
+```sh
+set -e
+rev="$(git rev-parse HEAD)"
+build="$(mktemp -d)"
+git archive "$rev" | tar -x -C "$build"
+(cd "$build" && UTILITY_IMAGE_REVISION="$rev" bash deploy/build.sh)
+bash "$build/deploy/smoke-isolated.sh" "$rev"
+```
+
+스모크는 네트워크를 끈 컨테이너 한 개에서 임시 파일시스템만 사용한다. 첫 Git 인덱스 생성, 재진입 시 스테이징 보존, 운영 모드의 HMR 거절, 실제 Go dev proxy를 통한 도구 탐색과 읽기, SQLite 정합성, Observer의 상태 및 화면 응답을 확인한다. 운영 키·DB·볼륨을 넣지 않는다.
+
+### 승인 후 사용할 경로
+
+- `./utility config check prod`로 로컬 설정을 확인한다. 키는 체크아웃 밖의 파일을 지정한다. `./utility doctor`는 호스트 도구와 Docker 버전을 점검한다.
+- `./utility prod`는 고정된 origin의 main을 가져와 그 커밋의 아카이브에서 빌드한다. 해당 브랜치에 격리 배포 파일이 아직 없으면 거절한다. 테스트 목적으로 이 명령을 실행하지 않는다.
+- 프로젝트 이름은 `utility-isolated`다. `workspace`, `measurement`, `observer` 볼륨은 기존 프로젝트와 분리한다. 기존 볼륨과 개발 체크아웃의 데이터를 자동 복사하지 않는다. 기존 운영 컨테이너가 실행 중이면 새 배포를 거절한다. 별도 호스트나 다른 이름으로 실행한 터널까지 자동 탐지하지는 않는다.
+- 시작 시 비어 있는 `/workspace`에만 저장소와 빈 인덱스를 만든다. 기존 인덱스가 손상되거나 없다면 수동 복구가 필요하다. 서버 모듈은 이미지에 패키징하고 격리된 Python 경로에서 실행한다.
+- 정상 기동 확인 후에만 `.runtime/active`를 변경한다. 실패하면 앞선 릴리스를 재기동하며, 첫 실패에서는 새 프로젝트를 볼륨 삭제 없이 내린다. 코드 복귀가 DB와 작업 파일의 시점을 되돌려 주지는 않는다.
+- `./utility status`, `./utility logs`, `./utility stop`, `./utility backup`, `./utility restart`는 활성화된 격리 릴리스를 대상으로 한다. 백업은 중지 상태에서 세 볼륨을 각각 tar로 읽는다. 이전 릴리스 디렉터리, 이미지와 별도 백업을 보존한다.
+
+실제 교체 실패와 볼륨 복원 실험은 [#20](https://github.com/ooMia/utility-mcp/issues/20)에서 추적한다. 기존 운영 Compose는 이 명령의 복구 대상에 포함되지 않는다.

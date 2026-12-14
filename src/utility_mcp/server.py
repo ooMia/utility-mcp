@@ -1,15 +1,18 @@
 """Expose a fixed MCP tool surface for catalog-backed tools."""
 
 import os
+from collections.abc import Callable
 from pathlib import Path
 
 from fastmcp import FastMCP
 from mcp.types import CallToolResult, ToolAnnotations
 
 from utility_mcp.execution import discover, dispatch, observe_call
+from utility_mcp.hmr import DevelopmentCatalog
 from utility_mcp.mcp_adapter import catalog_tool, mutable_annotations, result
-from utility_mcp.measurement import Measurement
+from utility_mcp.measurement import Measurement, Revision
 from utility_mcp.middleware import MeasurementMiddleware, start_call
+from utility_mcp.observation.live import LiveMeasurement
 from utility_mcp.observation.live_usage import statistics_tool
 from utility_mcp.registry import AccessMode, Catalog, Object, Tool
 from utility_mcp.tools import TOOLS, provider_tools
@@ -44,6 +47,22 @@ def _register_measurement_names(measurement: Measurement, catalog: Catalog) -> N
                 measurement.register_alias(tool.aliases[0], name)
 
 
+def _check_development(
+    measurement: Measurement | None,
+    tools: tuple[Tool, ...],
+    settings: tuple[object, ...],
+) -> None:
+    mode = (
+        measurement.instance_mode
+        if measurement is not None
+        else os.environ.get("UTILITY_MCP_INSTANCE_MODE")
+    )
+    if mode != "development":
+        raise ValueError("HMR requires development mode")
+    if tools is not TOOLS or any(x is not None for x in settings):
+        raise ValueError("HMR does not accept workspace or custom providers")
+
+
 def build_server(  # noqa: PLR0913 - explicit opt-in operator configuration
     path: Path | None = None,
     tools: tuple[Tool, ...] = TOOLS,
@@ -54,6 +73,7 @@ def build_server(  # noqa: PLR0913 - explicit opt-in operator configuration
     git_root: Path | None = None,
     ast_grep: str | None = None,
     trail: str | None = None,
+    hmr: bool = False,
 ) -> FastMCP:
     """도구 카탈로그를 구성하고 MCP 도구를 등록한다.
 
@@ -67,6 +87,7 @@ def build_server(  # noqa: PLR0913 - explicit opt-in operator configuration
         rw_root (Path | None): 독립적인 읽기·쓰기 도구의 작업 루트.
         ast_grep (str | None): 운영자가 지정한 ast-grep CLI.
         trail (str | None): 운영자가 지정한 Trail CLI.
+        hmr (bool): 개발 인스턴스에서만 신뢰된 달력 소스를 다시 읽는다.
 
     Returns:
         FastMCP: list_tools, exec_tool, exec_read_tool 및
@@ -78,28 +99,70 @@ def build_server(  # noqa: PLR0913 - explicit opt-in operator configuration
         ValidationError: 도구의 예제 인자가 입력 스키마를 위반할 경우.
 
     """
-    measurement = measurement or Measurement.from_environment()
-    providers = provider_tools(
-        tools,
-        symbol_root=symbol_root,
-        rw_root=rw_root,
-        git_root=git_root,
-        ast_grep=ast_grep,
-        trail=trail,
-    )
-    names: dict[str, str] = {}
-    catalog = Catalog(
-        path,
-        (
-            *providers,
-            measurement.query_tool(),
-            statistics_tool(
-                measurement.path, mode=measurement.instance_mode, names=names
+    if hmr:
+        _check_development(
+            measurement, tools, (symbol_root, rw_root, git_root, ast_grep, trail)
+        )
+    measurement = measurement or LiveMeasurement.from_environment()
+
+    def build(providers: tuple[Tool, ...]) -> Catalog:
+        names: dict[str, str] = {}
+        candidate = Catalog(
+            path,
+            (
+                *providers,
+                measurement.query_tool(),
+                statistics_tool(
+                    measurement.path, mode=measurement.instance_mode, names=names
+                ),
             ),
-        ),
+        )
+        names.update(candidate.names)
+        return candidate
+
+    live = DevelopmentCatalog(build, measurement) if hmr else None
+    catalog = (
+        live.active.catalog
+        if live
+        else build(
+            provider_tools(
+                tools,
+                symbol_root=symbol_root,
+                rw_root=rw_root,
+                git_root=git_root,
+                ast_grep=ast_grep,
+                trail=trail,
+            )
+        )
     )
-    names.update(catalog.names)
     _register_measurement_names(measurement, catalog)
+    if live:
+        measurement.enable_revisions()
+
+    def invoke(
+        arguments: Object,
+        operation: Callable[[Catalog], CallToolResult],
+        tid: str | None = None,
+    ) -> CallToolResult:
+        if live is None:
+            start_call(arguments, tid=tid)
+            return operation(catalog)
+        current = live.snapshot()
+        revision = Revision(
+            current.number, current.digest, tid in current.catalog.names
+        )
+        start_call(arguments, tid=tid, revision=revision)
+        response = operation(current.catalog)
+        response.meta = {
+            "utility-mcp/catalog": {
+                "session_id": measurement.session_id,
+                "generation": current.number,
+                "content_sha256": current.digest,
+                "status": current.status,
+            }
+        }
+        return response
+
     server = FastMCP("utility-mcp")
     server.add_middleware(MeasurementMiddleware(measurement))
     read_only = ToolAnnotations(
@@ -111,23 +174,29 @@ def build_server(  # noqa: PLR0913 - explicit opt-in operator configuration
 
     def list_tools(query: str = "") -> CallToolResult:
         """Discover active catalog tools by tid, description, or label. Omit query to list all."""
-        start_call({"query": query})
-        return discover(catalog, query)
+        return invoke({"query": query}, lambda c: discover(c, query))
 
     def exec_tool(tid: str, args: Object) -> CallToolResult:
         """Execute a catalog entry using the legacy mixed-access interface."""
-        start_call({"tid": tid, "args": args}, tid=tid)
-        return dispatch(catalog, tid, args, None)
+        return invoke(
+            {"tid": tid, "args": args}, lambda c: dispatch(c, tid, args, None), tid
+        )
 
     def exec_read_tool(tid: str, args: Object) -> CallToolResult:
         """Execute a closed-world read operation."""
-        start_call({"tid": tid, "args": args}, tid=tid)
-        return dispatch(catalog, tid, args, AccessMode.READ)
+        return invoke(
+            {"tid": tid, "args": args},
+            lambda c: dispatch(c, tid, args, AccessMode.READ),
+            tid,
+        )
 
     def exec_write_tool(tid: str, args: Object) -> CallToolResult:
         """Execute a closed-world write operation."""
-        start_call({"tid": tid, "args": args}, tid=tid)
-        return dispatch(catalog, tid, args, AccessMode.WRITE)
+        return invoke(
+            {"tid": tid, "args": args},
+            lambda c: dispatch(c, tid, args, AccessMode.WRITE),
+            tid,
+        )
 
     server.add_tool(catalog_tool(list_tools, read_only))
     server.add_tool(catalog_tool(exec_read_tool, read_only))
@@ -140,13 +209,19 @@ def build_server(  # noqa: PLR0913 - explicit opt-in operator configuration
 
 def main() -> None:
     """환경 변수에서 활성화 파일 경로를 읽고 stdio MCP 서버를 실행한다."""
+    hmr = os.environ.get("UTILITY_MCP_HMR", "0")
+    if hmr not in {"0", "1"} or (
+        hmr == "1" and os.environ.get("UTILITY_MCP_INSTANCE_MODE") != "development"
+    ):
+        raise ValueError("UTILITY_MCP_HMR=1 requires development mode")
     enabled_file = os.environ.get(ENABLED_FILE_ENV)
     symbol_root = os.environ.get(SYMBOL_ROOT_ENV)
-    measurement = Measurement.from_environment()
+    measurement = LiveMeasurement.from_environment()
     try:
         rw_root = os.environ.get("UTILITY_MCP_RW_ROOT")
         build_server(
-            Path(enabled_file).resolve() if enabled_file else None,
+            Path(enabled_file).absolute() if enabled_file else None,
+            hmr=hmr == "1",
             measurement=measurement,
             symbol_root=Path(symbol_root) if symbol_root else None,
             rw_root=Path(rw_root) if rw_root else None,

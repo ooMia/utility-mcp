@@ -139,34 +139,12 @@ A fresh unborn checkout without an Index is unsupported by this MVP.
 Status still uses libgit2's complete status scan; untracked directory traversal
 and transient native allocation are not a strict streaming-memory guarantee.
 No patch/reference cache is retained. Limits are conservative initial choices:
-measure coverage, response bytes and error rates before changing them. Long single
-Hunks are refused rather than silently staged. The benchmark makes the cost of
-full scans, HMAC refs, page regeneration and envelope checks visible.
+measure coverage, response bytes and error rates before changing them. Oversized hunks are refused.
 
-## Validation and performance
+## Scoped queries
 
-See [execution ledger](../git-operations-plan.md), the Git fixture tests and
-[ASV report](../../lab/performance/reports/2026-12-07-git-operations.md).
-Synthetic workload git-text-v1 scales changed files1/16/64, three separated Hunks
-per256-line file, deterministic seed20261207. Existing pre-staged file is always
-preserved. CLI and pygit2 semantic projections are compared before measurement;
-CLI read-back independently checks index blobs after stage. Microtimings exclude
-fixture construction/oracle, include semantic projection and JSON serialization,
-and include repo opening/security/refs in product operations. Stage additionally
-includes index-byte reset on **every** timed invocation. E2E includes reset and
-independent verification. CLI has no MCP ref security protocol: these compare
-completed equivalent fixture tasks, not equal internal instructions or a claim
-of equal authority guarantees. Real transport is tested separately, not timed
-as an ASV stdio benchmark. Extend workload IDs/contracts deliberately; do not
-compare across changed fixture or timing definitions as a regression.
-
-## Backend selection and scoped queries (2026-12-07)
-
-The user-approved comparison selected pygit2 1.21.0 rather than a predetermined
-Dulwich migration. Canonical TIDs remain git.*.pygit2; no aliases or Measurement
-identity migration was necessary. Dulwich1.2.22 is only in the optional
-git-experimental dependency group and laboratory code, with no product selector
-or automatic fallback. See the new Git backend selection performance report.
+The product uses pygit2. The canonical `git.*.pygit2` IDs preserve measurement identity.
+See the [Git fixture tests](../../tests/test_git_operations.py) and [stdio workflow](../../tests/integration/test_git_stdio.py).
 
 Diff now preflights selected scope, enumerates status metadata, and materializes
 only returned file patches plus at most one budget lookahead. Inspection resolves

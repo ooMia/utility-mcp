@@ -1,5 +1,0 @@
-import sys
-from asv.machine import MachineCollection
-from asv.main import main
-MachineCollection.get_machine_file_path = staticmethod(lambda: "/tmp/utility-git-selection-asv/machine.json")
-raise SystemExit(main())

@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from time import monotonic_ns
 
+from utility_mcp.observation.compatibility import validate_live_schema
 from utility_mcp.observation.models import (
     CompletedObservation,
     ServerInstanceState,
@@ -84,7 +85,12 @@ def _validate_schema(connection: sqlite3.Connection, *, initialize: bool) -> Non
     if initialize and version == 0 and not actual:
         apply_schema(connection, _SCHEMA.values(), version=_SCHEMA_VERSION)
         return
-    if version != _SCHEMA_VERSION or actual != _SCHEMA:
+    extra = {name: sql for name, sql in actual.items() if name not in _SCHEMA}
+    if (
+        version != _SCHEMA_VERSION
+        or any(actual.get(name) != sql for name, sql in _SCHEMA.items())
+        or (extra and not validate_live_schema(extra))
+    ):
         raise sqlite3.OperationalError("unsupported observation schema")
 
 
@@ -232,6 +238,19 @@ class ObservationStore:
                             event.capture.status,
                         ),
                     )
+                    if event.context is not None:
+                        context = event.context
+                        connection.execute(
+                            "INSERT INTO call_context VALUES (?, ?, ?, ?, ?, ?)",
+                            (
+                                event.id.bytes,
+                                context.session_id,
+                                context.run_id,
+                                context.target_known,
+                                context.generation,
+                                context.digest,
+                            ),
+                        )
                 self._require_identity(binding.file_id)
                 if deadline_ns is not None:
                     _remaining_ms(deadline_ns, self._clock)

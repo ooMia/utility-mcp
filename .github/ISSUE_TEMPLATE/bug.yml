@@ -1,0 +1,22 @@
+name: 동작 오류
+description: 재현 가능한 문제와 해결 기준 기록
+body:
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 최소 재현 절차와 실행 환경
+      description: 버전과 명령을 적고 키, 개인 경로, 터널 ID, 원자료는 제외하세요.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: 관찰한 동작과 영향 범위
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 기대한 동작과 해결을 확인할 방법
+    validations:
+      required: true

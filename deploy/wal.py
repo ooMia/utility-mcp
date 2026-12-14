@@ -9,8 +9,8 @@ with closing(
         "file:/state/production/measurement.sqlite3?mode=ro", uri=True, autocommit=True
     )
 ) as db:
-    if db.execute("PRAGMA user_version").fetchone() != (2,):
-        raise RuntimeError("Expected the production v2 writer")
+    if db.execute("PRAGMA user_version").fetchone() not in {(2,), (3,)}:
+        raise RuntimeError("Expected a v2 or v3 measurement database")
     db.execute("SELECT count(*) FROM sqlite_schema").fetchall()
     # Keep a connection, never a transaction or a read snapshot.
     signal.pause()

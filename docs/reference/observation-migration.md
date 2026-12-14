@@ -1,8 +1,8 @@
 # Offline observation conversion
 
-The v3 candidate accepts versioned v1 and v2 measurement stores. It
+The v3 converter accepts versioned v1 and v2 measurement stores. It
 creates a consistent archive, converts completed calls and verifies the
-staged result. The running server continues to use v2.
+staged result. The [running server](measurement.md) uses the same conversion and verification steps on first opening a supported legacy file. Use the commands below to rehearse an upgrade on a copy.
 
 Use a disposable copy or an explicitly selected legacy input. Quiesce
 the writer before establishing a final cutover archive. The backup API
@@ -11,12 +11,13 @@ archive and staging databases offline and keep their companion files in
 the same working set.
 
 ```bash
+backup=$(mktemp -d)
 uv run --locked python -m utility_mcp.observation.migration archive \
-  --source ./old.sqlite --archive ./archive.sqlite
+  --source "$SOURCE" --archive "$backup/archive.sqlite"
 uv run --locked python -m utility_mcp.observation.migration convert \
-  --archive ./archive.sqlite --staging ./candidate-v3.sqlite --manifest ./conversion.json
+  --archive "$backup/archive.sqlite" --staging "$backup/converted.sqlite" --manifest "$backup/conversion.json"
 uv run --locked python -m utility_mcp.observation.migration verify \
-  --archive ./archive.sqlite --staging ./candidate-v3.sqlite --manifest ./conversion.json
+  --archive "$backup/archive.sqlite" --staging "$backup/converted.sqlite" --manifest "$backup/conversion.json"
 ```
 
 Select fresh output paths. The archive preserves all known tables,
@@ -36,5 +37,4 @@ manifest as incomplete. The conversion command publishes its manifest
 after the other output files have been created. These commands prepare a
 staged database. The operating database remains on its current path.
 
-See [ADR 0003](../adr/0003-completed-observations-and-legacy-archive.md)
-and [the store and archive plan](../plans/2026-12-07-boundary-observation/W02-store-and-archive.md).
+See [snapshot usage and recovery](observation-usage.md).

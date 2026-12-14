@@ -14,5 +14,5 @@ target = config / "utility-mcp/compose-profile.yaml"
 target.touch(mode=0o600, exist_ok=False)
 target.write_text(
     prefix.replace(old, "file:/run/secrets/runtime_key")
-    + "      command: python3 -m utility_mcp.server\n"
+    + "      command: python3 -I -m utility_mcp.server\n"
 )

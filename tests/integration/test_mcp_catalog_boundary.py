@@ -6,11 +6,11 @@ Owns: endpoint contracts, manifest and argument forwarding, authority, error env
 """
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import AsyncGenerator
 from pathlib import Path
 
 import pytest
-from mcp import ClientSession, StdioServerParameters
+from mcp import ClientSession
 
 from utility_mcp.registry import Object
 
@@ -26,16 +26,18 @@ from .client_helpers import (
 from .fixtures.tool_assets import BASE_TID, EXAMPLE, EXTRA_TID, READ_TID
 
 pytestmark = [pytest.mark.integration, pytest.mark.anyio]
+STATISTICS_TID = "measurement.read.statistics"
 
 
 @pytest.fixture(scope="module")
-def stdio_params_factory() -> Callable[[Path], StdioServerParameters]:
-    return fixture_stdio_params
-
-
-@pytest.fixture(scope="module")
-def enabled_tids() -> tuple[str, ...]:
-    return (BASE_TID, READ_TID)
+async def shared_client(
+    tmp_path_factory: pytest.TempPathFactory, anyio_backend: str
+) -> AsyncGenerator[ClientSession]:
+    """Share a fixed allowlist. The side-effect probe uses a separate server."""
+    registry = tmp_path_factory.mktemp("shared_registry") / "enabled.json"
+    set_enabled(registry, BASE_TID, READ_TID, STATISTICS_TID)
+    async with connect(fixture_stdio_params(registry)) as session:
+        yield session
 
 
 @pytest.mark.parametrize("endpoint", MCP_TOOL_NAMES)
@@ -193,20 +195,13 @@ async def test_schema_failure_is_invalid_args(
     }
 
 
-async def test_discovery_returns_registered_fixture(
-    shared_client: ClientSession,
-) -> None:
-    """A catalog search must reach the client through the discovery adapter."""
-    assert [entry["tid"] for entry in await listing(shared_client, query=READ_TID)] == [
-        READ_TID
-    ]
-
-
 async def test_manifest_reaches_client_unchanged(
     shared_client: ClientSession, advertised_manifest: Object
 ) -> None:
     """The adapter must preserve registered metadata, including aliases and schema."""
-    assert await listing(shared_client, query=READ_TID) == [advertised_manifest]
+    [entry] = await listing(shared_client, query=READ_TID)
+    assert entry["tid"] == READ_TID
+    assert entry == advertised_manifest
 
 
 async def test_advertised_fixture_example_dispatches(
@@ -246,27 +241,25 @@ async def test_read_endpoint_denies_before_handler_invocation(
 
 
 async def test_statistics_is_discoverable_and_callable_by_read_endpoint(
-    tmp_path: Path,
+    shared_client: ClientSession,
 ) -> None:
-    tid = "measurement.read.statistics"
-    registry = tmp_path / "enabled.json"
-    set_enabled(registry, tid)
-    async with connect(fixture_stdio_params(registry)) as client:
-        [entry] = await listing(client, query=tid)
-        assert entry["access"] == "read"
-        report = await call(client, "exec_read_tool", {"tid": tid, "args": {}})
-        assert report["provenance"]["scope"] == "test"
-        assert isinstance(report["calls"], int)
-        for view in ("tools", "trend", "errors", "detail"):
-            args = {"view": view, "tid": tid}
-            data = await call(client, "exec_read_tool", {"tid": tid, "args": args})
-            assert data["view"] == view and not data["provenance"]["history_included"]
-        for invalid in (
-            {"view": "detail"},
-            {"since": "yesterday"},
-            {"limit": 51, "view": "tools"},
-            {"database": "other.db"},
-        ):
-            assert await call(
-                client, "exec_read_tool", {"tid": tid, "args": invalid}, error=True
-            ) == {"error": "invalid_args"}
+    """Statistics accepts only bounded views of the current test instance."""
+    tid = STATISTICS_TID
+    [entry] = await listing(shared_client, query=tid)
+    assert entry["access"] == "read"
+    report = await call(shared_client, "exec_read_tool", {"tid": tid, "args": {}})
+    assert report["provenance"]["scope"] == "test"
+    assert isinstance(report["calls"], int)
+    for view in ("tools", "trend", "errors", "detail"):
+        args = {"view": view, "tid": tid}
+        data = await call(shared_client, "exec_read_tool", {"tid": tid, "args": args})
+        assert data["view"] == view and not data["provenance"]["history_included"]
+    for invalid in (
+        {"view": "detail"},
+        {"since": "yesterday"},
+        {"limit": 51, "view": "tools"},
+        {"database": "other.db"},
+    ):
+        assert await call(
+            shared_client, "exec_read_tool", {"tid": tid, "args": invalid}, error=True
+        ) == {"error": "invalid_args"}
