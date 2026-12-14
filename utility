@@ -7,15 +7,21 @@ import os
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tarfile
 import tempfile
 import tomllib
+import urllib.request
+import zipfile
+from contextlib import suppress
+from hashlib import file_digest
 from pathlib import Path
+from time import sleep
 from typing import Any, BinaryIO, TextIO, TypedDict, Unpack
 
-type Config = dict[str, dict[str, Any]]
+Config = dict[str, dict[str, Any]]
 MIN_PORT = 1024
 MAX_PORT = 65535
 
@@ -32,7 +38,8 @@ class RunOptions(TypedDict, total=False):
 ROOT = Path(__file__).resolve().parent
 STATE = ROOT / ".runtime"
 PROJECT = "utility-isolated"
-USAGE = """./utility init | doctor | config check/show dev/prod
+USAGE = """./utility dev start [--hmr]     # Observer UI + loopback proxy and stdio
+./utility init | doctor | config check/show dev/prod
 ./utility dev                         # Observer UI
 ./utility dev mcp [--hmr]             # stdio
 ./utility dev tunnel [--hmr]          # loopback proxy and stdio
@@ -72,7 +79,10 @@ def resolve(data: Config) -> Config:
 
 
 def _profile(name: str) -> Config:
-    data = tomllib.loads((ROOT / f"config/{name}.toml").read_text())
+    path = ROOT / f"config/{name}.toml"
+    if not os.path.lexists(path):
+        path = path.with_suffix(".example.toml")
+    data = tomllib.loads(path.read_text())
     # The first development template used a production-named subdirectory.
     # Resolve its unused default in memory, never redirect an existing store.
     if (
@@ -83,6 +93,68 @@ def _profile(name: str) -> Config:
     ):
         data["mcp"]["measurement_db"] = "${paths.state}/measurement.sqlite3"
     return resolve(data)
+
+
+def _existing_tunnel_id(base_url: str) -> str:
+    """Read only simple control-plane scalars from known Utility profiles."""
+    ids = set()
+    for relative in (
+        "utility-mcp/compose-profile.yaml",
+        "tunnel-client/utility-mcp.yaml",
+    ):
+        profile = Path.home() / ".config" / relative
+        if not profile.is_file():
+            continue
+        text = profile.read_text()
+        blocks = re.findall(r"(?m)^control_plane:[ \t]*\n((?:[ \t]+[^\n]*\n?)+)", text)
+        if len(blocks) != 1:
+            continue
+        fields = re.findall(
+            r"""(?m)^  (base_url|tunnel_id):[ \t]*['"]?([^'"\s#]+)['"]?[ \t]*$""",
+            blocks[0],
+        )
+        values = dict(fields)
+        if (
+            len(fields) == len(values)
+            and values.keys() == {"base_url", "tunnel_id"}
+            and values["base_url"] == base_url
+        ):
+            ids.add(values["tunnel_id"])
+    if len(ids) != 1:
+        raise ValueError(
+            "Set CONTROL_PLANE_TUNNEL_ID or tunnel.tunnel_id in config/production.toml"
+        )
+    return ids.pop()
+
+
+def _production_settings(config: Config, schema: Config) -> None:
+    """Fill only missing settings. Never copy keys or IDs into the checkout."""
+    tunnel = config["tunnel"]
+    if (
+        tunnel["base_url"] != schema["tunnel"]["base_url"]
+        or config["docker"]["health_timeout"] < 1
+    ):
+        raise ValueError("check production base_url and health_timeout")
+    if tunnel["tunnel_id"] == schema["tunnel"]["tunnel_id"]:
+        tunnel["tunnel_id"] = os.getenv(
+            "CONTROL_PLANE_TUNNEL_ID"
+        ) or _existing_tunnel_id(tunnel["base_url"])
+        if tunnel["key_file"] == schema["tunnel"]["key_file"] and (
+            key := os.getenv("UTILITY_MCP_TUNNEL_KEY_FILE")
+        ):
+            tunnel["key_file"] = key
+    if not re.fullmatch(r"tunnel_[a-zA-Z0-9_-]+", tunnel["tunnel_id"]):
+        raise ValueError("Invalid production tunnel ID")
+    path = Path(tunnel["key_file"])
+    if (
+        not path.is_absolute()
+        or path.resolve().is_relative_to(ROOT)
+        or not path.is_file()
+        or not path.stat().st_size
+    ):
+        raise ValueError(
+            "Provide an external key file at ~/.config/utility-mcp/runtime.key or set UTILITY_MCP_TUNNEL_KEY_FILE"
+        )
 
 
 def load(mode: str, source: Path = ROOT) -> Config:
@@ -115,16 +187,7 @@ def load(mode: str, source: Path = ROOT) -> Config:
     ):
         raise ValueError("invalid environment or storage boundary")
     if mode == "prod":
-        t = c["tunnel"]
-        if (
-            not re.fullmatch(r"tunnel_[a-zA-Z0-9_-]+", t["tunnel_id"])
-            or not Path(t["key_file"]).is_absolute()
-            or Path(t["key_file"]).resolve().is_relative_to(ROOT)
-            or t["base_url"] != schema["tunnel"]["base_url"]
-            or not Path(t["key_file"]).is_file()
-            or c["docker"]["health_timeout"] < 1
-        ):
-            raise ValueError("check production tunnel, key and timeout")
+        _production_settings(c, schema)
     return c
 
 
@@ -217,6 +280,7 @@ def deploy() -> None:
         if not (src / "deploy/compose.isolated.yaml").is_file():
             raise ValueError("origin/main lacks isolated deployment support")
         c = load("prod", src)
+        ensure_uv()
         t = c["tunnel"]
         release = Path(tempfile.mkdtemp(dir=STATE, prefix=sha + "-"))
         profile = {
@@ -267,6 +331,131 @@ def deploy() -> None:
         sys.stdout.write(sha + "\n")
 
 
+def ensure_uv() -> None:
+    """Bootstrap uv in private checkout state if it is absent from PATH."""
+    if shutil.which("uv"):
+        return
+    if not sys.platform.startswith("linux") or os.uname().machine != "x86_64":
+        raise ValueError("Install uv for this platform and retry")
+    # WSL / minimal Ubuntu may have Python but no venv or pip. Extract only
+    # the uv executable from a pinned, verified wheel into private state.
+    folder = STATE / "uv-0.13.8"
+    folder.mkdir(mode=0o700, exist_ok=True)
+    if folder.is_symlink():
+        raise ValueError("local uv directory must not be a symlink")
+    executable = folder / "uv"
+    if not executable.is_file():
+        url = (
+            "https://files.pythonhosted.org/packages/c5/32/"
+            "52ee34636aea1ab3f8baeeae1c3599461b8cddfb379862cc72ac61b8d91c/"
+            "uv-0.13.8-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+        )
+        digest = "e18a57b8b352eb7c8feb317b9f6f533c8f0ad9673fd6cf34bbe3cf1a9f6a8984"
+        with tempfile.TemporaryDirectory(dir=folder) as temp:
+            wheel = Path(temp) / "uv.whl"
+            with (
+                urllib.request.urlopen(url, timeout=60) as response,
+                wheel.open("xb") as out,
+            ):
+                shutil.copyfileobj(response, out)
+            with wheel.open("rb") as stream:
+                if file_digest(stream, "sha256").hexdigest() != digest:
+                    raise ValueError("uv package digest mismatch")
+            binary = Path(temp) / "uv"
+            with (
+                zipfile.ZipFile(wheel) as package,
+                package.open("uv-0.13.8.data/scripts/uv") as src,
+                binary.open("xb") as out,
+            ):
+                shutil.copyfileobj(src, out)
+            binary.chmod(0o700)
+            binary.replace(executable)
+    os.environ["PATH"] = str(folder) + os.pathsep + os.environ["PATH"]
+
+
+def _observer(observer: dict[str, Any]) -> tuple[list[str], dict[str, str]]:
+    ui = "apps/observer-ui"
+    npm = shutil.which("npm")
+    if not npm or not shutil.which("node"):
+        raise ValueError(
+            "Observer requires Node.js and npm. Use './utility dev mcp' for stdio."
+        )
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith(("CONTROL_PLANE_", "NODEPULSE_", "UTILITY_MCP_"))
+    }
+    env.update(
+        API_PORT=str(observer["api_port"]),
+        UI_PORT=str(observer["ui_port"]),
+        NODEPULSE_DB_PATH=observer["database"],
+        NODEPULSE_MEASUREMENT_DB=observer["measurement_db"],
+        NODEPULSE_USAGE_EXECUTABLE=str(ROOT / ".venv/bin/utility-mcp-usage"),
+    )
+    if not Path(ui + "/node_modules/.bin/vite").exists():
+        run(
+            npm,
+            "--prefix",
+            ui,
+            "ci",
+            "--prefer-offline",
+            "--no-audit",
+            "--no-fund",
+            stdout=sys.stderr,
+            env=env,
+        )
+    return [npm, "--prefix", ui, "run", "start:local"], env
+
+
+def _serve_both(
+    proxy: list[str], env: dict[str, str], observer: dict[str, Any]
+) -> None:
+    """Keep stdout exclusive to the proxy and reap both process groups together."""
+    _, ui_env = _observer(observer)
+    ui = ROOT / "apps/observer-ui"
+
+    def interrupt(_signum: int, _frame: object) -> None:
+        raise KeyboardInterrupt
+
+    children: list[subprocess.Popen] = []
+    previous = signal.signal(signal.SIGTERM, interrupt)
+    try:
+        children.append(subprocess.Popen(proxy, env=env, start_new_session=True))  # noqa: S603 - validated local proxy
+        children.append(
+            # Own the shell that waits for the API and Vite, without an npm parent.
+            subprocess.Popen(
+                ["/bin/bash", "scripts/local.sh"],
+                cwd=ui,
+                env=ui_env,
+                stdout=sys.stderr,
+                start_new_session=True,
+            )
+        )
+        while all(child.poll() is None for child in children):
+            sleep(0.2)
+        raise ValueError(
+            "Local proxy or Observer exited. Check the service output above."
+        )
+    except KeyboardInterrupt:
+        pass
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+        for index, child in enumerate(children):
+            with suppress(ProcessLookupError):
+                if index == 0:
+                    # Let the proxy close stdio and drain its child before escalation.
+                    child.terminate()
+                else:
+                    os.killpg(child.pid, signal.SIGTERM)
+        for child in children:
+            try:
+                child.wait(timeout=8)
+            except subprocess.TimeoutExpired:
+                with suppress(ProcessLookupError):
+                    os.killpg(child.pid, signal.SIGKILL)
+                child.wait()
+
+
 def development(args: list[str]) -> None:
     """Launch a local Observer, stdio server or loopback proxy."""
     config = load("dev")
@@ -275,23 +464,11 @@ def development(args: list[str]) -> None:
     if folder.resolve() != folder:
         raise ValueError("development state must not be a symlink")
     folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+    ensure_uv()
     run("uv", "sync", "--locked", "--inexact", stdout=sys.stderr)
     if not args:
-        os.environ.update(
-            API_PORT=str(observer["api_port"]),
-            UI_PORT=str(observer["ui_port"]),
-            NODEPULSE_DB_PATH=observer["database"],
-            NODEPULSE_MEASUREMENT_DB=observer["measurement_db"],
-            NODEPULSE_USAGE_EXECUTABLE=str(ROOT / ".venv/bin/utility-mcp-usage"),
-        )
-        os.environ.pop("NODEPULSE_LEGACY_ARCHIVE", None)
-        ui = "apps/observer-ui"
-        if not Path(ui + "/node_modules/.bin/vite").exists():
-            run("npm", "--prefix", ui, "ci")
-        npm = shutil.which("npm")
-        if not npm:
-            raise ValueError("npm not installed")
-        os.execl(npm, npm, "--prefix", ui, "run", "start:local")  # noqa: S606 - operator CLI
+        ui, ui_env = _observer(observer)
+        os.execve(ui[0], ui, ui_env)  # noqa: S606 - fixed npm script
     # Never inherit a hosted profile, operator roots, API keys or production storage.
     env = {
         "PATH": os.environ["PATH"],
@@ -305,7 +482,7 @@ def development(args: list[str]) -> None:
     if policy := os.environ.get("UTILITY_MCP_ENABLED_FILE"):
         env["UTILITY_MCP_ENABLED_FILE"] = str(Path(policy).absolute())
     command = [str(ROOT / ".venv/bin/python"), "-I", "-m", "utility_mcp.server"]
-    if args[0] == "tunnel":
+    if args[0] in {"tunnel", "start"}:
         binary = shutil.which("tunnel-client")
         if not binary:
             raise ValueError("tunnel-client not installed")
@@ -323,6 +500,9 @@ def development(args: list[str]) -> None:
             shlex.join(command),
             "--print-json",
         ]
+    if args[0] == "start":
+        _serve_both(command, env, observer)
+        return
     os.execve(command[0], command, env)  # noqa: S606 - explicit child environment
 
 
@@ -411,7 +591,11 @@ def main(args: list[str]) -> None:
             show_config(action, mode)
         case ["doctor"]:
             doctor()
-        case ["dev"] | ["dev", "mcp" | "tunnel"] | ["dev", "mcp" | "tunnel", "--hmr"]:
+        case (
+            ["dev"]
+            | ["dev", "mcp" | "tunnel" | "start"]
+            | ["dev", "mcp" | "tunnel" | "start", "--hmr"]
+        ):
             development(args[1:])
         case ["prod" | "stop" | "restart" | "backup" as action]:
             manage(action)

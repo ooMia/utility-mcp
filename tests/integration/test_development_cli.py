@@ -4,12 +4,13 @@ import asyncio
 import json
 import os
 import shutil
+import socket
 import sqlite3
-import subprocess
 from contextlib import closing
 from hashlib import sha256
 from pathlib import Path
 
+import httpx2
 import pytest
 from mcp import StdioServerParameters
 
@@ -50,7 +51,6 @@ def checkout(tmp_path):
     for example in (ROOT / "config").glob("*.example.toml"):
         shutil.copy2(example, root / "config")
     child = root / "utility"
-    subprocess.run([child, "init"], check=True)  # noqa: S603
     source = root / "src/utility_mcp/tools/calendar/nth_weekday_of_month.py"
     policy = root / "enabled.json"
     policy.write_text(json.dumps([ALIAS, "measurement.read.statistics"]))
@@ -176,3 +176,77 @@ def test_entrypoint_local_tunnel(checkout):
             (n, sha256(edit if n == 2 else original).hexdigest())
             for n in (1, 2, 2, 2, 2, 2, 2, 2, 3, 3)
         ]
+
+
+@pytest.mark.skipif(
+    not shutil.which("npm") or not shutil.which("node"),
+    reason="Observer requires Node and npm",
+)
+def test_first_run_starts_observer_and_proxy_together(checkout):
+    child, _, _ = checkout
+    root = child.parent
+    shutil.copytree(
+        ROOT / "apps/observer-ui",
+        root / "apps/observer-ui",
+        ignore=shutil.ignore_patterns(
+            "node_modules",
+            ".venv",
+            "dist",
+            "data",
+            "config.toml",
+            "__pycache__",
+            ".lab",
+            "graft",
+        ),
+    )
+    # Randomize the two default ports in the disposable example, without a
+    # private profile, so this cannot collide with a developer's running UI.
+    template = root / "config/development.example.toml"
+    with socket.socket() as ui, socket.socket() as api:
+        ui.bind(("127.0.0.1", 0))
+        api.bind(("127.0.0.1", 0))
+        port = ui.getsockname()[1]
+        api_port = api.getsockname()[1]
+        template.write_text(
+            template.read_text()
+            .replace("5174", str(port))
+            .replace("8001", str(api_port))
+        )
+
+    async def drive():
+        env = {"PATH": os.environ["PATH"], "HOME": str(Path.home())}
+        async with (
+            asyncio.timeout(120),
+            local_tunnel([child, "dev", "start"], env) as tunnel,
+        ):
+            assert await tunnel.call("exec_read_tool", tid=TID, args=ARGS) == {
+                "date": "2026-12-09"
+            }
+            await asyncio.to_thread(
+                wait_for_responses, root / ".runtime/development/measurement.sqlite3", 1
+            )
+            async with httpx2.AsyncClient(
+                base_url=f"http://127.0.0.1:{port}", trust_env=False
+            ) as http:
+                for _ in range(240):
+                    try:
+                        if (await http.get("/api/health")).status_code == 200:
+                            break
+                    except httpx2.ConnectError:
+                        pass
+                    await asyncio.sleep(0.25)
+                else:
+                    pytest.fail("Observer did not become ready")
+                assert (await http.get("/")).status_code == 200
+                report = (await http.get("/api/mcp/usage")).json()
+                assert report["status"] == "available"
+                assert report["data"]["provenance"]["schema_version"] == 3
+                assert report["data"]["total"]["calls"] == 1
+
+    asyncio.run(drive())
+    for name in ("development", "production"):
+        assert not (root / f"config/{name}.toml").exists()
+    for address in (port, api_port):
+        with socket.socket() as probe:
+            probe.settimeout(1)
+            assert probe.connect_ex(("127.0.0.1", address)) != 0

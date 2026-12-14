@@ -4,12 +4,15 @@
 
 ## 바로 시작하기
 
-Linux 또는 WSL에서 Python 3.15t와 [uv](https://docs.astral.sh/uv/)를 사용합니다. 호환 wheel이 없는 의존성을 빌드할 때는 Rust와 C 컴파일러가 필요합니다.
+Linux/WSL의 저장소 루트에서 실행합니다. 첫 실행에는 Python 3.11 이상이 필요합니다. Linux x86-64에서는 `uv`가 없으면 검증한 실행 파일을 `.runtime/`에 설치합니다. 서버용 Python과 잠긴 의존성은 자동으로 준비합니다. 호환 wheel이 없는 경우 Rust와 C 컴파일러가 필요할 수 있습니다.
 
-```sh
-uv sync --locked
-uv run --locked utility-mcp
-```
+| 원하는 환경 | 실행 | 호스트에 필요한 추가 도구 |
+| --- | --- | --- |
+| MCP 호스트에 직접 연결 | `./utility dev mcp` | 없음 |
+| 로컬 터널과 [Observer](http://127.0.0.1:5174) 함께 실행 | `./utility dev start` | `tunnel-client`, Node 24, npm |
+| 기존 고정 stdio 실행 | `uv run --locked utility-mcp` | [uv](https://docs.astral.sh/uv/) |
+
+`dev start`가 출력하는 `mcp_url`에 MCP 클라이언트를 연결합니다. Ctrl+C로 두 서비스를 종료합니다. 개발 환경은 운영 키를 요구하지 않습니다. 포트나 설정을 직접 바꾸려는 경우에만 `./utility init`으로 개인 TOML을 만듭니다. 기존 파일은 유지됩니다.
 
 MCP 호스트에서 `tools/list`로 공개 도구 네 개를 확인합니다. `list_tools`에 `{"query":"calendar"}`를 전달하면 달력 도구의 ID, 입력 스키마, 호출 예시가 반환됩니다. `exec_read_tool`에 아래 인자를 전달하면 `{"date":"2026-12-09"}`를 얻습니다.
 
@@ -24,18 +27,20 @@ MCP 호스트에서 `tools/list`로 공개 도구 네 개를 확인합니다. `l
 
 ## 개발 중 변경 확인
 
-`./utility`는 Python 3.14 이상에서 실행합니다. 저장소 루트에서 `./utility init`으로 개인 설정을 만들고 `./utility config check dev`로 확인합니다. 기존 설정은 유지됩니다.
+HMR은 신뢰하는 개발 체크아웃에서 `--hmr`로 켭니다. 기본값은 꺼짐입니다.
 
 | 목적 | 실행 명령 |
 | --- | --- |
-| 개발 DB를 사용하는 고정 stdio 서버 | `./utility dev mcp` |
+| 터널과 화면에서 같은 세대의 기록 확인 | `./utility dev start --hmr` |
 | 같은 세션에서 달력 소스 변경 확인 | `./utility dev mcp --hmr` |
 | 로컬 터널로 변경 확인 | `./utility dev tunnel --hmr` 실행 후 출력된 `mcp_url`에 연결 |
 | 개발 DB의 호출 통계 확인 | 다른 터미널에서 `./utility dev` 실행 후 [Observer](http://127.0.0.1:5174) 열기 |
 
-HMR은 기본으로 꺼져 있습니다. 신뢰하는 개발 체크아웃에서만 켜세요. 로컬 터널에는 `tunnel-client`가 필요하며 운영 키와 Tunnel ID는 사용하지 않습니다. [지원하는 변경과 오류 복구](docs/reference/development-hmr.md)를 확인하세요.
+[지원하는 변경과 오류 복구](docs/reference/development-hmr.md)를 확인하세요.
 
 ## 운영과 검증
+
+`./utility config check prod`로 기존 설정과 외부 키 파일을 확인합니다. 격리 배포를 지원하는 원격 main이 준비되고 배포가 승인되면 `./utility prod` 한 번으로 빌드와 기동, 상태 확인을 수행합니다. [최초 연결과 복구](deploy/README.md#승인-후-사용할-경로)를 먼저 확인하세요.
 
 - 새 서버는 [v3 호출 기록](docs/reference/measurement.md)을 사용합니다. 지정한 기존 v1·v2 DB는 첫 시작 시 백업·변환되므로 전환 전에 [운영 경로와 복구 절차](docs/reference/observation-usage.md)를 확인하세요. 수동 점검은 `uv run --locked utility-mcp-diagnostic`으로 실행합니다.
 - [운영 터널](docs/reference/operations.md#운영-터널) · [Docker Compose 배포](deploy/README.md) · [Observer UI](apps/observer-ui/README.md)

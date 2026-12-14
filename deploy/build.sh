@@ -28,11 +28,28 @@ cp -r apps/observer-ui/dist "$r/app/"
 cp deploy/web.py deploy/wal.py "$r/app/"
 bin=$r/usr/local/bin
 cp deploy/start-workspace "$bin/"
-cp -L "$(uv tool dir --bin)/ast-grep" "$bin/"
-cp -L "${TUNNEL_BINARY:-$(brew --prefix tunnel-client)/libexec/tunnel-client}" "$bin/tunnel-client"
-node_dir=${NODE_DIR:-$HOME/.local/share/vite-plus/js_runtime/node/$(node -p 'process.versions.node')}
-cp -L "$node_dir/bin/node" "$bin/"
-cp -r "$node_dir/lib/node_modules/@trailhq/trail-code" "$r/opt/trail"
+# Resolve the installed tools independently of the host's package manager.
+sg=$(command -v ast-grep || true)
+sg=${sg:-$(uv tool dir --bin)/ast-grep}
+tunnel=${TUNNEL_BINARY:-$(command -v tunnel-client || true)}
+if [[ -z ${TUNNEL_BINARY:-} && -n $tunnel ]]; then
+  # Homebrew exposes a shell wrapper. Package its standalone executable.
+  libexec=$(dirname "$(readlink -f "$tunnel")")/../libexec/tunnel-client
+  if [[ -x $libexec ]]; then tunnel=$libexec; fi
+fi
+node_binary=$(node -p 'process.execPath')
+if [[ -n ${NODE_DIR:-} ]]; then node_binary=$NODE_DIR/bin/node; fi
+trail_dir=$(dirname "$node_binary")/../lib/node_modules/@trailhq/trail-code
+if [[ ! -f $trail_dir/dist/bin/trail.js ]]; then
+  trail_dir=$(npm root -g)/@trailhq/trail-code
+fi
+for tool in "$sg" "$tunnel" "$node_binary" "$trail_dir/dist/bin/trail.js"; do
+  [[ -f $tool ]] || { echo "Install ast-grep, tunnel-client, Node and @trailhq/trail-code before building" >&2; exit 1; }
+done
+cp -L "$sg" "$bin/ast-grep"
+cp -L "$tunnel" "$bin/tunnel-client"
+cp -L "$node_binary" "$bin/node"
+cp -r "$(readlink -f "$trail_dir")" "$r/opt/trail"
 printf '#!/bin/sh\nexec /opt/runtime/bin/python3 -m utility_mcp.observation.live_usage "$@"\n' >"$bin/utility-mcp-usage"
 chmod 755 "$bin/utility-mcp-usage" "$r/opt/trail/dist/bin/trail.js"
 if [[ -n ${UTILITY_IMAGE_REVISION:-} ]]; then

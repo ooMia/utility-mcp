@@ -24,7 +24,7 @@ MCP의 `tools/list`는 공개 도구 네 개를 반환합니다. 개별 작업�
 | `config/production.toml` | [격리 배포 후보](../../deploy/README.md#격리-배포-후보)의 경로, 터널과 상태 확인 설정 |
 | `apps/observer-ui/config.toml` | [Observer UI](../../apps/observer-ui/README.md#대상-등록)에서 `npm start`로 확인할 대상 |
 
-`./utility init`은 두 환경의 예시 TOML을 복사하며 이미 있는 개인 설정을 보존합니다. 개인 설정, 키, 실행 로그와 DB는 커밋하지 않습니다.
+개인 설정이 없으면 예시의 기본값을 사용합니다. 선택 명령 `./utility init`은 두 환경의 예시 TOML을 복사하며 이미 있는 개인 설정을 보존합니다. 개인 설정, 키, 실행 로그와 DB는 커밋하지 않습니다.
 
 기본 stdio 서버에서는 필요한 작업 루트만 절대 경로로 지정하세요. 아래 명령은 각각 별도 실행 예시입니다.
 

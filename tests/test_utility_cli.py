@@ -161,3 +161,96 @@ def test_previous_development_default_preserves_private_config_and_data(tmp_path
         load("dev")
     assert old_store.read_bytes() == b"existing history"
     assert profile.read_text() == previous
+
+
+@pytest.fixture
+def first_run(tmp_path, monkeypatch):
+    root = tmp_path / "checkout"
+    (root / "config").mkdir(parents=True)
+    for source in (cli["ROOT"] / "config").glob("*.example.toml"):
+        (root / "config" / source.name).write_bytes(source.read_bytes())
+    (root / "utility").write_bytes((cli["ROOT"] / "utility").read_bytes())
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("CONTROL_PLANE_TUNNEL_ID", raising=False)
+    monkeypatch.delenv("UTILITY_MCP_TUNNEL_KEY_FILE", raising=False)
+    return runpy.run_path(str(root / "utility"))
+
+
+def test_no_init_or_generated_settings_needed(first_run):
+    root = first_run["ROOT"]
+    dev = first_run["load"]("dev")
+    assert dev["mcp"]["measurement_db"] == str(
+        root / ".runtime/development/measurement.sqlite3"
+    )
+    assert not (root / "config/development.toml").exists()
+    with pytest.raises(ValueError, match="CONTROL_PLANE_TUNNEL_ID"):
+        first_run["load"]("prod")
+
+
+def test_discover_only_unambiguous_production_id(
+    first_run, tmp_path, monkeypatch, capsys
+):
+    private = tmp_path / ".config/utility-mcp"
+    private.mkdir(parents=True)
+    (private / "runtime.key").write_text("fixture-only")
+    profile = private / "compose-profile.yaml"
+    profile.write_text(
+        'control_plane:\n  base_url: https://api.openai.com\n  tunnel_id: "tunnel_example"\n'
+    )
+    assert first_run["load"]("prod")["tunnel"]["tunnel_id"] == "tunnel_example"
+    first_run["show_config"]("show", "prod")
+    output = capsys.readouterr().out
+    assert "tunnel_example" not in output and "fixture-only" not in output
+    second = private.parent / "tunnel-client/utility-mcp.yaml"
+    second.parent.mkdir()
+    second.write_text(profile.read_text().replace("tunnel_example", "tunnel_other"))
+    with pytest.raises(ValueError, match="CONTROL_PLANE_TUNNEL_ID"):
+        first_run["load"]("prod")
+    monkeypatch.setenv("CONTROL_PLANE_TUNNEL_ID", "tunnel_selected")
+    assert first_run["load"]("prod")["tunnel"]["tunnel_id"] == "tunnel_selected"
+    assert not (first_run["ROOT"] / "config/production.toml").exists()
+
+
+def test_private_production_settings_win(first_run, tmp_path, monkeypatch):
+    folder = first_run["ROOT"] / "config"
+    source = (folder / "production.example.toml").read_text()
+    key = tmp_path / "local.key"
+    key.write_text("test")
+    profile = source.replace("REPLACE_WITH_TUNNEL_ID", "tunnel_configured").replace(
+        "${HOME}/.config/utility-mcp/runtime.key", str(key)
+    )
+    (folder / "production.toml").write_text(profile)
+    monkeypatch.setenv("CONTROL_PLANE_TUNNEL_ID", "tunnel_ambient")
+    monkeypatch.setenv("UTILITY_MCP_TUNNEL_KEY_FILE", "/ignored")
+    settings = first_run["load"]("prod")["tunnel"]
+    assert settings["tunnel_id"] == "tunnel_configured"
+    assert settings["key_file"] == str(key)
+    assert (folder / "production.toml").read_text() == profile
+
+
+def test_onboarding_rejects_empty_and_checkout_credentials(
+    first_run, tmp_path, monkeypatch
+):
+    monkeypatch.setenv("CONTROL_PLANE_TUNNEL_ID", "tunnel_example")
+    for key, data in [(tmp_path / "empty", ""), (first_run["ROOT"] / "unsafe", "test")]:
+        key.write_text(data)
+        monkeypatch.setenv("UTILITY_MCP_TUNNEL_KEY_FILE", str(key))
+        with pytest.raises(ValueError, match="key"):
+            first_run["load"]("prod")
+
+
+def test_missing_uv_rejects_modified_download(first_run, monkeypatch):
+    from io import BytesIO
+
+    namespace = first_run["ensure_uv"].__globals__
+    monkeypatch.setattr(namespace["shutil"], "which", lambda _: None)
+    monkeypatch.setattr(
+        namespace["os"], "uname", lambda: type("Host", (), {"machine": "x86_64"})
+    )
+    monkeypatch.setattr(
+        namespace["urllib"].request, "urlopen", lambda *a, **kw: BytesIO(b"changed")
+    )
+    first_run["STATE"].mkdir()
+    with pytest.raises(ValueError, match="digest mismatch"):
+        first_run["ensure_uv"]()
+    assert not list(first_run["STATE"].rglob("uv"))

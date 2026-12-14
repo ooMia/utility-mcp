@@ -34,7 +34,7 @@ uv run --locked pytest -n 0 -m integration --durations=0 --durations-min=0
 | 개발 stdio와 로컬 터널 | `tunnel-client`를 설치하고 [실제 소스 사본을 바꾸는 테스트](development-hmr.md#한-세션에서-확인하기)를 `P5_LIVE=1`로 실행합니다. 운영 자격 증명을 사용하지 않습니다. |
 | Observer | `scripts/check observer`로 Node 의존성 설치, 타입, 백엔드 테스트와 빌드를 확인합니다. |
 
-`scripts/check live`는 세 외부 도구를 PATH에서 확인하고 위 설정을 적용해 전체 제품 테스트를 실행합니다. 로컬 Go 프록시는 임의의 루프백 포트를 사용합니다. 개발 서버는 임시 복사본에서 실행하며 운영 터널을 열지 않습니다.
+`scripts/check live`는 세 외부 도구를 PATH에서 확인하고 위 설정을 적용해 전체 제품 테스트를 실행합니다. 로컬 Go 프록시는 임의의 루프백 포트를 사용합니다. 개발 서버는 임시 복사본에서 실행하며 운영 터널을 열지 않습니다. Node와 npm이 있으면 초기 설정 없이 Observer를 함께 시작하고 통계와 종료까지 검사합니다.
 
 ## 테스트를 추가하거나 정리할 때
 

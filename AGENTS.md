@@ -1,7 +1,7 @@
 # Utility-MCP 작업 지침
 
 시작할 때 목표를 한 줄로 남긴다. 작업 범위 안의 구현·이관·검증은 직접 수행하고 정책 결정만 사용자에게 묻는다. 기존 변경을 보존하고 병행 작업에는 독립 worktree를 쓴다.
-저장소 루트에서 `uv sync --locked`로 준비한다. Trail이 있으면 소스 탐색 전에 `trail ask "질문" --source`, 심볼 변경 전에 `trail callers 심볼 --depth all`을 사용한다. 큰 변경 후 `trail build`, 커밋·PR 전 `trail check`를 실행한다.
+저장소 루트에서 `uv sync --locked`로 준비한다. 개발 스택은 `./utility dev start`로 실행하고 `--hmr`은 명시적으로 선택한다. Trail이 있으면 소스 탐색 전에 `trail ask "질문" --source`, 심볼 변경 전에 `trail callers 심볼 --depth all`을 사용한다. 큰 변경 후 `trail build`, 커밋·PR 전 `trail check`를 실행한다.
 공개 문서는 [운영 참조](docs/reference/operations.md)와 기능별 Markdown에 둔다. 결정 근거와 재현 절차는 GitHub에 요약하고 개인 경로·설정, 키, 터널 ID, 원자료는 로컬에 보존한다.
 
 ## 변경별 확인
@@ -19,7 +19,7 @@
 ## Done means
 
 - 동작을 바꾸면 변경 전 실패하고 변경 후 통과하는 회귀 검사를 추가한다. `tests/`의 각 항목은 `unit`, `integration` 중 하나에 속한다.
-- 제품 코드는 `scripts/check product`, Observer는 `scripts/check observer`를 통과한다. 실제 터널 계약은 `scripts/check live`로 별도 검증한다. 건너뛴 검사는 결과에 명시한다.
+- 제품 코드는 `scripts/check product`, Observer는 `scripts/check observer`를 통과한다. 실제 터널 계약은 `scripts/check live`로 별도 검증한다. 이 검사는 임시 디렉터리에서 실제 첫 실행도 확인한다. 건너뛴 검사는 결과에 명시한다.
 - `git diff --check`와 `git diff --cached --check`가 통과해야 한다. 기존 서명 정책으로 작업 브랜치에 커밋하고 검증한 변경만 승인된 범위에서 로컬 main에 통합한다.
 
 ## Never merges without a human

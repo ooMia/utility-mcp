@@ -21,8 +21,7 @@ docker compose config -q
 빌드는 로컬 uv의 CPython 3.15t 제품 환경, Observer의 CPython 3.15 환경,
 Node 24와 npm, ast-grep CLI, Trail 및 tunnel-client 실행 파일을 사용한다.
 `NODE_DIR`는 bin/node와 lib/node_modules/@trailhq/trail-code가 있는 디렉터리,
-`TUNNEL_BINARY`는 Linux tunnel-client 실행 파일이다. 기본값은 Vite+와 Linuxbrew
-설치 경로다. 컨테이너 이미지는 로컬에서만 사용한다.
+`TUNNEL_BINARY`는 Linux tunnel-client 실행 파일이다. 지정하지 않으면 PATH, Node 설치 경로, npm 전역 모듈과 Homebrew의 실제 바이너리를 찾는다. 컨테이너 이미지는 로컬에서만 사용한다.
 
 이전 UI와 터널을 정상 종료하고 [계측 백업](../docs/reference/observation-migration.md)과
 Observer DB 백업을 확인한다. 같은 터널을 두 번 시작하지 않는다.
@@ -46,7 +45,7 @@ curl -fsS http://127.0.0.1:8000/api/health
 
 ## 격리 배포 후보
 
-위 기존 경로와 별개로 [개발 CLI](../docs/reference/development-hmr.md)와 함께 `deploy/compose.isolated.yaml`을 제공한다. 운영 전환은 별도 승인 대상이다. `./utility init` 후에도 예시의 터널 ID는 유효하지 않다. 로컬 개발에는 운영 키가 필요 없다.
+위 기존 경로와 별개로 [개발 CLI](../docs/reference/development-hmr.md)와 함께 `deploy/compose.isolated.yaml`을 제공한다. 운영 전환은 별도 승인 대상이다. 개인 TOML과 `init`은 선택 사항이다. 로컬 개발에는 운영 키가 필요 없다.
 
 ### 운영 접속 없이 이미지 확인
 
@@ -65,7 +64,11 @@ bash "$build/deploy/smoke-isolated.sh" "$rev"
 
 ### 승인 후 사용할 경로
 
-- `./utility config check prod`로 로컬 설정을 확인한다. 키는 체크아웃 밖의 파일을 지정한다. `./utility doctor`는 호스트 도구와 Docker 버전을 점검한다.
+1. Docker와 Compose, Git, [빌드 도구](#준비와-실행)를 준비한다. `./utility doctor`로 호스트 상태를 점검할 수 있다.
+2. 기존 `config/production.toml`의 유효한 터널 ID가 우선한다. ID를 설정하지 않았다면 `CONTROL_PLANE_TUNNEL_ID`를 사용하고, 없으면 `~/.config/utility-mcp/compose-profile.yaml`과 `~/.config/tunnel-client/utility-mcp.yaml`에서 기본 API 주소와 일치하는 단일 ID를 찾는다. 두 파일의 ID가 다르면 직접 선택할 때까지 멈춘다.
+3. 기존 키 파일 `~/.config/utility-mcp/runtime.key`를 재사용한다. 처음 연결할 때는 발급받은 키를 체크아웃 외부에 보관한다. 개인 설정이 없는 경우 `UTILITY_MCP_TUNNEL_KEY_FILE`에 해당 절대 경로를 지정할 수 있다. 키나 ID를 저장소에 복사할 필요가 없다.
+4. `./utility config check prod`는 연결하거나 배포하지 않고 로컬 설정만 확인한다. 배포 승인 후 `./utility prod`를 실행한다.
+
 - `./utility prod`는 고정된 origin의 main을 가져와 그 커밋의 아카이브에서 빌드한다. 해당 브랜치에 격리 배포 파일이 아직 없으면 거절한다. 테스트 목적으로 이 명령을 실행하지 않는다.
 - 프로젝트 이름은 `utility-isolated`다. `workspace`, `measurement`, `observer` 볼륨은 기존 프로젝트와 분리한다. 기존 볼륨과 개발 체크아웃의 데이터를 자동 복사하지 않는다. 기존 운영 컨테이너가 실행 중이면 새 배포를 거절한다. 별도 호스트나 다른 이름으로 실행한 터널까지 자동 탐지하지는 않는다.
 - 시작 시 비어 있는 `/workspace`에만 저장소와 빈 인덱스를 만든다. 기존 인덱스가 손상되거나 없다면 수동 복구가 필요하다. 서버 모듈은 이미지에 패키징하고 격리된 Python 경로에서 실행한다.

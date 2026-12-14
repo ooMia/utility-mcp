@@ -1,16 +1,14 @@
 # 개발 중 캘린더 도구를 같은 MCP 세션에서 변경하기
 
-Linux/WSL 개발 체크아웃에서 동작한다. 프로젝트는 Python 3.15t와 uv, `./utility` 실행에는 Python 3.14 이상을 사용한다. 로컬 터널은 `tunnel-client` 0.0.21로 확인했다.
+Linux/WSL 개발 체크아웃에서 동작한다. 프로젝트는 Python 3.15t와 uv, `./utility` 실행에는 Python 3.11 이상을 사용한다. 로컬 터널은 `tunnel-client` 0.0.21로 확인했다.
 
 ## 시작
 
 ```sh
-./utility init
-./utility config check dev
-./utility dev mcp --hmr
+./utility dev start --hmr
 ```
 
-`init`은 예시 TOML을 복사하며 기존 파일은 유지한다. `config/development.toml`은 로컬 전용이다. 이전 개발 예시의 `${paths.state}/production/measurement.sqlite3` 설정은 해당 하위 디렉터리가 없을 때만 메모리에서 새 기본 경로로 해석한다. 기존 디렉터리가 있으면 기록을 먼저 확인하고 예시에 따라 `measurement_db`를 `${paths.state}/measurement.sqlite3`로 맞춘다. 과거 DB를 자동으로 이동하거나 합산하지 않는다.
+위 명령은 로컬 프록시와 Observer를 함께 시작한다. stdio만 필요하면 `./utility dev mcp --hmr`을 실행한다. 설정 파일이 없으면 예시의 기본값을 읽는다. 포트 등을 바꾸려면 `./utility init`으로 개인 TOML을 만든다. 기존 파일은 유지한다. `config/development.toml`은 로컬 전용이다. 이전 개발 예시의 `${paths.state}/production/measurement.sqlite3` 설정은 해당 하위 디렉터리가 없을 때만 메모리에서 새 기본 경로로 해석한다. 기존 디렉터리가 있으면 기록을 먼저 확인하고 예시에 따라 `measurement_db`를 `${paths.state}/measurement.sqlite3`로 맞춘다. 과거 DB를 자동으로 이동하거나 합산하지 않는다.
 
 stdio 호스트에는 명령을 체크아웃 안의 `utility` 절대 경로로, 인자를 `["dev", "mcp", "--hmr"]`로 지정한다. 표준 입력을 열어둔다. 터널을 통하려면 별도 실행 경로를 사용한다.
 
