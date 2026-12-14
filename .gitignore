@@ -28,3 +28,7 @@ enabled.local.json
 /conversion.json
 /conversion.json.ids.jsonl
 /usage-v2.json
+
+/.runtime/
+/config/development.toml
+/config/production.toml

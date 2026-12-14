@@ -16,6 +16,9 @@
 | [0006](0006-observation-query-and-bounded-expansion.md) | 관측 중심 조회와 선택적·제한된 관련 데이터 확장 | W05 |
 | [0007](0007-lab-structured-results.md) | Lab 구조화 결과의 JSONL 보존 | Lab |
 | [0008](0008-git-native-preservation-and-scoped-verification.md) | Git 기반 소스 보존과 변경 단위 검증·통합 | 개발·통합 |
+| [0009](0009-development-feedback.md) | 로컬 stdio 변경 피드백 비교 | LAB |
+| [0010](0010-local-tunnel-comparison.md) | 터널과 자식 프로세스 교체 비교 | LAB |
+| [0011](0011-development-catalog-integration.md) | 개발 전용 카탈로그 교체와 고정 배포 경계 | 통합 후보 |
 | [테스트 정책 이관표](test-policy-transition.md) | 기존 테스트의 삭제·이관·유지 이유와 빠졌을 때의 실패 상황 | 각 단계 |
 
 ADR 0001–0006의 상태는 **Proposed: 기존 합의를 구체화한 명세 검토본**이다. 본문의 표기는 다음과 같다.

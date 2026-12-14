@@ -94,4 +94,4 @@ uv run --project backend --locked python -m scripts.benchmark
 
 30초 주기가 실행 조건 중 부하가 가장 낮았습니다. 검사 제한 2초와 스케줄 지연까지 고려하면 30초 이내 감지를 보장하기 어려워 15초를 잠정 유지합니다. 단일 장애의 감지 시각은 정수 초 기록으로 1초 미만 오차가 있습니다. 실제 서비스와 장기 부하에 대한 보장은 없습니다.
 
-[백엔드 API와 운영 경계](backend/README.md) · [인수 기록](../../lab/observer-ui/validation.md)
+[백엔드 API와 운영 경계](backend/README.md) · [인수 기록](../../docs/history/observer-ui/validation.md)
